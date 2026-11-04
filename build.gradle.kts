@@ -42,6 +42,7 @@ recipeDependencies {
     testParserClasspath("commons-lang:commons-lang:2.6")
     testParserClasspath("org.apache.commons:commons-math:2.2")
     testParserClasspath("org.apache.commons:commons-math3:3.+")
+    testParserClasspath("org.apache.poi:poi:3.15")
     testParserClasspath("org.codehaus.plexus:plexus-container-default:2.+")
     testParserClasspath("org.apache.pdfbox:fontbox:2.0.37")
     testParserClasspath("org.apache.pdfbox:pdfbox:2.0.37")
