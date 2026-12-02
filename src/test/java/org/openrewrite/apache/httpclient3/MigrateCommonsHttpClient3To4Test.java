@@ -23,6 +23,8 @@ import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.openrewrite.gradle.Assertions.buildGradle;
+import static org.openrewrite.gradle.toolingapi.Assertions.withToolingApi;
 import static org.openrewrite.java.Assertions.*;
 import static org.openrewrite.maven.Assertions.pomXml;
 
@@ -98,6 +100,36 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
               .containsPattern("<version>4\\.5\\.\\d+</version>")
               .doesNotContain("<artifactId>commons-httpclient</artifactId>")
               .actual()))
+          )
+        );
+    }
+
+    @Test
+    void replacesGradleDependencyWhereAllCodeMigrates() {
+        rewriteRun(
+          spec -> spec.beforeRecipe(withToolingApi()),
+          mavenProject("proj",
+            srcMainJava(java(MIGRATABLE, MIGRATED)),
+            buildGradle(
+              //language=groovy
+              """
+                plugins {
+                    id 'java-library'
+                }
+
+                repositories {
+                    mavenCentral()
+                }
+
+                dependencies {
+                    implementation 'commons-httpclient:commons-httpclient:3.1'
+                }
+                """,
+              spec -> spec.after(gradle -> assertThat(gradle)
+                .containsPattern("implementation 'org\\.apache\\.httpcomponents:httpclient:4\\.5\\.\\d+'")
+                .doesNotContain("commons-httpclient")
+                .actual())
+            )
           )
         );
     }

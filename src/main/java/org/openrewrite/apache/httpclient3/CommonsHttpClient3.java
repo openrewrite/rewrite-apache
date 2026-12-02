@@ -154,15 +154,6 @@ final class CommonsHttpClient3 {
         return false;
     }
 
-    static boolean isBodyRead(J.MethodInvocation m) {
-        for (MethodMatcher matcher : BODY_READS) {
-            if (matcher.matches(m)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     /**
      * A local variable or parameter, whose every use is in the method that declares it.
      */
@@ -363,6 +354,10 @@ final class CommonsHttpClient3 {
                              (type.isConstructor() ? "<init>" : type.getName()) + "`");
                 return;
             }
+            if (type.hasFlags(Flag.Private)) {
+                // Declared in this file, which is migrated along with it
+                return;
+            }
             boolean passes = isHttpClient3(type.getReturnType());
             for (JavaType parameterType : type.getParameterTypes()) {
                 passes |= isHttpClient3(parameterType);
@@ -410,8 +405,10 @@ final class CommonsHttpClient3 {
                 }
                 int bodyReads = 0;
                 for (Cursor read : e.getValue()) {
-                    if (isBodyRead(read.getValue())) {
-                        bodyReads++;
+                    for (MethodMatcher bodyRead : BODY_READS) {
+                        if (bodyRead.matches((J.MethodInvocation) read.getValue())) {
+                            bodyReads++;
+                        }
                     }
                     if (!readsAfter(read, execution.get(0))) {
                         problems.add("Reads the response of `" + name + "` outside of the statements that follow its execution");
@@ -458,8 +455,14 @@ final class CommonsHttpClient3 {
         }
     }
 
-    static boolean usesHttpClient3(Tree tree) {
-        return tree instanceof J.CompilationUnit && ((J.CompilationUnit) tree).getTypesInUse().getTypesInUse().stream()
-                .anyMatch(CommonsHttpClient3::isHttpClient3);
+    static boolean usesHttpClient3(@Nullable Tree tree) {
+        if (tree instanceof J.CompilationUnit) {
+            for (JavaType type : ((J.CompilationUnit) tree).getTypesInUse().getTypesInUse()) {
+                if (isHttpClient3(type)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }

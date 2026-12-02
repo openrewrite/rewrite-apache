@@ -25,7 +25,6 @@ import org.openrewrite.java.tree.*;
 
 import java.nio.file.Path;
 import java.util.*;
-import java.util.stream.Collectors;
 
 import static java.util.Collections.emptyList;
 import static org.openrewrite.apache.httpclient3.CommonsHttpClient3.*;
@@ -103,6 +102,17 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<Path>> {
         };
     }
 
+    // Arguments as template parameters, without the `J.Empty` of an empty argument list
+    private static List<Object> arguments(List<Expression> arguments) {
+        List<Object> parameters = new ArrayList<>();
+        for (Expression argument : arguments) {
+            if (!(argument instanceof J.Empty)) {
+                parameters.add(argument);
+            }
+        }
+        return parameters;
+    }
+
     private static JavaTemplate template(String code, ExecutionContext ctx, String... imports) {
         return JavaTemplate.builder(code)
                 .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "httpclient-4", "httpcore-4"))
@@ -126,7 +136,7 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<Path>> {
             for (int i = 0; i < statements.size(); i++) {
                 Statement statement = statements.get(i);
                 J.MethodInvocation execute = executeIn(statement, blockCursor);
-                if (execute == null || execute.getSelect() == null) {
+                if (execute == null) {
                     continue;
                 }
                 JavaType.Variable method = Objects.requireNonNull(localVariable(execute.getArguments().get(0)));
@@ -163,7 +173,7 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<Path>> {
         }
 
         private J.@Nullable MethodInvocation executeIn(Statement statement, Cursor blockCursor) {
-            return new JavaIsoVisitor<List<J.MethodInvocation>>() {
+            List<J.MethodInvocation> found = new JavaIsoVisitor<List<J.MethodInvocation>>() {
                 @Override
                 public J.Block visitBlock(J.Block block, List<J.MethodInvocation> found) {
                     // Those in nested blocks are hoisted within their own block
@@ -182,7 +192,8 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<Path>> {
                     }
                     return super.visitMethodInvocation(method, found);
                 }
-            }.reduce(statement, new ArrayList<>(), blockCursor).stream().findFirst().orElse(null);
+            }.reduce(statement, new ArrayList<>(), blockCursor);
+            return found.isEmpty() ? null : found.get(0);
         }
 
         private boolean readsResponse(List<Statement> statements, JavaType.Variable method) {
@@ -261,7 +272,7 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<Path>> {
             List<Object> parameters = new ArrayList<>();
             parameters.add(response);
             if (!EXECUTE.matches(m)) {
-                parameters.addAll(m.getArguments().stream().filter(a -> !(a instanceof J.Empty)).collect(Collectors.toList()));
+                parameters.addAll(arguments(m.getArguments()));
             }
             return template(code, ctx, imports).apply(getCursor(), m.getCoordinates().replace(), parameters.toArray());
         }
@@ -275,7 +286,7 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<Path>> {
         @Override
         public J visitNewClass(J.NewClass newClass, ExecutionContext ctx) {
             J.NewClass n = (J.NewClass) super.visitNewClass(newClass, ctx);
-            Object[] args = n.getArguments().stream().filter(a -> !(a instanceof J.Empty)).toArray();
+            Object[] args = arguments(n.getArguments()).toArray();
             if (NEW_HTTP_CLIENT.matches(n)) {
                 return replace(n, "HttpClients.createDefault()", ctx, args, "org.apache.http.impl.client.HttpClients");
             }
@@ -313,7 +324,7 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<Path>> {
             }
             List<Object> args = new ArrayList<>();
             args.add(m.getSelect());
-            m.getArguments().stream().filter(a -> !(a instanceof J.Empty)).forEach(args::add);
+            args.addAll(arguments(m.getArguments()));
             String request = "#{any(org.apache.http.client.methods.HttpRequestBase)}";
             if (SET_REQUEST_HEADER.matches(m)) {
                 return replace(m, request + ".setHeader(#{any(String)}, #{any(String)})", ctx, args.toArray());
