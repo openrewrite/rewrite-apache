@@ -57,7 +57,11 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
 
           int get(String url) throws Exception {
               GetMethod get = new GetMethod(url);
-              return client.executeMethod(get);
+              try {
+                  return client.executeMethod(get);
+              } finally {
+                  get.releaseConnection();
+              }
           }
       }
       """;
@@ -74,8 +78,12 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
 
           int get(String url) throws Exception {
               HttpGet get = new HttpGet(url);
-              HttpResponse response = client.execute(get);
-              return response.getStatusLine().getStatusCode();
+              try {
+                  HttpResponse response = client.execute(get);
+                  return response.getStatusLine().getStatusCode();
+              } finally {
+                  get.releaseConnection();
+              }
           }
       }
       """;

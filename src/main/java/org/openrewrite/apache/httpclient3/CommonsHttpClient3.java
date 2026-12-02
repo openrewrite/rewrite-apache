@@ -131,18 +131,68 @@ final class CommonsHttpClient3 {
     }
 
     static boolean isHttpClient3(@Nullable JavaType type) {
+        return isHttpClient3(type, 0);
+    }
+
+    private static boolean isHttpClient3(@Nullable JavaType type, int depth) {
+        if (depth > 8) {
+            // A bound that refers to itself, such as `T extends Comparable<T>`
+            return false;
+        }
         if (type instanceof JavaType.Array) {
-            return isHttpClient3(((JavaType.Array) type).getElemType());
+            return isHttpClient3(((JavaType.Array) type).getElemType(), depth + 1);
+        }
+        if (type instanceof JavaType.GenericTypeVariable) {
+            for (JavaType bound : ((JavaType.GenericTypeVariable) type).getBounds()) {
+                if (isHttpClient3(bound, depth + 1)) {
+                    return true;
+                }
+            }
+            return false;
         }
         if (type instanceof JavaType.Parameterized) {
             for (JavaType parameter : ((JavaType.Parameterized) type).getTypeParameters()) {
-                if (isHttpClient3(parameter)) {
+                if (isHttpClient3(parameter, depth + 1)) {
                     return true;
                 }
             }
         }
         JavaType.FullyQualified fq = TypeUtils.asFullyQualified(type);
         return fq != null && (fq.getFullyQualifiedName().equals(PACKAGE) || fq.getFullyQualifiedName().startsWith(PACKAGE + "."));
+    }
+
+    // Whether a type that is not itself from 3.x extends or implements one that is, such as a subclass of `PostMethod`
+    private static boolean extendsHttpClient3(JavaType.@Nullable FullyQualified type, Set<String> seen) {
+        if (type == null || !seen.add(type.getFullyQualifiedName())) {
+            return false;
+        }
+        if (isHttpClient3(type)) {
+            return true;
+        }
+        if (extendsHttpClient3(type.getSupertype(), seen)) {
+            return true;
+        }
+        for (JavaType.FullyQualified anInterface : type.getInterfaces()) {
+            if (extendsHttpClient3(anInterface, seen)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Whether the type is, or is an array or parameterization of, the named type
+    private static boolean mentions(@Nullable JavaType type, String fullyQualifiedName) {
+        if (type instanceof JavaType.Array) {
+            return mentions(((JavaType.Array) type).getElemType(), fullyQualifiedName);
+        }
+        if (type instanceof JavaType.Parameterized) {
+            for (JavaType parameter : ((JavaType.Parameterized) type).getTypeParameters()) {
+                if (mentions(parameter, fullyQualifiedName)) {
+                    return true;
+                }
+            }
+        }
+        return TypeUtils.isOfClassType(type, fullyQualifiedName);
     }
 
     static boolean isResponseRead(J.MethodInvocation m) {
@@ -180,9 +230,14 @@ final class CommonsHttpClient3 {
             if (parent instanceof J.Block) {
                 return child instanceof Statement ? (Statement) child : null;
             }
-            if (parent instanceof J.Parentheses || parent instanceof J.ControlParentheses ||
-                parent instanceof J.VariableDeclarations || parent instanceof J.Return) {
+            if (parent instanceof J.Parentheses || parent instanceof J.ControlParentheses || parent instanceof J.Return) {
                 // passes through
+            } else if (parent instanceof J.VariableDeclarations) {
+                // Hoisting a later declarator would run it before the initializers in front of it, and only one
+                // call is hoisted for each statement
+                if (((J.VariableDeclarations) parent).getVariables().get(0) != child) {
+                    return null;
+                }
             } else if (parent instanceof J.VariableDeclarations.NamedVariable) {
                 if (((J.VariableDeclarations.NamedVariable) parent).getInitializer() != child) {
                     return null;
@@ -212,6 +267,33 @@ final class CommonsHttpClient3 {
         }
     }
 
+    private static boolean inFinally(Cursor cursor) {
+        Object child = null;
+        for (Iterator<Object> path = cursor.getPath(); path.hasNext(); ) {
+            Object value = path.next();
+            if (value instanceof J.Try && ((J.Try) value).getFinally() == child) {
+                return true;
+            }
+            if (value instanceof J.MethodDeclaration || value instanceof J.Lambda || value instanceof J.ClassDeclaration) {
+                return false;
+            }
+            if (value instanceof J) {
+                child = value;
+            }
+        }
+        return false;
+    }
+
+    // A string literal, or a constant, which is not null in practice
+    private static boolean isNonNullString(Expression e) {
+        if (e instanceof J.Literal) {
+            return ((J.Literal) e).getValue() instanceof String;
+        }
+        JavaType.Variable field = e instanceof J.Identifier ? ((J.Identifier) e).getFieldType() :
+                e instanceof J.FieldAccess ? ((J.FieldAccess) e).getName().getFieldType() : null;
+        return field != null && field.hasFlags(Flag.Static, Flag.Final) && TypeUtils.isString(field.getType());
+    }
+
     private static boolean hasNoSideEffects(Expression e) {
         return e instanceof J.Literal || e instanceof J.Identifier ||
                e instanceof J.FieldAccess && hasNoSideEffects(((J.FieldAccess) e).getTarget());
@@ -221,16 +303,42 @@ final class CommonsHttpClient3 {
      * Why the given compilation unit cannot be migrated, or nothing when it can.
      */
     static List<String> problems(J.CompilationUnit cu) {
-        Analysis analysis = new Analysis();
+        Analysis analysis = new Analysis(declaredTypes(cu));
         analysis.visit(cu, analysis.problems, new Cursor(null, Cursor.ROOT_VALUE));
         analysis.checkResponseReads();
         for (JavaType type : cu.getTypesInUse().getTypesInUse()) {
             JavaType.FullyQualified fq = TypeUtils.asFullyQualified(type);
-            if (fq != null && isHttpClient3(fq) && !TYPES.containsKey(fq.getFullyQualifiedName())) {
-                analysis.problems.add("Uses `" + fq.getFullyQualifiedName() + "`");
+            if (fq == null) {
+                continue;
+            }
+            if (isHttpClient3(fq)) {
+                if (!TYPES.containsKey(fq.getFullyQualifiedName())) {
+                    analysis.problems.add("Uses `" + fq.getFullyQualifiedName() + "`");
+                }
+            } else if (!analysis.declaredTypes.contains(fq.getFullyQualifiedName()) &&
+                       extendsHttpClient3(fq, new HashSet<>())) {
+                // Stays on 3.x where it is declared, so it cannot be handed to 4.x
+                analysis.problems.add("Uses `" + fq.getFullyQualifiedName() + "`, which extends an HttpClient 3 type");
             }
         }
+        if (analysis.declaresNameValuePair && analysis.usesHeader) {
+            analysis.problems.add("Declares a `NameValuePair` beside a `Header`, which 4.x `Header` does not implement");
+        }
         return new ArrayList<>(analysis.problems);
+    }
+
+    private static Set<String> declaredTypes(J.CompilationUnit cu) {
+        Set<String> declared = new HashSet<>();
+        new JavaIsoVisitor<Set<String>>() {
+            @Override
+            public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, Set<String> declared) {
+                if (classDecl.getType() != null) {
+                    declared.add(classDecl.getType().getFullyQualifiedName());
+                }
+                return super.visitClassDeclaration(classDecl, declared);
+            }
+        }.visit(cu, declared);
+        return declared;
     }
 
     private static class Execution {
@@ -248,6 +356,29 @@ final class CommonsHttpClient3 {
         final Map<JavaType.Variable, List<Execution>> executions = new HashMap<>();
         final Map<JavaType.Variable, List<Cursor>> reads = new HashMap<>();
         final Set<JavaType.Variable> reassigned = new HashSet<>();
+        final Set<JavaType.Variable> releasedInFinally = new HashSet<>();
+        final Set<String> declaredTypes;
+        boolean declaresNameValuePair;
+        boolean usesHeader;
+
+        Analysis(Set<String> declaredTypes) {
+            this.declaredTypes = declaredTypes;
+        }
+
+        // 3.x `Header` is a `NameValuePair`, which 4.x `Header` is not, so a `Header` handed to a declared
+        // `NameValuePair` stops compiling
+        private void checkDeclaredType(@Nullable JavaType type) {
+            if (mentions(type, PACKAGE + ".NameValuePair")) {
+                declaresNameValuePair = true;
+            }
+            checkHeader(type);
+        }
+
+        private void checkHeader(@Nullable JavaType type) {
+            if (mentions(type, PACKAGE + ".Header")) {
+                usesHeader = true;
+            }
+        }
 
         @Override
         public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, Set<String> problems) {
@@ -272,9 +403,15 @@ final class CommonsHttpClient3 {
                 for (JavaType parameterType : type.getParameterTypes()) {
                     exposes |= isHttpClient3(parameterType);
                 }
-                if (exposes) {
-                    problems.add("Method `" + method.getSimpleName() + "` is not private and takes or returns an HttpClient 3 type");
+                for (JavaType thrown : type.getThrownExceptions()) {
+                    exposes |= isHttpClient3(thrown);
                 }
+                if (exposes) {
+                    problems.add("Method `" + method.getSimpleName() + "` is not private and takes, returns or throws an HttpClient 3 type");
+                }
+            }
+            if (type != null) {
+                checkDeclaredType(type.getReturnType());
             }
             return super.visitMethodDeclaration(method, problems);
         }
@@ -286,7 +423,37 @@ final class CommonsHttpClient3 {
                 !multiVariable.hasModifier(J.Modifier.Type.Private) && isHttpClient3(multiVariable.getType())) {
                 problems.add("Field `" + multiVariable.getVariables().get(0).getSimpleName() + "` is not private and has an HttpClient 3 type");
             }
+            checkDeclaredType(multiVariable.getType());
             return super.visitVariableDeclarations(multiVariable, problems);
+        }
+
+        @Override
+        public J.TypeCast visitTypeCast(J.TypeCast typeCast, Set<String> problems) {
+            checkDeclaredType(typeCast.getType());
+            return super.visitTypeCast(typeCast, problems);
+        }
+
+        @Override
+        public J.InstanceOf visitInstanceOf(J.InstanceOf instanceOf, Set<String> problems) {
+            if (instanceOf.getClazz() instanceof TypedTree) {
+                checkDeclaredType(((TypedTree) instanceOf.getClazz()).getType());
+            }
+            return super.visitInstanceOf(instanceOf, problems);
+        }
+
+        @Override
+        public J.Identifier visitIdentifier(J.Identifier identifier, Set<String> problems) {
+            JavaType.Variable field = identifier.getFieldType();
+            if (field != null && !(field.getOwner() instanceof JavaType.Method) && isHttpClient3(field.getType())) {
+                JavaType.FullyQualified owner = TypeUtils.asFullyQualified(field.getOwner());
+                if (owner != null && !isHttpClient3(owner) && !declaredTypes.contains(owner.getFullyQualifiedName())) {
+                    // Stays on 3.x where it is declared
+                    problems.add("Refers to field `" + field.getName() + "` of `" + owner.getClassName() +
+                                 "`, which has an HttpClient 3 type");
+                }
+            }
+            checkHeader(identifier.getType());
+            return super.visitIdentifier(identifier, problems);
         }
 
         @Override
@@ -301,8 +468,14 @@ final class CommonsHttpClient3 {
         @Override
         public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, Set<String> problems) {
             checkCall(method.getMethodType(), method.getSimpleName(), problems);
+            checkHeader(method.getType());
             if (EXECUTE.matches(method)) {
                 execution(method, problems);
+            } else if (RELEASE_CONNECTION.matches(method)) {
+                JavaType.Variable variable = localVariable(method.getSelect());
+                if (variable != null && inFinally(getCursor())) {
+                    releasedInFinally.add(variable);
+                }
             } else if (isResponseRead(method)) {
                 JavaType.Variable variable = localVariable(method.getSelect());
                 if (variable == null) {
@@ -322,6 +495,10 @@ final class CommonsHttpClient3 {
             JavaType.Method ctor = newClass.getConstructorType();
             checkCall(ctor, "new " + typeName(newClass.getType()), problems);
             if (NEW_STRING_REQUEST_ENTITY.matches(newClass)) {
+                if (!isNonNullString(newClass.getArguments().get(2))) {
+                    // A null charset encodes with the platform's default in 3.x, but with ISO-8859-1 in 4.x
+                    problems.add("Creates a `StringRequestEntity` whose charset is not a literal or a constant");
+                }
                 Expression contentType = newClass.getArguments().get(1);
                 if (!(contentType instanceof J.Literal) || !(((J.Literal) contentType).getValue() instanceof String) ||
                     ((String) ((J.Literal) contentType).getValue()).contains(";")) {
@@ -362,9 +539,12 @@ final class CommonsHttpClient3 {
             for (JavaType parameterType : type.getParameterTypes()) {
                 passes |= isHttpClient3(parameterType);
             }
+            for (JavaType thrown : type.getThrownExceptions()) {
+                passes |= isHttpClient3(thrown);
+            }
             if (passes) {
                 problems.add("Calls `" + typeName(type.getDeclaringType()) + "." + name +
-                             "`, which takes or returns an HttpClient 3 type");
+                             "`, which takes, returns or throws an HttpClient 3 type");
             }
         }
 
@@ -389,6 +569,11 @@ final class CommonsHttpClient3 {
 
         void checkResponseReads() {
             for (Map.Entry<JavaType.Variable, List<Execution>> e : executions.entrySet()) {
+                if (!releasedInFinally.contains(e.getKey())) {
+                    // 3.x's default connection manager takes back a connection that was not released, but 4.x's pool
+                    // keeps it, so code that does not release it blocks once the pool runs out
+                    problems.add("Does not release the connection of `" + e.getKey().getName() + "` in a `finally` block");
+                }
                 if (e.getValue().size() > 1) {
                     problems.add("Executes `" + e.getKey().getName() + "` more than once");
                 }
@@ -456,8 +641,8 @@ final class CommonsHttpClient3 {
     }
 
     static boolean usesHttpClient3(@Nullable Tree tree) {
-        if (tree instanceof J.CompilationUnit) {
-            for (JavaType type : ((J.CompilationUnit) tree).getTypesInUse().getTypesInUse()) {
+        if (tree instanceof JavaSourceFile) {
+            for (JavaType type : ((JavaSourceFile) tree).getTypesInUse().getTypesInUse()) {
                 if (isHttpClient3(type)) {
                     return true;
                 }

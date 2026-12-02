@@ -36,7 +36,7 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
     @Option(displayName = "Migration",
             description = "Which modules to mark, by how much of their Commons HttpClient 3.x code " +
                           "`MigrateCommonsHttpClient3Code` migrates: `complete` where it migrates every source file, " +
-                          "including modules whose sources do not use 3.x; `partial` where it migrates some source files " +
+                          "including modules whose sources do not use 3.x when no module keeps any; `partial` where it migrates some source files " +
                           "but leaves others on 3.x; `some` where it migrates at least one source file.",
             valid = {"complete", "partial", "some"},
             example = "complete")
@@ -50,6 +50,7 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
 
     public static class Accumulator {
         final Map<JavaProject, int[]> files = new HashMap<>();
+        boolean anyLeft;
     }
 
     @Override
@@ -63,10 +64,11 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
             @Override
             public @Nullable Tree visit(@Nullable Tree tree, ExecutionContext ctx) {
                 if (usesHttpClient3(tree)) {
-                    tree.getMarkers().findFirst(JavaProject.class).ifPresent(project -> {
-                        int[] counts = acc.files.computeIfAbsent(project, p -> new int[2]);
-                        counts[problems((J.CompilationUnit) tree).isEmpty() ? 0 : 1]++;
-                    });
+                    // Kotlin and Groovy sources are not migrated
+                    boolean left = !(tree instanceof J.CompilationUnit) || !problems((J.CompilationUnit) tree).isEmpty();
+                    acc.anyLeft |= left;
+                    tree.getMarkers().findFirst(JavaProject.class).ifPresent(project ->
+                            acc.files.computeIfAbsent(project, p -> new int[2])[left ? 1 : 0]++);
                 }
                 return tree;
             }
@@ -91,7 +93,9 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
                 boolean matches;
                 switch (migration) {
                     case "complete":
-                        matches = left == 0;
+                        // A module without 3.x sources of its own, such as a parent, may declare the dependency
+                        // for others that keep using it
+                        matches = left == 0 && (migrated > 0 || !acc.anyLeft);
                         break;
                     case "partial":
                         matches = migrated > 0 && left > 0;
