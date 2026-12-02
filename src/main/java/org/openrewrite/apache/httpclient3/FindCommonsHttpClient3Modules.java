@@ -23,8 +23,8 @@ import org.openrewrite.java.marker.JavaProject;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.marker.SearchResult;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
 
 import static org.openrewrite.apache.httpclient3.CommonsHttpClient3.problems;
 import static org.openrewrite.apache.httpclient3.CommonsHttpClient3.usesHttpClient3;
@@ -49,7 +49,8 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
                          "This recipe is intended to be used as a precondition for changing dependencies along with that code.";
 
     public static class Accumulator {
-        final Map<JavaProject, int[]> files = new HashMap<>();
+        final Set<JavaProject> migrated = new HashSet<>();
+        final Set<JavaProject> left = new HashSet<>();
         boolean anyLeft;
     }
 
@@ -68,7 +69,7 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
                     boolean left = !(tree instanceof J.CompilationUnit) || !problems((J.CompilationUnit) tree).isEmpty();
                     acc.anyLeft |= left;
                     tree.getMarkers().findFirst(JavaProject.class).ifPresent(project ->
-                            acc.files.computeIfAbsent(project, p -> new int[2])[left ? 1 : 0]++);
+                            (left ? acc.left : acc.migrated).add(project));
                 }
                 return tree;
             }
@@ -87,21 +88,20 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
                 if (project == null) {
                     return tree;
                 }
-                int[] counts = acc.files.getOrDefault(project, new int[2]);
-                int migrated = counts[0];
-                int left = counts[1];
+                boolean migrated = acc.migrated.contains(project);
+                boolean left = acc.left.contains(project);
                 boolean matches;
                 switch (migration) {
                     case "complete":
                         // A module without 3.x sources of its own, such as a parent, may declare the dependency
                         // for others that keep using it
-                        matches = left == 0 && (migrated > 0 || !acc.anyLeft);
+                        matches = !left && (migrated || !acc.anyLeft);
                         break;
                     case "partial":
-                        matches = migrated > 0 && left > 0;
+                        matches = migrated && left;
                         break;
                     default:
-                        matches = migrated > 0;
+                        matches = migrated;
                 }
                 return matches ? SearchResult.found(tree, "Commons HttpClient 3.x migration: " + migration) : tree;
             }

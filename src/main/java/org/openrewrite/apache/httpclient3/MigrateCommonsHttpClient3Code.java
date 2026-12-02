@@ -20,11 +20,12 @@ import lombok.Value;
 import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
 import org.openrewrite.apache.httpclient3.table.CommonsHttpClient3Unmigrated;
+import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.*;
 import org.openrewrite.java.tree.*;
 
-import java.nio.file.Path;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static java.util.Collections.emptyList;
 import static java.util.Collections.singletonList;
@@ -32,9 +33,26 @@ import static org.openrewrite.apache.httpclient3.CommonsHttpClient3.*;
 
 @EqualsAndHashCode(callSuper = false)
 @Value
-public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<Path>> {
+public class MigrateCommonsHttpClient3Code extends Recipe {
 
     private static final String HTTP_RESPONSE = "org.apache.http.HttpResponse";
+
+    // Calls that keep their name in 4.x, or take another one, and the 4.x call each becomes: the template's first
+    // parameter is the select. Those that keep their name are templated too, as their 4.x method is declared elsewhere.
+    private static final Map<MethodMatcher, String> CALLS = new LinkedHashMap<>();
+
+    static {
+        String request = "#{any(org.apache.http.client.methods.HttpRequestBase)}";
+        CALLS.put(SET_REQUEST_HEADER, request + ".setHeader(#{any(String)}, #{any(String)})");
+        CALLS.put(ADD_REQUEST_HEADER, request + ".addHeader(#{any(String)}, #{any(String)})");
+        CALLS.put(SET_REQUEST_HEADER_OBJECT, request + ".setHeader(#{any(org.apache.http.Header)})");
+        CALLS.put(ADD_REQUEST_HEADER_OBJECT, request + ".addHeader(#{any(org.apache.http.Header)})");
+        CALLS.put(SET_REQUEST_ENTITY, "#{any(org.apache.http.client.methods.HttpEntityEnclosingRequestBase)}.setEntity(#{any(org.apache.http.HttpEntity)})");
+        CALLS.put(RELEASE_CONNECTION, request + ".releaseConnection()");
+        CALLS.put(STATUS_LINE_GET_STATUS_CODE, "#{any(org.apache.http.StatusLine)}.getStatusCode()");
+        CALLS.put(STATUS_LINE_GET_REASON_PHRASE, "#{any(org.apache.http.StatusLine)}.getReasonPhrase()");
+        CALLS.put(HTTP_EXCEPTION_GET_CAUSE, "#{any(org.apache.http.client.ClientProtocolException)}.getCause()");
+    }
 
     transient CommonsHttpClient3Unmigrated unmigrated = new CommonsHttpClient3Unmigrated(this);
 
@@ -52,39 +70,21 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<Path>> {
             "and `getResponseHeader` returns the first header of a name, where 3.x joined the values of all of them.";
 
     @Override
-    public Set<Path> getInitialValue(ExecutionContext ctx) {
-        return new HashSet<>();
-    }
-
-    @Override
-    public TreeVisitor<?, ExecutionContext> getScanner(Set<Path> reported) {
-        return new TreeVisitor<Tree, ExecutionContext>() {
-            @Override
-            public @Nullable Tree visit(@Nullable Tree tree, ExecutionContext ctx) {
-                if (usesHttpClient3(tree)) {
-                    JavaSourceFile source = (JavaSourceFile) tree;
-                    if (reported.add(source.getSourcePath())) {
-                        List<String> problems = source instanceof J.CompilationUnit ? problems((J.CompilationUnit) source) :
-                                singletonList("Is not a Java source file");
-                        for (String problem : problems) {
-                            unmigrated.insertRow(ctx, new CommonsHttpClient3Unmigrated.Row(source.getSourcePath().toString(), problem));
-                        }
-                    }
-                }
-                return tree;
-            }
-        };
-    }
-
-    @Override
-    public TreeVisitor<?, ExecutionContext> getVisitor(Set<Path> reported) {
+    public TreeVisitor<?, ExecutionContext> getVisitor() {
         return new JavaIsoVisitor<ExecutionContext>() {
             @Override
             public @Nullable J visit(@Nullable Tree tree, ExecutionContext ctx) {
-                if (!(tree instanceof J.CompilationUnit) || !usesHttpClient3(tree) || !problems((J.CompilationUnit) tree).isEmpty()) {
+                if (!usesHttpClient3(tree)) {
                     return (J) tree;
                 }
-                return super.visit(tree, ctx);
+                JavaSourceFile source = (JavaSourceFile) tree;
+                List<String> problems = source instanceof J.CompilationUnit ? problems((J.CompilationUnit) source) :
+                        singletonList("Is not a Java source file");
+                for (String problem : problems) {
+                    // Rows are written in the first cycle only
+                    unmigrated.insertRow(ctx, new CommonsHttpClient3Unmigrated.Row(source.getSourcePath().toString(), problem));
+                }
+                return problems.isEmpty() ? super.visit(tree, ctx) : (J) tree;
             }
 
             @Override
@@ -106,14 +106,8 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<Path>> {
     }
 
     // Arguments as template parameters, without the `J.Empty` of an empty argument list
-    private static List<Object> arguments(List<Expression> arguments) {
-        List<Object> parameters = new ArrayList<>();
-        for (Expression argument : arguments) {
-            if (!(argument instanceof J.Empty)) {
-                parameters.add(argument);
-            }
-        }
-        return parameters;
+    private static List<Expression> arguments(List<Expression> arguments) {
+        return ListUtils.filter(arguments, a -> !(a instanceof J.Empty));
     }
 
     private static JavaTemplate template(String code, ExecutionContext ctx, String... imports) {
@@ -222,17 +216,19 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<Path>> {
         }
 
         private boolean readsResponse(List<Statement> statements, JavaType.Variable method) {
-            for (Statement statement : statements) {
-                boolean reads = new JavaIsoVisitor<Set<Boolean>>() {
-                    @Override
-                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation m, Set<Boolean> found) {
-                        if (isResponseRead(m) && method.equals(localVariable(m.getSelect()))) {
-                            found.add(true);
-                        }
-                        return super.visitMethodInvocation(m, found);
+            AtomicBoolean found = new AtomicBoolean();
+            JavaIsoVisitor<AtomicBoolean> reads = new JavaIsoVisitor<AtomicBoolean>() {
+                @Override
+                public J.MethodInvocation visitMethodInvocation(J.MethodInvocation m, AtomicBoolean found) {
+                    if (responseRead(m) != null && method.equals(localVariable(m.getSelect()))) {
+                        found.set(true);
                     }
-                }.reduce(statement, new HashSet<>()).contains(true);
-                if (reads) {
+                    return super.visitMethodInvocation(m, found);
+                }
+            };
+            for (Statement statement : statements) {
+                reads.visit(statement, found);
+                if (found.get()) {
                     return true;
                 }
             }
@@ -256,50 +252,15 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<Path>> {
         public J visitMethodInvocation(J.MethodInvocation methodInvocation, ExecutionContext ctx) {
             J.MethodInvocation m = (J.MethodInvocation) super.visitMethodInvocation(methodInvocation, ctx);
             if (EXECUTE.matches(m) && method.equals(localVariable(m.getArguments().get(0)))) {
-                return read("#{any(org.apache.http.HttpResponse)}.getStatusLine().getStatusCode()", m, ctx);
+                return template(RESPONSE_READS.get(GET_STATUS_CODE), ctx)
+                        .apply(getCursor(), m.getCoordinates().replace(), response);
             }
-            if (!isResponseRead(m) || !method.equals(localVariable(m.getSelect()))) {
+            String read = responseRead(m);
+            if (read == null || !method.equals(localVariable(m.getSelect()))) {
                 return m;
             }
-            if (GET_STATUS_CODE.matches(m)) {
-                return read("#{any(org.apache.http.HttpResponse)}.getStatusLine().getStatusCode()", m, ctx);
-            }
-            if (GET_STATUS_TEXT.matches(m)) {
-                return read("#{any(org.apache.http.HttpResponse)}.getStatusLine().getReasonPhrase()", m, ctx);
-            }
-            if (GET_STATUS_LINE.matches(m)) {
-                return read("#{any(org.apache.http.HttpResponse)}.getStatusLine()", m, ctx);
-            }
-            if (GET_RESPONSE_BODY_AS_STRING.matches(m)) {
-                return read("EntityUtils.toString(#{any(org.apache.http.HttpResponse)}.getEntity())", m, ctx,
-                        "org.apache.http.util.EntityUtils");
-            }
-            if (GET_RESPONSE_BODY_AS_STREAM.matches(m)) {
-                return read("#{any(org.apache.http.HttpResponse)}.getEntity().getContent()", m, ctx);
-            }
-            if (GET_RESPONSE_BODY.matches(m)) {
-                return read("EntityUtils.toByteArray(#{any(org.apache.http.HttpResponse)}.getEntity())", m, ctx,
-                        "org.apache.http.util.EntityUtils");
-            }
-            if (GET_RESPONSE_HEADER.matches(m)) {
-                return read("#{any(org.apache.http.HttpResponse)}.getFirstHeader(#{any(String)})", m, ctx);
-            }
-            if (GET_RESPONSE_HEADERS.matches(m)) {
-                return read("#{any(org.apache.http.HttpResponse)}.getAllHeaders()", m, ctx);
-            }
-            if (GET_RESPONSE_HEADERS_NAMED.matches(m)) {
-                return read("#{any(org.apache.http.HttpResponse)}.getHeaders(#{any(String)})", m, ctx);
-            }
-            return m;
-        }
-
-        private J read(String code, J.MethodInvocation m, ExecutionContext ctx, String... imports) {
-            List<Object> parameters = new ArrayList<>();
-            parameters.add(response);
-            if (!EXECUTE.matches(m)) {
-                parameters.addAll(arguments(m.getArguments()));
-            }
-            return template(code, ctx, imports).apply(getCursor(), m.getCoordinates().replace(), parameters.toArray());
+            return template(read, ctx, "org.apache.http.util.EntityUtils")
+                    .apply(getCursor(), m.getCoordinates().replace(), ListUtils.concat(response, arguments(m.getArguments())).toArray());
         }
     }
 
@@ -316,9 +277,10 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<Path>> {
                 return replace(n, "HttpClients.createDefault()", ctx, args, "org.apache.http.impl.client.HttpClients");
             }
             JavaType.FullyQualified type = TypeUtils.asFullyQualified(n.getType());
-            if (type != null && NEW_METHODS.containsKey(type.getFullyQualifiedName()) && args.length == 1) {
-                String simpleName = NEW_METHODS.get(type.getFullyQualifiedName());
-                return replace(n, "new " + simpleName + "(#{any(String)})", ctx, args, "org.apache.http.client.methods." + simpleName);
+            if (type != null && NEW_METHODS.contains(type.getFullyQualifiedName())) {
+                String counterpart = TYPES.get(type.getFullyQualifiedName());
+                return replace(n, "new " + counterpart.substring(counterpart.lastIndexOf('.') + 1) + "(#{any(String)})",
+                        ctx, args, counterpart);
             }
             if (NEW_NAME_VALUE_PAIR.matches(n)) {
                 return replace(n, "new BasicNameValuePair(#{any(String)}, #{any(String)})", ctx, args, "org.apache.http.message.BasicNameValuePair");
@@ -343,27 +305,11 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<Path>> {
             if (m.getSelect() == null) {
                 return m;
             }
-            List<Object> args = new ArrayList<>();
-            args.add(m.getSelect());
-            args.addAll(arguments(m.getArguments()));
-            String request = "#{any(org.apache.http.client.methods.HttpRequestBase)}";
-            if (SET_REQUEST_HEADER.matches(m)) {
-                return replace(m, request + ".setHeader(#{any(String)}, #{any(String)})", ctx, args.toArray());
-            }
-            if (ADD_REQUEST_HEADER.matches(m)) {
-                return replace(m, request + ".addHeader(#{any(String)}, #{any(String)})", ctx, args.toArray());
-            }
-            if (SET_REQUEST_HEADER_OBJECT.matches(m)) {
-                return replace(m, request + ".setHeader(#{any(org.apache.http.Header)})", ctx, args.toArray());
-            }
-            if (ADD_REQUEST_HEADER_OBJECT.matches(m)) {
-                return replace(m, request + ".addHeader(#{any(org.apache.http.Header)})", ctx, args.toArray());
-            }
-            if (SET_REQUEST_ENTITY.matches(m)) {
-                return replace(m, "#{any(org.apache.http.client.methods.HttpEntityEnclosingRequestBase)}.setEntity(#{any(org.apache.http.HttpEntity)})", ctx, args.toArray());
-            }
-            if (RELEASE_CONNECTION.matches(m)) {
-                return replace(m, request + ".releaseConnection()", ctx, args.toArray());
+            Object[] args = ListUtils.concat(m.getSelect(), arguments(m.getArguments())).toArray();
+            for (Map.Entry<MethodMatcher, String> call : CALLS.entrySet()) {
+                if (call.getKey().matches(m)) {
+                    return replace(m, call.getValue(), ctx, args);
+                }
             }
             if (NAME_VALUE_PAIR_GET_NAME.matches(m) || NAME_VALUE_PAIR_GET_VALUE.matches(m)) {
                 // 4.x `Header` is not a `NameValuePair`, so these are declared on `Header` itself
@@ -371,29 +317,19 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<Path>> {
                 String type = TypeUtils.isOfClassType(m.getSelect().getType(), PACKAGE + ".Header") ||
                               TypeUtils.isOfClassType(m.getSelect().getType(), "org.apache.http.Header") ?
                         "org.apache.http.Header" : "org.apache.http.NameValuePair";
-                return replace(m, "#{any(" + type + ")}." + m.getSimpleName() + "()", ctx, args.toArray());
-            }
-            if (STATUS_LINE_GET_STATUS_CODE.matches(m) || STATUS_LINE_GET_REASON_PHRASE.matches(m)) {
-                return replace(m, "#{any(org.apache.http.StatusLine)}." + m.getSimpleName() + "()", ctx, args.toArray());
-            }
-            String exception = "#{any(org.apache.http.client.ClientProtocolException)}";
-            if (HTTP_EXCEPTION_GET_CAUSE.matches(m)) {
-                return replace(m, exception + ".getCause()", ctx, args.toArray());
+                return replace(m, "#{any(" + type + ")}." + m.getSimpleName() + "()", ctx, args);
             }
             if (HTTP_EXCEPTION_PRINT_STACK_TRACE.matches(m)) {
                 JavaType.Method type = Objects.requireNonNull(m.getMethodType());
                 String parameter = type.getParameterTypes().isEmpty() ? "" :
                         "#{any(" + ((JavaType.FullyQualified) type.getParameterTypes().get(0)).getFullyQualifiedName() + ")}";
-                return replace(m, exception + ".printStackTrace(" + parameter + ")", ctx, args.toArray());
+                return replace(m, "#{any(org.apache.http.client.ClientProtocolException)}.printStackTrace(" + parameter + ")", ctx, args);
             }
             return m;
         }
 
-        private J replace(J tree, String code, ExecutionContext ctx, Object[] args, String... imports) {
-            JavaCoordinates coordinates = tree instanceof J.NewClass ?
-                    ((J.NewClass) tree).getCoordinates().replace() :
-                    ((J.MethodInvocation) tree).getCoordinates().replace();
-            return template(code, ctx, imports).apply(getCursor(), coordinates, args);
+        private J replace(Statement tree, String code, ExecutionContext ctx, Object[] args, String... imports) {
+            return template(code, ctx, imports).apply(getCursor(), tree.getCoordinates().replace(), args);
         }
     }
 }
