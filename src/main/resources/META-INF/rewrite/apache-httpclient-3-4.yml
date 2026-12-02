@@ -32,6 +32,7 @@ tags:
 recipeList:
   - org.openrewrite.apache.httpclient3.MigrateCommonsHttpClient3Code
   - org.openrewrite.apache.httpclient3.ReplaceCommonsHttpClient3Dependency
+  - org.openrewrite.apache.httpclient3.RemoveCommonsHttpClient3DependencyBesideHttpClient4
   - org.openrewrite.apache.httpclient3.AddHttpClient4DependencyBesideCommonsHttpClient3
 ---
 type: specs.openrewrite.org/v1beta/recipe
@@ -39,10 +40,16 @@ name: org.openrewrite.apache.httpclient3.ReplaceCommonsHttpClient3Dependency
 displayName: Replace `commons-httpclient` with `httpclient` 4.5.x where all code is migrated
 description: >-
   Changes the `commons-httpclient:commons-httpclient` dependency to `org.apache.httpcomponents:httpclient` 4.5.x in
-  modules where `MigrateCommonsHttpClient3Code` migrates every source file that uses Commons HttpClient 3.x.
+  modules where `MigrateCommonsHttpClient3Code` migrates every source file that uses Commons HttpClient 3.x, and
+  which do not declare `httpclient` already.
 preconditions:
   - org.openrewrite.apache.httpclient3.FindCommonsHttpClient3Modules:
       migration: complete
+  - org.openrewrite.java.dependencies.search.ModuleHasDependency:
+      groupIdPattern: org.apache.httpcomponents
+      artifactIdPattern: httpclient
+      onlyDirect: true
+      invertMarking: true
 recipeList:
   - org.openrewrite.java.dependencies.ChangeDependency:
       oldGroupId: commons-httpclient
@@ -50,6 +57,25 @@ recipeList:
       newGroupId: org.apache.httpcomponents
       newArtifactId: httpclient
       newVersion: 4.5.x
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.httpclient3.RemoveCommonsHttpClient3DependencyBesideHttpClient4
+displayName: Remove `commons-httpclient` where all code is migrated and `httpclient` is declared
+description: >-
+  Removes the `commons-httpclient:commons-httpclient` dependency from modules where
+  `MigrateCommonsHttpClient3Code` migrates every source file that uses Commons HttpClient 3.x, and which declare
+  `org.apache.httpcomponents:httpclient` already. Their `httpclient` keeps the version it has.
+preconditions:
+  - org.openrewrite.apache.httpclient3.FindCommonsHttpClient3Modules:
+      migration: complete
+  - org.openrewrite.java.dependencies.search.ModuleHasDependency:
+      groupIdPattern: org.apache.httpcomponents
+      artifactIdPattern: httpclient
+      onlyDirect: true
+recipeList:
+  - org.openrewrite.java.dependencies.RemoveDependency:
+      groupId: commons-httpclient
+      artifactId: commons-httpclient
 ---
 type: specs.openrewrite.org/v1beta/recipe
 name: org.openrewrite.apache.httpclient3.AddHttpClient4DependencyBesideCommonsHttpClient3

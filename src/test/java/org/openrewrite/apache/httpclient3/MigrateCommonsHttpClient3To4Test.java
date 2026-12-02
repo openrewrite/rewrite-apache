@@ -201,4 +201,59 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void removesCommonsHttpClientWhereHttpClientIsDeclaredAlready() {
+        rewriteRun(
+          mavenProject("proj",
+            srcMainJava(
+              java(MIGRATABLE, MIGRATED)
+            ),
+            //language=xml
+            pomXml(
+              """
+                <project>
+                    <modelVersion>4.0.0</modelVersion>
+                    <groupId>org.example</groupId>
+                    <artifactId>example</artifactId>
+                    <version>1.0.0</version>
+                    <properties>
+                        <httpcomponents.version>4.5.13</httpcomponents.version>
+                    </properties>
+                    <dependencies>
+                        <dependency>
+                            <groupId>commons-httpclient</groupId>
+                            <artifactId>commons-httpclient</artifactId>
+                            <version>3.1</version>
+                        </dependency>
+                        <dependency>
+                            <groupId>org.apache.httpcomponents</groupId>
+                            <artifactId>httpclient</artifactId>
+                            <version>${httpcomponents.version}</version>
+                        </dependency>
+                    </dependencies>
+                </project>
+                """,
+              """
+                <project>
+                    <modelVersion>4.0.0</modelVersion>
+                    <groupId>org.example</groupId>
+                    <artifactId>example</artifactId>
+                    <version>1.0.0</version>
+                    <properties>
+                        <httpcomponents.version>4.5.13</httpcomponents.version>
+                    </properties>
+                    <dependencies>
+                        <dependency>
+                            <groupId>org.apache.httpcomponents</groupId>
+                            <artifactId>httpclient</artifactId>
+                            <version>${httpcomponents.version}</version>
+                        </dependency>
+                    </dependencies>
+                </project>
+                """
+            )
+          )
+        );
+    }
 }
