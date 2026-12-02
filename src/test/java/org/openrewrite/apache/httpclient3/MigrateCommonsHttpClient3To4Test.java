@@ -66,6 +66,25 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
       }
       """;
 
+    //language=xml
+    private static final String CHILD_POM = """
+      <project>
+          <modelVersion>4.0.0</modelVersion>
+          <parent>
+              <groupId>org.example</groupId>
+              <artifactId>parent</artifactId>
+              <version>1.0.0</version>
+          </parent>
+          <artifactId>CHILD</artifactId>
+          <dependencies>
+              <dependency>
+                  <groupId>commons-httpclient</groupId>
+                  <artifactId>commons-httpclient</artifactId>
+              </dependency>
+          </dependencies>
+      </project>
+      """;
+
     //language=java
     private static final String UNMIGRATABLE = """
       import org.apache.commons.httpclient.methods.GetMethod;
@@ -252,6 +271,90 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
                     </dependencies>
                 </project>
                 """
+            )
+          )
+        );
+    }
+
+    @Test
+    void addsHttpClient4WhereCommonsHttpClientIsTransitive() {
+        rewriteRun(
+          mavenProject("proj",
+            srcMainJava(
+              java(MIGRATABLE, MIGRATED)
+            ),
+            //language=xml
+            pomXml(
+              """
+                <project>
+                    <modelVersion>4.0.0</modelVersion>
+                    <groupId>org.example</groupId>
+                    <artifactId>example</artifactId>
+                    <version>1.0.0</version>
+                    <dependencies>
+                        <dependency>
+                            <groupId>org.apache.solr</groupId>
+                            <artifactId>solr-solrj</artifactId>
+                            <version>1.4.1</version>
+                        </dependency>
+                    </dependencies>
+                </project>
+                """,
+              spec -> spec.after(pom -> assertThat(pom)
+                .contains("<artifactId>solr-solrj</artifactId>")
+                .contains("<artifactId>httpclient</artifactId>")
+                .doesNotContain("<artifactId>commons-httpclient</artifactId>")
+                .actual())
+            )
+          )
+        );
+    }
+
+    @Test
+    void keepsManagedVersionThatAnotherModuleUses() {
+        rewriteRun(
+          mavenProject("parent",
+            //language=xml
+            pomXml(
+              """
+                <project>
+                    <modelVersion>4.0.0</modelVersion>
+                    <groupId>org.example</groupId>
+                    <artifactId>parent</artifactId>
+                    <version>1.0.0</version>
+                    <packaging>pom</packaging>
+                    <modules>
+                        <module>core</module>
+                        <module>app</module>
+                    </modules>
+                    <dependencyManagement>
+                        <dependencies>
+                            <dependency>
+                                <groupId>commons-httpclient</groupId>
+                                <artifactId>commons-httpclient</artifactId>
+                                <version>3.1</version>
+                            </dependency>
+                        </dependencies>
+                    </dependencyManagement>
+                </project>
+                """
+            ),
+            mavenProject("core",
+              srcMainJava(
+                java(UNMIGRATABLE)
+              ),
+              //language=xml
+              pomXml(CHILD_POM.replace("CHILD", "core"))
+            ),
+            mavenProject("app",
+              srcMainJava(
+                java(MIGRATABLE, MIGRATED)
+              ),
+              //language=xml
+              pomXml(CHILD_POM.replace("CHILD", "app"), spec -> spec.after(pom -> assertThat(pom)
+                .contains("<artifactId>httpclient</artifactId>")
+                .doesNotContain("<artifactId>commons-httpclient</artifactId>")
+                .actual()))
             )
           )
         );
