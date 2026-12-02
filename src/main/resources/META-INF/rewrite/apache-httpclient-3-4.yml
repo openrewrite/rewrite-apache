@@ -23,9 +23,8 @@ displayName: Migrate Commons HttpClient 3.x to Apache HttpClient 4.5.x
 description: >-
   Migrate code that uses Commons HttpClient 3.x (`commons-httpclient:commons-httpclient`, package
   `org.apache.commons.httpclient`) to Apache HttpClient 4.5.x (`org.apache.httpcomponents:httpclient`).
-  A source file is migrated only when everything it does with 3.x is covered. Where every source file of a module is
-  migrated, its `commons-httpclient` dependency becomes `httpclient` 4.5.x; where only some are, `httpclient` 4.5.x is
-  added beside `commons-httpclient`.
+  A source file is migrated only when everything it does with 3.x is covered. Modules where any source file is migrated
+  get `httpclient` 4.5.x, and lose their `commons-httpclient` dependency where every source file is migrated.
 tags:
   - apache
   - httpclient
@@ -33,7 +32,7 @@ recipeList:
   - org.openrewrite.apache.httpclient3.MigrateCommonsHttpClient3Code
   - org.openrewrite.apache.httpclient3.ReplaceCommonsHttpClient3Dependency
   - org.openrewrite.apache.httpclient3.RemoveCommonsHttpClient3DependencyBesideHttpClient4
-  - org.openrewrite.apache.httpclient3.AddHttpClient4DependencyBesideCommonsHttpClient3
+  - org.openrewrite.apache.httpclient3.AddHttpClient4DependencyForMigratedCommonsHttpClient3
 ---
 type: specs.openrewrite.org/v1beta/recipe
 name: org.openrewrite.apache.httpclient3.ReplaceCommonsHttpClient3Dependency
@@ -57,6 +56,8 @@ recipeList:
       newGroupId: org.apache.httpcomponents
       newArtifactId: httpclient
       newVersion: 4.5.x
+      # A managed version also serves modules that keep 3.x
+      changeManagedDependency: false
 ---
 type: specs.openrewrite.org/v1beta/recipe
 name: org.openrewrite.apache.httpclient3.RemoveCommonsHttpClient3DependencyBesideHttpClient4
@@ -78,14 +79,20 @@ recipeList:
       artifactId: commons-httpclient
 ---
 type: specs.openrewrite.org/v1beta/recipe
-name: org.openrewrite.apache.httpclient3.AddHttpClient4DependencyBesideCommonsHttpClient3
-displayName: Add `httpclient` 4.5.x beside `commons-httpclient` where some code is migrated
+name: org.openrewrite.apache.httpclient3.AddHttpClient4DependencyForMigratedCommonsHttpClient3
+displayName: Add `httpclient` 4.5.x where Commons HttpClient 3.x code is migrated
 description: >-
-  Adds `org.apache.httpcomponents:httpclient` 4.5.x to modules where `MigrateCommonsHttpClient3Code` migrates some
-  source files that use Commons HttpClient 3.x, but leaves others on 3.x, which keep `commons-httpclient`.
+  Adds `org.apache.httpcomponents:httpclient` 4.5.x to modules where `MigrateCommonsHttpClient3Code` migrates at least
+  one source file, and which do not declare it already: those that keep other source files on 3.x, and those that get
+  `commons-httpclient` only through another dependency.
 preconditions:
   - org.openrewrite.apache.httpclient3.FindCommonsHttpClient3Modules:
-      migration: partial
+      migration: some
+  - org.openrewrite.java.dependencies.search.ModuleHasDependency:
+      groupIdPattern: org.apache.httpcomponents
+      artifactIdPattern: httpclient
+      onlyDirect: true
+      invertMarking: true
 recipeList:
   - org.openrewrite.java.dependencies.AddDependency:
       groupId: org.apache.httpcomponents
