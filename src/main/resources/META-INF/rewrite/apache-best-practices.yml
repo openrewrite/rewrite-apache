@@ -27,5 +27,5 @@ tags:
   - apache
 recipeList:
   - org.openrewrite.apache.commons.ApacheCommonsBestPractices
-  - org.openrewrite.apache.httpclient5.UpgradeApacheHttpClient_5
+  - org.openrewrite.apache.httpclient3.MigrateCommonsHttpClient3To5
   - org.openrewrite.apache.poi.UpgradeApachePoi_5
