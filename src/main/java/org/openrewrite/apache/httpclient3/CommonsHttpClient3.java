@@ -67,9 +67,21 @@ final class CommonsHttpClient3 {
     static final MethodMatcher GET_RESPONSE_HEADERS = method("getResponseHeaders()");
     static final MethodMatcher GET_RESPONSE_HEADERS_NAMED = method("getResponseHeaders(String)");
 
-    static final List<MethodMatcher> RESPONSE_READS = Arrays.asList(GET_STATUS_CODE, GET_STATUS_TEXT, GET_STATUS_LINE,
-            GET_RESPONSE_BODY_AS_STRING, GET_RESPONSE_BODY_AS_STREAM, GET_RESPONSE_BODY,
-            GET_RESPONSE_HEADER, GET_RESPONSE_HEADERS, GET_RESPONSE_HEADERS_NAMED);
+    // Each read, with what it becomes on the 4.x response: the template's first parameter
+    static final Map<MethodMatcher, String> RESPONSE_READS = new LinkedHashMap<>();
+
+    static {
+        String response = "#{any(org.apache.http.HttpResponse)}";
+        RESPONSE_READS.put(GET_STATUS_CODE, response + ".getStatusLine().getStatusCode()");
+        RESPONSE_READS.put(GET_STATUS_TEXT, response + ".getStatusLine().getReasonPhrase()");
+        RESPONSE_READS.put(GET_STATUS_LINE, response + ".getStatusLine()");
+        RESPONSE_READS.put(GET_RESPONSE_BODY_AS_STRING, "EntityUtils.toString(" + response + ".getEntity())");
+        RESPONSE_READS.put(GET_RESPONSE_BODY_AS_STREAM, response + ".getEntity().getContent()");
+        RESPONSE_READS.put(GET_RESPONSE_BODY, "EntityUtils.toByteArray(" + response + ".getEntity())");
+        RESPONSE_READS.put(GET_RESPONSE_HEADER, response + ".getFirstHeader(#{any(String)})");
+        RESPONSE_READS.put(GET_RESPONSE_HEADERS, response + ".getAllHeaders()");
+        RESPONSE_READS.put(GET_RESPONSE_HEADERS_NAMED, response + ".getHeaders(#{any(String)})");
+    }
 
     static final List<MethodMatcher> BODY_READS = Arrays.asList(
             GET_RESPONSE_BODY_AS_STRING, GET_RESPONSE_BODY_AS_STREAM, GET_RESPONSE_BODY);
@@ -83,14 +95,9 @@ final class CommonsHttpClient3 {
             PACKAGE + ".methods.EntityEnclosingMethod setRequestEntity(" + PACKAGE + ".methods.RequestEntity)", true);
 
     static final MethodMatcher NEW_HTTP_CLIENT = new MethodMatcher(PACKAGE + ".HttpClient <constructor>()");
-    static final Map<String, String> NEW_METHODS = new LinkedHashMap<>();
-
-    static {
-        NEW_METHODS.put(PACKAGE + ".methods.GetMethod", "HttpGet");
-        NEW_METHODS.put(PACKAGE + ".methods.PostMethod", "HttpPost");
-        NEW_METHODS.put(PACKAGE + ".methods.PutMethod", "HttpPut");
-        NEW_METHODS.put(PACKAGE + ".methods.DeleteMethod", "HttpDelete");
-    }
+    // The method classes whose `(String)` constructor becomes that of their 4.x counterpart in `TYPES`
+    static final List<String> NEW_METHODS = Arrays.asList(PACKAGE + ".methods.GetMethod", PACKAGE + ".methods.PostMethod",
+            PACKAGE + ".methods.PutMethod", PACKAGE + ".methods.DeleteMethod");
 
     static final MethodMatcher NEW_NAME_VALUE_PAIR = new MethodMatcher(PACKAGE + ".NameValuePair <constructor>(String, String)");
     static final MethodMatcher NEW_HEADER = new MethodMatcher(PACKAGE + ".Header <constructor>(String, String)");
@@ -112,13 +119,13 @@ final class CommonsHttpClient3 {
 
     static {
         SUPPORTED.add(EXECUTE);
-        SUPPORTED.addAll(RESPONSE_READS);
+        SUPPORTED.addAll(RESPONSE_READS.keySet());
         SUPPORTED.addAll(Arrays.asList(RELEASE_CONNECTION, SET_REQUEST_HEADER, ADD_REQUEST_HEADER,
                 SET_REQUEST_HEADER_OBJECT, ADD_REQUEST_HEADER_OBJECT, SET_REQUEST_ENTITY, NEW_HTTP_CLIENT,
                 NEW_NAME_VALUE_PAIR, NEW_HEADER, NEW_STRING_REQUEST_ENTITY, NEW_HTTP_EXCEPTION,
                 NAME_VALUE_PAIR_GET_NAME, NAME_VALUE_PAIR_GET_VALUE, STATUS_LINE_GET_STATUS_CODE,
                 STATUS_LINE_GET_REASON_PHRASE, HTTP_EXCEPTION_GET_CAUSE, HTTP_EXCEPTION_PRINT_STACK_TRACE));
-        for (String type : NEW_METHODS.keySet()) {
+        for (String type : NEW_METHODS) {
             SUPPORTED.add(new MethodMatcher(type + " <constructor>(String)"));
         }
     }
@@ -158,7 +165,25 @@ final class CommonsHttpClient3 {
             }
         }
         JavaType.FullyQualified fq = TypeUtils.asFullyQualified(type);
-        return fq != null && (fq.getFullyQualifiedName().equals(PACKAGE) || fq.getFullyQualifiedName().startsWith(PACKAGE + "."));
+        return fq != null && fq.getFullyQualifiedName().startsWith(PACKAGE + ".");
+    }
+
+    // Whether the method takes, returns or throws a 3.x type
+    private static boolean signatureUsesHttpClient3(JavaType.Method type) {
+        if (isHttpClient3(type.getReturnType())) {
+            return true;
+        }
+        for (JavaType parameterType : type.getParameterTypes()) {
+            if (isHttpClient3(parameterType)) {
+                return true;
+            }
+        }
+        for (JavaType thrown : type.getThrownExceptions()) {
+            if (isHttpClient3(thrown)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // Whether a type that is not itself from 3.x extends or implements one that is, such as a subclass of `PostMethod`
@@ -195,13 +220,13 @@ final class CommonsHttpClient3 {
         return TypeUtils.isOfClassType(type, fullyQualifiedName);
     }
 
-    static boolean isResponseRead(J.MethodInvocation m) {
-        for (MethodMatcher matcher : RESPONSE_READS) {
-            if (matcher.matches(m)) {
-                return true;
+    static @Nullable String responseRead(J.MethodInvocation m) {
+        for (Map.Entry<MethodMatcher, String> read : RESPONSE_READS.entrySet()) {
+            if (read.getKey().matches(m)) {
+                return read.getValue();
             }
         }
-        return false;
+        return null;
     }
 
     /**
@@ -398,19 +423,10 @@ final class CommonsHttpClient3 {
         @Override
         public J.MethodDeclaration visitMethodDeclaration(J.MethodDeclaration method, Set<String> problems) {
             JavaType.Method type = method.getMethodType();
-            if (type != null && !type.hasFlags(Flag.Private)) {
-                boolean exposes = isHttpClient3(type.getReturnType());
-                for (JavaType parameterType : type.getParameterTypes()) {
-                    exposes |= isHttpClient3(parameterType);
-                }
-                for (JavaType thrown : type.getThrownExceptions()) {
-                    exposes |= isHttpClient3(thrown);
-                }
-                if (exposes) {
+            if (type != null) {
+                if (!type.hasFlags(Flag.Private) && signatureUsesHttpClient3(type)) {
                     problems.add("Method `" + method.getSimpleName() + "` is not private and takes, returns or throws an HttpClient 3 type");
                 }
-            }
-            if (type != null) {
                 checkDeclaredType(type.getReturnType());
             }
             return super.visitMethodDeclaration(method, problems);
@@ -476,7 +492,7 @@ final class CommonsHttpClient3 {
                 if (variable != null && inFinally(getCursor())) {
                     releasedInFinally.add(variable);
                 }
-            } else if (isResponseRead(method)) {
+            } else if (responseRead(method) != null) {
                 JavaType.Variable variable = localVariable(method.getSelect());
                 if (variable == null) {
                     problems.add("Reads the response of a method object that is not a local variable");
@@ -535,14 +551,7 @@ final class CommonsHttpClient3 {
                 // Declared in this file, which is migrated along with it
                 return;
             }
-            boolean passes = isHttpClient3(type.getReturnType());
-            for (JavaType parameterType : type.getParameterTypes()) {
-                passes |= isHttpClient3(parameterType);
-            }
-            for (JavaType thrown : type.getThrownExceptions()) {
-                passes |= isHttpClient3(thrown);
-            }
-            if (passes) {
+            if (signatureUsesHttpClient3(type)) {
                 problems.add("Calls `" + typeName(type.getDeclaringType()) + "." + name +
                              "`, which takes, returns or throws an HttpClient 3 type");
             }
@@ -559,12 +568,8 @@ final class CommonsHttpClient3 {
                 problems.add("Executes a method in an expression that cannot be split into statements");
                 return;
             }
-            J.Block block = getCursor().firstEnclosing(J.Block.class);
-            if (block == null) {
-                problems.add("Executes a method outside of a block");
-                return;
-            }
-            executions.computeIfAbsent(variable, v -> new ArrayList<>()).add(new Execution(block, statement));
+            executions.computeIfAbsent(variable, v -> new ArrayList<>())
+                    .add(new Execution(getCursor().firstEnclosingOrThrow(J.Block.class), statement));
         }
 
         void checkResponseReads() {

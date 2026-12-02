@@ -67,6 +67,17 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
       """;
 
     //language=java
+    private static final String UNMIGRATABLE = """
+      import org.apache.commons.httpclient.methods.GetMethod;
+
+      class B {
+          void query(GetMethod get) {
+              get.setQueryString("a=1");
+          }
+      }
+      """;
+
+    //language=java
     private static final String MIGRATED = """
       import org.apache.http.HttpResponse;
       import org.apache.http.client.HttpClient;
@@ -148,18 +159,7 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
           mavenProject("proj",
             srcMainJava(
               java(MIGRATABLE, MIGRATED),
-              //language=java
-              java(
-                """
-                  import org.apache.commons.httpclient.methods.GetMethod;
-
-                  class B {
-                      void query(GetMethod get) {
-                          get.setQueryString("a=1");
-                      }
-                  }
-                  """
-              )
+              java(UNMIGRATABLE)
             ),
             pomXml(POM, spec -> spec.after(pom -> assertThat(pom)
               .contains("<artifactId>commons-httpclient</artifactId>")
@@ -174,18 +174,7 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
         rewriteRun(
           mavenProject("proj",
             srcMainJava(
-              //language=java
-              java(
-                """
-                  import org.apache.commons.httpclient.methods.GetMethod;
-
-                  class B {
-                      void query(GetMethod get) {
-                          get.setQueryString("a=1");
-                      }
-                  }
-                  """
-              )
+              java(UNMIGRATABLE)
             ),
             pomXml(POM)
           )
