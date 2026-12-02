@@ -44,9 +44,9 @@ class MigrateCommonsHttpClient3To5Test implements RewriteTest {
     void migratesResponseHandlingThroughToHttpClient5() {
         rewriteRun(
           // The 4.x to 5.x step does not yet turn `execute` that returns an `HttpResponse` into `executeOpen`
-          // (openrewrite/rewrite-apache#172) or handle the checked `ParseException` of `EntityUtils.toString`
-          // (openrewrite/rewrite-apache#173), so this output does not compile until those are merged.
-          // ChangePackage and ChangeType keep HttpClient 4's members on the types they rename
+          // (openrewrite/rewrite-apache#172) or add the checked `ParseException` of `EntityUtils.toString` to a
+          // `catch` of `IOException` (openrewrite/rewrite-apache#173), so this output does not compile until those are
+          // merged; with both, it does. ChangePackage and ChangeType keep HttpClient 4's members on the types they rename
           spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().compilableOutput(false).parserTypedTrees(false).build()),
           mavenProject("proj",
             srcMainJava(
@@ -61,11 +61,13 @@ class MigrateCommonsHttpClient3To5Test implements RewriteTest {
                   class A {
                       private final HttpClient client = new HttpClient();
 
-                      String get(String url) throws IOException {
+                      String get(String url) {
                           GetMethod get = new GetMethod(url);
                           try {
                               int status = client.executeMethod(get);
                               return status + " " + get.getResponseBodyAsString();
+                          } catch (IOException e) {
+                              return null;
                           } finally {
                               get.releaseConnection();
                           }
@@ -84,12 +86,14 @@ class MigrateCommonsHttpClient3To5Test implements RewriteTest {
                   class A {
                       private final HttpClient client = HttpClients.createDefault();
 
-                      String get(String url) throws IOException {
+                      String get(String url) {
                           HttpGet get = new HttpGet(url);
                           try {
                               ClassicHttpResponse response = client.execute(get);
                               int status = response.getCode();
                               return status + " " + EntityUtils.toString(response.getEntity());
+                          } catch (IOException e) {
+                              return null;
                           } finally {
                               get.reset();
                           }
