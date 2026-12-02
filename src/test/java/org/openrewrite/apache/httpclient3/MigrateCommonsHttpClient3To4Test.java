@@ -1,0 +1,154 @@
+/*
+ * Copyright 2026 the original author or authors.
+ * <p>
+ * Licensed under the Moderne Source Available License (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ * <p>
+ * https://docs.moderne.io/licensing/moderne-source-available-license
+ * <p>
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.openrewrite.apache.httpclient3;
+
+import org.junit.jupiter.api.Test;
+import org.openrewrite.DocumentExample;
+import org.openrewrite.InMemoryExecutionContext;
+import org.openrewrite.java.JavaParser;
+import org.openrewrite.test.RecipeSpec;
+import org.openrewrite.test.RewriteTest;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.openrewrite.java.Assertions.*;
+import static org.openrewrite.maven.Assertions.pomXml;
+
+class MigrateCommonsHttpClient3To4Test implements RewriteTest {
+
+    //language=xml
+    private static final String POM = """
+      <project>
+          <modelVersion>4.0.0</modelVersion>
+          <groupId>org.example</groupId>
+          <artifactId>example</artifactId>
+          <version>1.0.0</version>
+          <dependencies>
+              <dependency>
+                  <groupId>commons-httpclient</groupId>
+                  <artifactId>commons-httpclient</artifactId>
+                  <version>3.1</version>
+              </dependency>
+          </dependencies>
+      </project>
+      """;
+
+    //language=java
+    private static final String MIGRATABLE = """
+      import org.apache.commons.httpclient.HttpClient;
+      import org.apache.commons.httpclient.methods.GetMethod;
+
+      class A {
+          private final HttpClient client = new HttpClient();
+
+          int get(String url) throws Exception {
+              GetMethod get = new GetMethod(url);
+              return client.executeMethod(get);
+          }
+      }
+      """;
+
+    //language=java
+    private static final String MIGRATED = """
+      import org.apache.http.HttpResponse;
+      import org.apache.http.client.HttpClient;
+      import org.apache.http.client.methods.HttpGet;
+      import org.apache.http.impl.client.HttpClients;
+
+      class A {
+          private final HttpClient client = HttpClients.createDefault();
+
+          int get(String url) throws Exception {
+              HttpGet get = new HttpGet(url);
+              HttpResponse response = client.execute(get);
+              return response.getStatusLine().getStatusCode();
+          }
+      }
+      """;
+
+    @Override
+    public void defaults(RecipeSpec spec) {
+        spec
+          .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "commons-httpclient-3"))
+          .afterParser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
+            "commons-httpclient-3", "httpclient-4", "httpcore-4"))
+          .recipeFromResources("org.openrewrite.apache.httpclient3.MigrateCommonsHttpClient3To4");
+    }
+
+    @DocumentExample
+    @Test
+    void replacesDependencyWhereAllCodeMigrates() {
+        rewriteRun(
+          mavenProject("proj",
+            srcMainJava(java(MIGRATABLE, MIGRATED)),
+            pomXml(POM, spec -> spec.after(pom -> assertThat(pom)
+              .contains("<groupId>org.apache.httpcomponents</groupId>")
+              .containsPattern("<version>4\\.5\\.\\d+</version>")
+              .doesNotContain("<artifactId>commons-httpclient</artifactId>")
+              .actual()))
+          )
+        );
+    }
+
+    @Test
+    void addsHttpClient4BesideCommonsHttpClientWhereSomeCodeMigrates() {
+        rewriteRun(
+          mavenProject("proj",
+            srcMainJava(
+              java(MIGRATABLE, MIGRATED),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  class B {
+                      void query(GetMethod get) {
+                          get.setQueryString("a=1");
+                      }
+                  }
+                  """
+              )
+            ),
+            pomXml(POM, spec -> spec.after(pom -> assertThat(pom)
+              .contains("<artifactId>commons-httpclient</artifactId>")
+              .contains("<artifactId>httpclient</artifactId>")
+              .actual()))
+          )
+        );
+    }
+
+    @Test
+    void leavesDependencyWhereNoCodeMigrates() {
+        rewriteRun(
+          mavenProject("proj",
+            srcMainJava(
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  class B {
+                      void query(GetMethod get) {
+                          get.setQueryString("a=1");
+                      }
+                  }
+                  """
+              )
+            ),
+            pomXml(POM)
+          )
+        );
+    }
+}

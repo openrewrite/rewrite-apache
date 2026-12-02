@@ -16,8 +16,10 @@
 package org.openrewrite.apache.httpclient3;
 
 import org.junit.jupiter.api.Test;
+import org.openrewrite.DocumentExample;
 import org.openrewrite.InMemoryExecutionContext;
 import org.openrewrite.java.JavaParser;
+import org.openrewrite.test.RecipeQualityValidation;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
@@ -37,9 +39,74 @@ class MigrateCommonsHttpClient3To5Test implements RewriteTest {
           .recipeFromResources("org.openrewrite.apache.httpclient3.MigrateCommonsHttpClient3To5");
     }
 
+    @DocumentExample
     @Test
-    void migratesCodeAndDependencyThroughToHttpClient5() {
+    void migratesResponseHandlingThroughToHttpClient5() {
         rewriteRun(
+          // The 4.x to 5.x step does not yet turn `execute` that returns an `HttpResponse` into `executeOpen`
+          // (openrewrite/rewrite-apache#172) or handle the checked `ParseException` of `EntityUtils.toString`
+          // (openrewrite/rewrite-apache#173), so this output does not compile until those are merged.
+          // ChangePackage and ChangeType keep HttpClient 4's members on the types they rename
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().compilableOutput(false).parserTypedTrees(false).build()),
+          mavenProject("proj",
+            srcMainJava(
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpClient;
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  import java.io.IOException;
+
+                  class A {
+                      private final HttpClient client = new HttpClient();
+
+                      String get(String url) throws IOException {
+                          GetMethod get = new GetMethod(url);
+                          try {
+                              int status = client.executeMethod(get);
+                              return status + " " + get.getResponseBodyAsString();
+                          } finally {
+                              get.releaseConnection();
+                          }
+                      }
+                  }
+                  """,
+                """
+                  import org.apache.hc.core5.http.ClassicHttpResponse;
+                  import org.apache.hc.core5.http.io.entity.EntityUtils;
+                  import org.apache.hc.client5.http.classic.HttpClient;
+                  import org.apache.hc.client5.http.classic.methods.HttpGet;
+                  import org.apache.hc.client5.http.impl.classic.HttpClients;
+
+                  import java.io.IOException;
+
+                  class A {
+                      private final HttpClient client = HttpClients.createDefault();
+
+                      String get(String url) throws IOException {
+                          HttpGet get = new HttpGet(url);
+                          try {
+                              ClassicHttpResponse response = client.execute(get);
+                              int status = response.getCode();
+                              return status + " " + EntityUtils.toString(response.getEntity());
+                          } finally {
+                              get.reset();
+                          }
+                      }
+                  }
+                  """
+              )
+            )
+          )
+        );
+    }
+
+    @Test
+    void migratesDependencyThroughToHttpClient5() {
+        rewriteRun(
+          // ChangePackage and ChangeType keep HttpClient 4's members on the types they rename
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
           mavenProject("proj",
             srcMainJava(
               //language=java
@@ -48,8 +115,10 @@ class MigrateCommonsHttpClient3To5Test implements RewriteTest {
                   import org.apache.commons.httpclient.methods.GetMethod;
 
                   class A {
-                      Object get(String url) {
-                          return new GetMethod(url);
+                      private Object get(String url) {
+                          GetMethod get = new GetMethod(url);
+                          get.setRequestHeader("Accept", "text/plain");
+                          return get;
                       }
                   }
                   """,
@@ -57,8 +126,10 @@ class MigrateCommonsHttpClient3To5Test implements RewriteTest {
                   import org.apache.hc.client5.http.classic.methods.HttpGet;
 
                   class A {
-                      Object get(String url) {
-                          return new HttpGet(url);
+                      private Object get(String url) {
+                          HttpGet get = new HttpGet(url);
+                          get.setHeader("Accept", "text/plain");
+                          return get;
                       }
                   }
                   """
