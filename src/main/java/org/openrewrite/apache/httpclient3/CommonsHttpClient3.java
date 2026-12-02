@@ -20,6 +20,7 @@ import org.openrewrite.Cursor;
 import org.openrewrite.Tree;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.MethodMatcher;
+import org.openrewrite.java.marker.JavaProject;
 import org.openrewrite.java.tree.*;
 
 import java.util.*;
@@ -643,6 +644,22 @@ final class CommonsHttpClient3 {
             JavaType.FullyQualified fq = TypeUtils.asFullyQualified(type);
             return fq == null ? String.valueOf(type) : fq.getClassName();
         }
+    }
+
+    /**
+     * Whether the source is part of 3.x itself, as in a module that compiles a copy of 3.x from its own sources. Such
+     * a module has no dependency to change, and keeps 3.x along with the code that uses it.
+     */
+    static boolean declaresHttpClient3(@Nullable Tree tree) {
+        if (tree instanceof J.CompilationUnit) {
+            J.Package pkg = ((J.CompilationUnit) tree).getPackageDeclaration();
+            return pkg != null && (pkg.getPackageName() + ".").startsWith(PACKAGE + ".");
+        }
+        return false;
+    }
+
+    static @Nullable JavaProject module(Tree tree) {
+        return tree.getMarkers().findFirst(JavaProject.class).orElse(null);
     }
 
     static boolean usesHttpClient3(@Nullable Tree tree) {

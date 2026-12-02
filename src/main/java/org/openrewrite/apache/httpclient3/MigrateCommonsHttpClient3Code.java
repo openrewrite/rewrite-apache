@@ -22,6 +22,7 @@ import org.openrewrite.*;
 import org.openrewrite.apache.httpclient3.table.CommonsHttpClient3Unmigrated;
 import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.*;
+import org.openrewrite.java.marker.JavaProject;
 import org.openrewrite.java.tree.*;
 
 import java.util.*;
@@ -33,7 +34,7 @@ import static org.openrewrite.apache.httpclient3.CommonsHttpClient3.*;
 
 @EqualsAndHashCode(callSuper = false)
 @Value
-public class MigrateCommonsHttpClient3Code extends Recipe {
+public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<@Nullable JavaProject>> {
 
     private static final String HTTP_RESPONSE = "org.apache.http.HttpResponse";
 
@@ -70,7 +71,25 @@ public class MigrateCommonsHttpClient3Code extends Recipe {
             "and `getResponseHeader` returns the first header of a name, where 3.x joined the values of all of them.";
 
     @Override
-    public TreeVisitor<?, ExecutionContext> getVisitor() {
+    public Set<@Nullable JavaProject> getInitialValue(ExecutionContext ctx) {
+        return new HashSet<>();
+    }
+
+    @Override
+    public TreeVisitor<?, ExecutionContext> getScanner(Set<@Nullable JavaProject> declaringModules) {
+        return new TreeVisitor<Tree, ExecutionContext>() {
+            @Override
+            public @Nullable Tree visit(@Nullable Tree tree, ExecutionContext ctx) {
+                if (declaresHttpClient3(tree)) {
+                    declaringModules.add(module(tree));
+                }
+                return tree;
+            }
+        };
+    }
+
+    @Override
+    public TreeVisitor<?, ExecutionContext> getVisitor(Set<@Nullable JavaProject> declaringModules) {
         return new JavaIsoVisitor<ExecutionContext>() {
             @Override
             public @Nullable J visit(@Nullable Tree tree, ExecutionContext ctx) {
@@ -78,8 +97,10 @@ public class MigrateCommonsHttpClient3Code extends Recipe {
                     return (J) tree;
                 }
                 JavaSourceFile source = (JavaSourceFile) tree;
-                List<String> problems = source instanceof J.CompilationUnit ? problems((J.CompilationUnit) source) :
-                        singletonList("Is not a Java source file");
+                List<String> problems = declaringModules.contains(module(source)) ?
+                        singletonList("Is in a module that compiles Commons HttpClient 3.x from its own sources") :
+                        source instanceof J.CompilationUnit ? problems((J.CompilationUnit) source) :
+                                singletonList("Is not a Java source file");
                 for (String problem : problems) {
                     // Rows are written in the first cycle only
                     unmigrated.insertRow(ctx, new CommonsHttpClient3Unmigrated.Row(source.getSourcePath().toString(), problem));

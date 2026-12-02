@@ -180,4 +180,25 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void leavesModuleThatCompilesHttpClient3FromSource() {
+        rewriteRun(
+          mavenProject("proj",
+            srcMainJava(
+              java(MIGRATABLE),
+              //language=java
+              java(
+                """
+                  package org.apache.commons.httpclient.util;
+
+                  public class DateUtil {
+                  }
+                  """
+              )
+            ),
+            pomXml(POM)
+          )
+        );
+    }
 }

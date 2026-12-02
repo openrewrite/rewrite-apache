@@ -974,5 +974,39 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
               )
             );
         }
+
+        @Test
+        void moduleCompilesHttpClient3FromSource() {
+            rewriteRun(
+              because("Is in a module that compiles Commons HttpClient 3.x from its own sources"),
+              //language=java
+              java(
+                """
+                  package org.apache.commons.httpclient.util;
+
+                  public class DateUtil {
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpClient;
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  class A {
+                      private int get(HttpClient client, String url) throws Exception {
+                          GetMethod get = new GetMethod(url);
+                          try {
+                              return client.executeMethod(get);
+                          } finally {
+                              get.releaseConnection();
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

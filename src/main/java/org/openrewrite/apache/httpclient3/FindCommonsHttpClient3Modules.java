@@ -26,8 +26,7 @@ import org.openrewrite.marker.SearchResult;
 import java.util.HashSet;
 import java.util.Set;
 
-import static org.openrewrite.apache.httpclient3.CommonsHttpClient3.problems;
-import static org.openrewrite.apache.httpclient3.CommonsHttpClient3.usesHttpClient3;
+import static org.openrewrite.apache.httpclient3.CommonsHttpClient3.*;
 
 @EqualsAndHashCode(callSuper = false)
 @Value
@@ -51,6 +50,8 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
     public static class Accumulator {
         final Set<JavaProject> migrated = new HashSet<>();
         final Set<JavaProject> left = new HashSet<>();
+        // Modules that compile 3.x from their own sources, all of whose code stays on 3.x
+        final Set<@Nullable JavaProject> declaring = new HashSet<>();
         boolean anyLeft;
     }
 
@@ -64,6 +65,10 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
         return new TreeVisitor<Tree, ExecutionContext>() {
             @Override
             public @Nullable Tree visit(@Nullable Tree tree, ExecutionContext ctx) {
+                if (declaresHttpClient3(tree)) {
+                    acc.declaring.add(module(tree));
+                    acc.anyLeft = true;
+                }
                 if (usesHttpClient3(tree)) {
                     // Kotlin and Groovy sources are not migrated
                     boolean left = !(tree instanceof J.CompilationUnit) || !problems((J.CompilationUnit) tree).isEmpty();
@@ -88,8 +93,9 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
                 if (project == null) {
                     return tree;
                 }
-                boolean migrated = acc.migrated.contains(project);
-                boolean left = acc.left.contains(project);
+                boolean declaring = acc.declaring.contains(project);
+                boolean migrated = !declaring && acc.migrated.contains(project);
+                boolean left = declaring || acc.left.contains(project);
                 boolean matches;
                 switch (migration) {
                     case "complete":
