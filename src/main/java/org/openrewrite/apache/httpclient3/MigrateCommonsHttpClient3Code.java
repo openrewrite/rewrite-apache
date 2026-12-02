@@ -27,6 +27,7 @@ import java.nio.file.Path;
 import java.util.*;
 
 import static java.util.Collections.emptyList;
+import static java.util.Collections.singletonList;
 import static org.openrewrite.apache.httpclient3.CommonsHttpClient3.*;
 
 @EqualsAndHashCode(callSuper = false)
@@ -61,10 +62,12 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<Path>> {
             @Override
             public @Nullable Tree visit(@Nullable Tree tree, ExecutionContext ctx) {
                 if (usesHttpClient3(tree)) {
-                    J.CompilationUnit cu = (J.CompilationUnit) tree;
-                    if (reported.add(cu.getSourcePath())) {
-                        for (String problem : problems(cu)) {
-                            unmigrated.insertRow(ctx, new CommonsHttpClient3Unmigrated.Row(cu.getSourcePath().toString(), problem));
+                    JavaSourceFile source = (JavaSourceFile) tree;
+                    if (reported.add(source.getSourcePath())) {
+                        List<String> problems = source instanceof J.CompilationUnit ? problems((J.CompilationUnit) source) :
+                                singletonList("Is not a Java source file");
+                        for (String problem : problems) {
+                            unmigrated.insertRow(ctx, new CommonsHttpClient3Unmigrated.Row(source.getSourcePath().toString(), problem));
                         }
                     }
                 }
@@ -78,7 +81,7 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<Path>> {
         return new JavaIsoVisitor<ExecutionContext>() {
             @Override
             public @Nullable J visit(@Nullable Tree tree, ExecutionContext ctx) {
-                if (tree instanceof J.CompilationUnit && (!usesHttpClient3(tree) || !problems((J.CompilationUnit) tree).isEmpty())) {
+                if (!(tree instanceof J.CompilationUnit) || !usesHttpClient3(tree) || !problems((J.CompilationUnit) tree).isEmpty()) {
                     return (J) tree;
                 }
                 return super.visit(tree, ctx);
@@ -148,7 +151,7 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<Path>> {
                     changed = true;
                     continue;
                 }
-                String name = VariableNameUtils.generateVariableName("response", statementCursor, VariableNameUtils.GenerationStrategy.INCREMENT_NUMBER);
+                String name = responseName(statementCursor, statements);
                 // Inserted in front of the statement, as a template cannot put a declaration where an expression was
                 J.Block withDeclaration = template("HttpResponse " + name + " = #{any(org.apache.http.client.HttpClient)}.execute(#{any(org.apache.http.client.methods.HttpUriRequest)});",
                         ctx, HTTP_RESPONSE)
@@ -158,7 +161,7 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<Path>> {
                 J.Identifier response = declaration.getVariables().get(0).getName().withPrefix(Space.EMPTY);
                 Reads reads = new Reads(method, response);
                 if (bare) {
-                    statements.set(i, declaration);
+                    statements.set(i, declaration.withPrefix(statement.getPrefix()));
                 } else {
                     statements.set(i, (Statement) reads.visitNonNull(statement.withPrefix(Space.build("\n" + statement.getPrefix().getIndent(), emptyList())), ctx, blockCursor));
                     statements.add(i, declaration.withPrefix(statement.getPrefix()));
@@ -170,6 +173,28 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<Path>> {
                 changed = true;
             }
             return changed ? b.withStatements(statements) : b;
+        }
+
+        /**
+         * A name for the response that no variable in scope has, nor one declared anywhere in the block: not one
+         * declared after the statement, nor a response this visitor declared in this block or a nested one.
+         */
+        private String responseName(Cursor statementCursor, List<Statement> statements) {
+            Set<String> taken = new HashSet<>(VariableNameUtils.findNamesInScope(statementCursor));
+            for (Statement statement : statements) {
+                new JavaIsoVisitor<Set<String>>() {
+                    @Override
+                    public J.VariableDeclarations.NamedVariable visitVariable(J.VariableDeclarations.NamedVariable variable, Set<String> taken) {
+                        taken.add(variable.getSimpleName());
+                        return super.visitVariable(variable, taken);
+                    }
+                }.visit(statement, taken);
+            }
+            String name = "response";
+            for (int n = 1; taken.contains(name); n++) {
+                name = "response" + n;
+            }
+            return name;
         }
 
         private J.@Nullable MethodInvocation executeIn(Statement statement, Cursor blockCursor) {
@@ -302,10 +327,6 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<Path>> {
                 return replace(n, "new BasicHeader(#{any(String)}, #{any(String)})", ctx, args, "org.apache.http.message.BasicHeader");
             }
             if (NEW_STRING_REQUEST_ENTITY.matches(n)) {
-                if (J.Literal.isLiteralValue(n.getArguments().get(2), null)) {
-                    return replace(n, "new StringEntity(#{any(String)}, ContentType.create(#{any(String)}))", ctx,
-                            new Object[]{args[0], args[1]}, "org.apache.http.entity.StringEntity", "org.apache.http.entity.ContentType");
-                }
                 return replace(n, "new StringEntity(#{any(String)}, ContentType.create(#{any(String)}, #{any(String)}))", ctx, args,
                         "org.apache.http.entity.StringEntity", "org.apache.http.entity.ContentType");
             }
@@ -346,7 +367,9 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<Path>> {
             }
             if (NAME_VALUE_PAIR_GET_NAME.matches(m) || NAME_VALUE_PAIR_GET_VALUE.matches(m)) {
                 // 4.x `Header` is not a `NameValuePair`, so these are declared on `Header` itself
-                String type = TypeUtils.isOfClassType(m.getSelect().getType(), PACKAGE + ".Header") ?
+                // The select may already be a 4.x `Header`, such as a read of a response header
+                String type = TypeUtils.isOfClassType(m.getSelect().getType(), PACKAGE + ".Header") ||
+                              TypeUtils.isOfClassType(m.getSelect().getType(), "org.apache.http.Header") ?
                         "org.apache.http.Header" : "org.apache.http.NameValuePair";
                 return replace(m, "#{any(" + type + ")}." + m.getSimpleName() + "()", ctx, args.toArray());
             }

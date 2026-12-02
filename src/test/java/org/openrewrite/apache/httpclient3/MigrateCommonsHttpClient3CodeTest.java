@@ -24,6 +24,8 @@ import org.openrewrite.java.JavaParser;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
+import java.util.function.Consumer;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.openrewrite.java.Assertions.java;
 
@@ -113,17 +115,20 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
               import org.apache.commons.httpclient.methods.StringRequestEntity;
 
               import java.io.IOException;
-              import java.io.InputStream;
 
               class A {
-                  private InputStream post(HttpClient client, String url, String json) throws IOException {
+                  private String post(HttpClient client, String url, String json) throws IOException {
                       PostMethod post = new PostMethod(url);
                       post.addRequestHeader(new Header("X-Trace", "1"));
                       post.setRequestEntity(new StringRequestEntity(json, "application/json", "UTF-8"));
-                      client.executeMethod(post);
-                      Header location = post.getResponseHeader("Location");
-                      System.out.println(location.getName() + location.getValue());
-                      return post.getResponseBodyAsStream();
+                      try {
+                          client.executeMethod(post);
+                          Header location = post.getResponseHeader("Location");
+                          System.out.println(location.getName() + location.getValue());
+                          return post.getResponseBodyAsString();
+                      } finally {
+                          post.releaseConnection();
+                      }
                   }
               }
               """,
@@ -135,19 +140,23 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
               import org.apache.http.entity.ContentType;
               import org.apache.http.entity.StringEntity;
               import org.apache.http.message.BasicHeader;
+              import org.apache.http.util.EntityUtils;
 
               import java.io.IOException;
-              import java.io.InputStream;
 
               class A {
-                  private InputStream post(HttpClient client, String url, String json) throws IOException {
+                  private String post(HttpClient client, String url, String json) throws IOException {
                       HttpPost post = new HttpPost(url);
                       post.addHeader(new BasicHeader("X-Trace", "1"));
                       post.setEntity(new StringEntity(json, ContentType.create("application/json", "UTF-8")));
-                      HttpResponse response = client.execute(post);
-                      Header location = response.getFirstHeader("Location");
-                      System.out.println(location.getName() + location.getValue());
-                      return response.getEntity().getContent();
+                      try {
+                          HttpResponse response = client.execute(post);
+                          Header location = response.getFirstHeader("Location");
+                          System.out.println(location.getName() + location.getValue());
+                          return EntityUtils.toString(response.getEntity());
+                      } finally {
+                          post.releaseConnection();
+                      }
                   }
               }
               """
@@ -170,11 +179,15 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
               class A {
                   private boolean delete(HttpClient client, String url) throws IOException {
                       DeleteMethod delete = new DeleteMethod(url);
-                      if (client.executeMethod(delete) == HttpStatus.SC_NO_CONTENT) {
-                          return true;
+                      try {
+                          if (client.executeMethod(delete) == HttpStatus.SC_NO_CONTENT) {
+                              return true;
+                          }
+                          System.err.println(delete.getStatusText());
+                          return false;
+                      } finally {
+                          delete.releaseConnection();
                       }
-                      System.err.println(delete.getStatusText());
-                      return false;
                   }
               }
               """,
@@ -189,12 +202,16 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
               class A {
                   private boolean delete(HttpClient client, String url) throws IOException {
                       HttpDelete delete = new HttpDelete(url);
-                      HttpResponse response = client.execute(delete);
-                      if (response.getStatusLine().getStatusCode() == HttpStatus.SC_NO_CONTENT) {
-                          return true;
+                      try {
+                          HttpResponse response = client.execute(delete);
+                          if (response.getStatusLine().getStatusCode() == HttpStatus.SC_NO_CONTENT) {
+                              return true;
+                          }
+                          System.err.println(response.getStatusLine().getReasonPhrase());
+                          return false;
+                      } finally {
+                          delete.releaseConnection();
                       }
-                      System.err.println(response.getStatusLine().getReasonPhrase());
-                      return false;
                   }
               }
               """
@@ -311,17 +328,16 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
                   private final HttpClient client = new HttpClient();
 
                   String get(String url) throws IOException {
-                      GetMethod get = new GetMethod(url);
-                      try {
-                          return execute(get);
-                      } finally {
-                          get.releaseConnection();
-                      }
+                      return execute(new GetMethod(url));
                   }
 
                   private String execute(HttpMethod method) throws IOException {
-                      client.executeMethod(method);
-                      return method.getResponseBodyAsString();
+                      try {
+                          client.executeMethod(method);
+                          return method.getResponseBodyAsString();
+                      } finally {
+                          method.releaseConnection();
+                      }
                   }
               }
               """,
@@ -339,17 +355,136 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
                   private final HttpClient client = HttpClients.createDefault();
 
                   String get(String url) throws IOException {
-                      HttpGet get = new HttpGet(url);
+                      return execute(new HttpGet(url));
+                  }
+
+                  private String execute(HttpRequestBase method) throws IOException {
                       try {
-                          return execute(get);
+                          HttpResponse response = client.execute(method);
+                          return EntityUtils.toString(response.getEntity());
+                      } finally {
+                          method.releaseConnection();
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void responseNamesDoNotCollide() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.httpclient.HttpClient;
+              import org.apache.commons.httpclient.methods.GetMethod;
+
+              import java.io.IOException;
+
+              class A {
+                  private String get(HttpClient client, String u1, String u2, boolean f) throws IOException {
+                      GetMethod a = new GetMethod(u1);
+                      GetMethod b = new GetMethod(u2);
+                      GetMethod c = new GetMethod(u2);
+                      try {
+                          client.executeMethod(a);
+                          String x = a.getResponseBodyAsString();
+                          client.executeMethod(b);
+                          x += b.getResponseBodyAsString();
+                          if (f) {
+                              client.executeMethod(c);
+                              String response = c.getResponseBodyAsString();
+                              x += response;
+                          }
+                          return x;
+                      } finally {
+                          a.releaseConnection();
+                          b.releaseConnection();
+                          c.releaseConnection();
+                      }
+                  }
+              }
+              """,
+            """
+              import org.apache.http.HttpResponse;
+              import org.apache.http.client.HttpClient;
+              import org.apache.http.client.methods.HttpGet;
+              import org.apache.http.util.EntityUtils;
+
+              import java.io.IOException;
+
+              class A {
+                  private String get(HttpClient client, String u1, String u2, boolean f) throws IOException {
+                      HttpGet a = new HttpGet(u1);
+                      HttpGet b = new HttpGet(u2);
+                      HttpGet c = new HttpGet(u2);
+                      try {
+                          HttpResponse response2 = client.execute(a);
+                          String x = EntityUtils.toString(response2.getEntity());
+                          HttpResponse response3 = client.execute(b);
+                          x += EntityUtils.toString(response3.getEntity());
+                          if (f) {
+                              HttpResponse response1 = client.execute(c);
+                              String response = EntityUtils.toString(response1.getEntity());
+                              x += response;
+                          }
+                          return x;
+                      } finally {
+                          a.releaseConnection();
+                          b.releaseConnection();
+                          c.releaseConnection();
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepsCommentOnExecution() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.httpclient.HttpClient;
+              import org.apache.commons.httpclient.methods.GetMethod;
+
+              import java.io.IOException;
+
+              class A {
+                  private String get(HttpClient client, String url) throws IOException {
+                      GetMethod get = new GetMethod(url);
+                      try {
+                          // send the request
+                          client.executeMethod(get);
+                          return get.getResponseBodyAsString();
                       } finally {
                           get.releaseConnection();
                       }
                   }
+              }
+              """,
+            """
+              import org.apache.http.HttpResponse;
+              import org.apache.http.client.HttpClient;
+              import org.apache.http.client.methods.HttpGet;
+              import org.apache.http.util.EntityUtils;
 
-                  private String execute(HttpRequestBase method) throws IOException {
-                      HttpResponse response = client.execute(method);
-                      return EntityUtils.toString(response.getEntity());
+              import java.io.IOException;
+
+              class A {
+                  private String get(HttpClient client, String url) throws IOException {
+                      HttpGet get = new HttpGet(url);
+                      try {
+                          // send the request
+                          HttpResponse response = client.execute(get);
+                          return EntityUtils.toString(response.getEntity());
+                      } finally {
+                          get.releaseConnection();
+                      }
                   }
               }
               """
@@ -359,6 +494,12 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
 
     @Nested
     class NoChange {
+
+        private Consumer<RecipeSpec> because(String reason) {
+            return spec -> spec.dataTable(CommonsHttpClient3Unmigrated.Row.class, rows -> assertThat(rows)
+              .extracting(CommonsHttpClient3Unmigrated.Row::getReason)
+              .anySatisfy(r -> assertThat(r).startsWith(reason)));
+        }
 
         @Test
         void unsupportedMethod() {
@@ -376,7 +517,11 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
                       private int get(HttpClient client, String url) throws Exception {
                           GetMethod get = new GetMethod(url);
                           get.setQueryString("a=1");
-                          return client.executeMethod(get);
+                          try {
+                              return client.executeMethod(get);
+                          } finally {
+                              get.releaseConnection();
+                          }
                       }
                   }
                   """
@@ -387,6 +532,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
         @Test
         void responseReadOutsideTheBlockThatExecutes() {
             rewriteRun(
+              because("Reads the response of `get` outside of the statements that follow its execution"),
               //language=java
               java(
                 """
@@ -412,6 +558,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
         @Test
         void responseBodyReadTwice() {
             rewriteRun(
+              because("Reads the response body of `get` more than once"),
               //language=java
               java(
                 """
@@ -436,6 +583,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
         @Test
         void methodObjectInNonPrivateSignature() {
             rewriteRun(
+              because("Method `create` is not private"),
               //language=java
               java(
                 """
@@ -454,6 +602,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
         @Test
         void contentTypeWithParameters() {
             rewriteRun(
+              because("Creates a `StringRequestEntity` whose content type is not a literal MIME type"),
               //language=java
               java(
                 """
@@ -472,6 +621,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
         @Test
         void executeInLoopCondition() {
             rewriteRun(
+              because("Executes a method in an expression that cannot be split into statements"),
               //language=java
               java(
                 """
@@ -512,6 +662,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
         @Test
         void methodObjectReassigned() {
             rewriteRun(
+              because("Assigns another method object to `get`"),
               //language=java
               java(
                 """
@@ -534,6 +685,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
         @Test
         void methodObjectExecutedTwice() {
             rewriteRun(
+              because("Executes `get` more than once"),
               //language=java
               java(
                 """
@@ -555,6 +707,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
         @Test
         void methodObjectIsAField() {
             rewriteRun(
+              because("Executes a method object that is not a local variable"),
               //language=java
               java(
                 """
@@ -576,6 +729,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
         @Test
         void nonPrivateField() {
             rewriteRun(
+              because("Field `client` is not private"),
               //language=java
               java(
                 """
@@ -592,6 +746,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
         @Test
         void subclassOfMethodClass() {
             rewriteRun(
+              because("Extends `"),
               //language=java
               java(
                 """
@@ -610,6 +765,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
         @Test
         void methodReference() {
             rewriteRun(
+              because("Refers to `"),
               //language=java
               java(
                 """
@@ -619,6 +775,200 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
 
                   class A {
                       private final Function<NameValuePair, String> name = NameValuePair::getName;
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void twoExecutionsInOneDeclaration() {
+            rewriteRun(
+              because("Executes a method in an expression that cannot be split into statements"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpClient;
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  class A {
+                      private int get(HttpClient client, String u1, String u2) throws Exception {
+                          GetMethod a = new GetMethod(u1);
+                          GetMethod b = new GetMethod(u2);
+                          int x = client.executeMethod(a), y = client.executeMethod(b);
+                          return x + y;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void headerAsNameValuePair() {
+            rewriteRun(
+              because("Declares a `NameValuePair` beside a `Header`"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpClient;
+                  import org.apache.commons.httpclient.NameValuePair;
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  class A {
+                      private String get(HttpClient client, String url) throws Exception {
+                          GetMethod get = new GetMethod(url);
+                          client.executeMethod(get);
+                          NameValuePair pair = get.getResponseHeader("X");
+                          return pair.getValue();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void nonPrivateMethodThrowsHttpException() {
+            rewriteRun(
+              because("Method `fail` is not private"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpException;
+
+                  class A {
+                      void fail() throws HttpException {
+                          throw new HttpException("failed");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void nonPrivateMethodBoundByMethodClass() {
+            rewriteRun(
+              because("Method `accept` is not private"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpMethod;
+
+                  class A {
+                      <T extends HttpMethod> T accept(T method) {
+                          method.setRequestHeader("Accept", "application/json");
+                          return method;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void subclassOfMethodClassDeclaredElsewhere() {
+            rewriteRun(
+              because("Uses `PatchMethod`, which extends an HttpClient 3 type"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.methods.PostMethod;
+
+                  public class PatchMethod extends PostMethod {
+                      public PatchMethod(String url) {
+                          super(url);
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpClient;
+
+                  class A {
+                      private int patch(HttpClient client, String url) throws Exception {
+                          PatchMethod patch = new PatchMethod(url);
+                          client.executeMethod(patch);
+                          return patch.getStatusCode();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void inheritedClientField() {
+            rewriteRun(
+              because("Refers to field `client` of `Base`"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpClient;
+
+                  public class Base {
+                      protected HttpClient client = new HttpClient();
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  class B extends Base {
+                      private int get(String url) throws Exception {
+                          GetMethod get = new GetMethod(url);
+                          client.executeMethod(get);
+                          return get.getStatusCode();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void charsetMayBeNull() {
+            rewriteRun(
+              because("Creates a `StringRequestEntity` whose charset is not a literal or a constant"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.methods.RequestEntity;
+                  import org.apache.commons.httpclient.methods.StringRequestEntity;
+
+                  class A {
+                      private RequestEntity entity(String json, String charset) throws Exception {
+                          return new StringRequestEntity(json, "application/json", charset);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void connectionNotReleasedInFinally() {
+            rewriteRun(
+              because("Does not release the connection of `get` in a `finally` block"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpClient;
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  class A {
+                      private String get(HttpClient client, String url) throws Exception {
+                          GetMethod get = new GetMethod(url);
+                          client.executeMethod(get);
+                          String body = get.getResponseBodyAsString();
+                          get.releaseConnection();
+                          return body;
+                      }
                   }
                   """
               )
