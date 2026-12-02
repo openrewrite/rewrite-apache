@@ -23,9 +23,26 @@ displayName: Migrate Commons HttpClient 3.x to Apache HttpClient 4.5.x
 description: >-
   Migrate code that uses Commons HttpClient 3.x (`commons-httpclient:commons-httpclient`, package
   `org.apache.commons.httpclient`) to Apache HttpClient 4.5.x (`org.apache.httpcomponents:httpclient`).
+  A source file is migrated only when everything it does with 3.x is covered. Where every source file of a module is
+  migrated, its `commons-httpclient` dependency becomes `httpclient` 4.5.x; where only some are, `httpclient` 4.5.x is
+  added beside `commons-httpclient`.
 tags:
   - apache
   - httpclient
+recipeList:
+  - org.openrewrite.apache.httpclient3.MigrateCommonsHttpClient3Code
+  - org.openrewrite.apache.httpclient3.ReplaceCommonsHttpClient3Dependency
+  - org.openrewrite.apache.httpclient3.AddHttpClient4DependencyBesideCommonsHttpClient3
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.httpclient3.ReplaceCommonsHttpClient3Dependency
+displayName: Replace `commons-httpclient` with `httpclient` 4.5.x where all code is migrated
+description: >-
+  Changes the `commons-httpclient:commons-httpclient` dependency to `org.apache.httpcomponents:httpclient` 4.5.x in
+  modules where `MigrateCommonsHttpClient3Code` migrates every source file that uses Commons HttpClient 3.x.
+preconditions:
+  - org.openrewrite.apache.httpclient3.FindCommonsHttpClient3Modules:
+      migration: complete
 recipeList:
   - org.openrewrite.java.dependencies.ChangeDependency:
       oldGroupId: commons-httpclient
@@ -33,9 +50,22 @@ recipeList:
       newGroupId: org.apache.httpcomponents
       newArtifactId: httpclient
       newVersion: 4.5.x
-  - org.openrewrite.java.ChangeType:
-      oldFullyQualifiedTypeName: org.apache.commons.httpclient.methods.GetMethod
-      newFullyQualifiedTypeName: org.apache.http.client.methods.HttpGet
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.httpclient3.AddHttpClient4DependencyBesideCommonsHttpClient3
+displayName: Add `httpclient` 4.5.x beside `commons-httpclient` where some code is migrated
+description: >-
+  Adds `org.apache.httpcomponents:httpclient` 4.5.x to modules where `MigrateCommonsHttpClient3Code` migrates some
+  source files that use Commons HttpClient 3.x, but leaves others on 3.x, which keep `commons-httpclient`.
+preconditions:
+  - org.openrewrite.apache.httpclient3.FindCommonsHttpClient3Modules:
+      migration: partial
+recipeList:
+  - org.openrewrite.java.dependencies.AddDependency:
+      groupId: org.apache.httpcomponents
+      artifactId: httpclient
+      version: 4.5.x
+      onlyIfUsing: org.apache.commons.httpclient..*
 ---
 type: specs.openrewrite.org/v1beta/recipe
 name: org.openrewrite.apache.httpclient3.MigrateCommonsHttpClient3To5
@@ -48,8 +78,20 @@ tags:
 recipeList:
   - org.openrewrite.apache.httpclient3.MigrateCommonsHttpClient3To4
   - org.openrewrite.apache.httpclient5.UpgradeApacheHttpClient_5
-  # `UpgradeApacheHttpClient_5` adds httpclient5 only where `org.apache.http` is used before the run starts, which code
-  # that is still on 3.x is not. So add it here where 3.x is used, as `UpgradeApacheHttpClient_5` removes httpclient 4.
+  - org.openrewrite.apache.httpclient3.AddHttpClient5DependencyForMigratedCommonsHttpClient3
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.httpclient3.AddHttpClient5DependencyForMigratedCommonsHttpClient3
+displayName: Add `httpclient5` where Commons HttpClient 3.x code is migrated
+description: >-
+  `UpgradeApacheHttpClient_5` adds `httpclient5` only to modules that use HttpClient 4.x before the recipe run starts,
+  which modules still on Commons HttpClient 3.x do not, and removes the `httpclient` 4.5.x dependency that
+  `MigrateCommonsHttpClient3To4` gives them. This adds `httpclient5` to the modules where
+  `MigrateCommonsHttpClient3Code` migrates at least one source file.
+preconditions:
+  - org.openrewrite.apache.httpclient3.FindCommonsHttpClient3Modules:
+      migration: some
+recipeList:
   - org.openrewrite.java.dependencies.AddDependency:
       groupId: org.apache.httpcomponents.client5
       artifactId: httpclient5
