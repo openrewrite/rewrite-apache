@@ -154,9 +154,7 @@ public class ReplaceXmlOptionsPutWithSetters extends Recipe {
                     parameters = new Object[]{m.getSelect(), args.get(1)};
                 }
 
-                if (args.get(0) instanceof J.Identifier) {
-                    maybeRemoveImport(XML_OPTIONS + "." + key);
-                }
+                maybeRemoveImport(XML_OPTIONS + "." + key);
                 return JavaTemplate.builder("#{any(" + XML_OPTIONS + ")}." + call)
                         .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "xmlbeans-5"))
                         .build()

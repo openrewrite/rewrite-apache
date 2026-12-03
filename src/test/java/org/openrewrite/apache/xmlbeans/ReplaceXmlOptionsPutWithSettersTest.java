@@ -141,6 +141,74 @@ class ReplaceXmlOptionsPutWithSettersTest implements RewriteTest {
         );
     }
 
+    @Test
+    void staticImportedKeysStillInUse() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.xmlbeans.XmlOptions;
+
+              import static org.apache.xmlbeans.XmlOptions.SAVE_OPTIMIZE_FOR_SPEED;
+              import static org.apache.xmlbeans.XmlOptions.SAVE_PRETTY_PRINT;
+              import static org.apache.xmlbeans.XmlOptions.SAVE_PRETTY_PRINT_INDENT;
+
+              class Export {
+                  void configure(XmlOptions options) {
+                      options.put(SAVE_PRETTY_PRINT);
+                      options.put(SAVE_PRETTY_PRINT_INDENT, 3);
+                      options.put(SAVE_OPTIMIZE_FOR_SPEED);
+                  }
+              }
+              """,
+            """
+              import org.apache.xmlbeans.XmlOptions;
+
+              import static org.apache.xmlbeans.XmlOptions.SAVE_OPTIMIZE_FOR_SPEED;
+
+              class Export {
+                  void configure(XmlOptions options) {
+                      options.setSavePrettyPrint();
+                      options.setSavePrettyPrintIndent(3);
+                      options.put(SAVE_OPTIMIZE_FOR_SPEED);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void wildcardStaticImport() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.xmlbeans.XmlOptions;
+
+              import static org.apache.xmlbeans.XmlOptions.*;
+
+              class Export {
+                  void configure(XmlOptions options) {
+                      options.put(SAVE_PRETTY_PRINT);
+                      options.put(SAVE_PRETTY_PRINT_INDENT, 3);
+                  }
+              }
+              """,
+            """
+              import org.apache.xmlbeans.XmlOptions;
+
+              class Export {
+                  void configure(XmlOptions options) {
+                      options.setSavePrettyPrint();
+                      options.setSavePrettyPrintIndent(3);
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
