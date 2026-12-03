@@ -168,13 +168,14 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
 
     private static void maven(MavenResolutionResult maven, Module module) {
         module.aggregator = "pom".equals(maven.getPom().getPackaging());
-        // A scope's list holds every dependency on that scope's classpath
-        boolean commonsCompile = isDirect(maven.findDependencies(COMMONS_HTTPCLIENT, COMMONS_HTTPCLIENT, Scope.Compile));
-        boolean commonsProvided = isDirect(maven.findDependencies(COMMONS_HTTPCLIENT, COMMONS_HTTPCLIENT, Scope.Provided));
-        module.declaresCommonsHttpClient = commonsCompile || commonsProvided ||
-                                          isDirect(maven.findDependencies(COMMONS_HTTPCLIENT, COMMONS_HTTPCLIENT, Scope.Runtime)) ||
+        // A scope's list holds every dependency on that scope's classpath, so the compile classpath holds those
+        // of `provided` scope too, which the runtime classpath does not
+        boolean commonsCompile = isDirect(maven.findDependencies(COMMONS_HTTPCLIENT, COMMONS_HTTPCLIENT, Scope.Compile)) ||
+                                 isDirect(maven.findDependencies(COMMONS_HTTPCLIENT, COMMONS_HTTPCLIENT, Scope.Provided));
+        boolean commonsRuntime = isDirect(maven.findDependencies(COMMONS_HTTPCLIENT, COMMONS_HTTPCLIENT, Scope.Runtime));
+        module.declaresCommonsHttpClient = commonsCompile || commonsRuntime ||
                                           isDirect(maven.findDependencies(COMMONS_HTTPCLIENT, COMMONS_HTTPCLIENT, Scope.Test));
-        module.commonsHttpClientProvided = commonsProvided && !commonsCompile;
+        module.commonsHttpClientProvided = commonsCompile && !commonsRuntime;
         module.httpClientOnCompileClasspath = isDirect(maven.findDependencies(HTTPCOMPONENTS, HTTPCLIENT, Scope.Compile)) ||
                                               isDirect(maven.findDependencies(HTTPCOMPONENTS, HTTPCLIENT, Scope.Provided));
         module.declaresHttpClient = module.httpClientOnCompileClasspath ||

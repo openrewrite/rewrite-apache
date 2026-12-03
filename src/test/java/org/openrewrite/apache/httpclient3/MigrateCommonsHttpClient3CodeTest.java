@@ -609,6 +609,100 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
         );
     }
 
+    @Test
+    void removesAlternativeOfMultiCatchThatOnlyTheRequestEntityThrew() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.httpclient.methods.PostMethod;
+              import org.apache.commons.httpclient.methods.StringRequestEntity;
+
+              import java.io.UnsupportedEncodingException;
+
+              class A {
+                  private Object post(String url, String json) {
+                      PostMethod post = new PostMethod(url);
+                      try {
+                          post.setRequestEntity(new StringRequestEntity(json, "application/json", "UTF-8"));
+                      } catch (UnsupportedEncodingException | IllegalStateException e) {
+                          throw new IllegalArgumentException(e);
+                      }
+                      return post;
+                  }
+              }
+              """,
+            """
+              import org.apache.http.client.methods.HttpPost;
+              import org.apache.http.entity.ContentType;
+              import org.apache.http.entity.StringEntity;
+
+              class A {
+                  private Object post(String url, String json) {
+                      HttpPost post = new HttpPost(url);
+                      try {
+                          post.setEntity(new StringEntity(json, ContentType.create("application/json", "UTF-8")));
+                      } catch (IllegalStateException e) {
+                          throw new IllegalArgumentException(e);
+                      }
+                      return post;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepsBlockOfTryWhoseVariableALaterStatementDeclaresToo() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.httpclient.methods.PostMethod;
+              import org.apache.commons.httpclient.methods.StringRequestEntity;
+
+              import java.io.IOException;
+
+              class A {
+                  private Object post(String url, String json) {
+                      PostMethod post = new PostMethod(url);
+                      try {
+                          StringRequestEntity entity = new StringRequestEntity(json, "application/json", "UTF-8");
+                          post.setRequestEntity(entity);
+                      } catch (IOException e) {
+                          throw new IllegalArgumentException(e);
+                      }
+                      for (String entity : new String[]{json}) {
+                          System.out.println(entity);
+                      }
+                      return post;
+                  }
+              }
+              """,
+            """
+              import org.apache.http.client.methods.HttpPost;
+              import org.apache.http.entity.ContentType;
+              import org.apache.http.entity.StringEntity;
+
+              class A {
+                  private Object post(String url, String json) {
+                      HttpPost post = new HttpPost(url);
+                      {
+                          StringEntity entity = new StringEntity(json, ContentType.create("application/json", "UTF-8"));
+                          post.setEntity(entity);
+                      }
+                      for (String entity : new String[]{json}) {
+                          System.out.println(entity);
+                      }
+                      return post;
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -1253,6 +1347,75 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
                           } catch (IOException e) {
                               System.out.println("io " + e.getMessage());
                           }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void recordComponent() {
+            rewriteRun(
+              because("Record `A` has component `client` with an HttpClient 3 type"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpClient;
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  record A(HttpClient client) {
+                      private int get(String url) throws Exception {
+                          GetMethod get = new GetMethod(url);
+                          try {
+                              return client.executeMethod(get);
+                          } finally {
+                              get.releaseConnection();
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void annotatedPrivateMethod() {
+            rewriteRun(
+              because("Method `httpClient` takes, returns or throws an HttpClient 3 type and is annotated with `@Bean`")
+                .andThen(spec -> spec.parser(JavaParser.fromJavaVersion()
+                  .classpathFromResources(new InMemoryExecutionContext(), "commons-httpclient-3")
+                  //language=java
+                  .dependsOn("package org.springframework.context.annotation; public @interface Bean {}"))),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpClient;
+                  import org.springframework.context.annotation.Bean;
+
+                  class A {
+                      @Bean
+                      private HttpClient httpClient() {
+                          return new HttpClient();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void instanceOfHttpException() {
+            rewriteRun(
+              because("Checks whether an exception is an `HttpException`, which code outside this file may throw"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpException;
+
+                  class A {
+                      boolean protocolError(Exception e) {
+                          return e instanceof HttpException;
                       }
                   }
                   """

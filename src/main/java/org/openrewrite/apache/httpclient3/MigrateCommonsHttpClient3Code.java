@@ -316,6 +316,9 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<@Nullable 
                 if (alternatives.isEmpty()) {
                     return null;
                 }
+                if (alternatives.size() == 1) {
+                    return onlyAlternative(aCatch, alternatives.get(0).getElement().withPrefix(multiCatch.getPrefix()));
+                }
                 alternatives = ListUtils.mapFirst(alternatives, first -> first.withElement(
                         first.getElement().withPrefix(multiCatch.getAlternatives().get(0).getPrefix())));
                 alternatives = ListUtils.mapLast(alternatives, last -> last.withAfter(Space.EMPTY));
@@ -328,6 +331,24 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<@Nullable 
             J.Block body = t.getBody().withPrefix(t.getPrefix());
             unwrapped.add(body.getId());
             return body;
+        }
+
+        // A multi-catch left with one alternative catches that type, as does its variable
+        private static J.Try.Catch onlyAlternative(J.Try.Catch aCatch, NameTree alternative) {
+            J.VariableDeclarations parameter = aCatch.getParameter().getTree();
+            JavaType type = alternative.getType();
+            JavaType.Variable before = parameter.getVariables().get(0).getVariableType();
+            JavaType.Variable after = before == null ? null : before.withType(type);
+            parameter = parameter.withTypeExpression((TypeTree) alternative).withVariables(ListUtils.map(parameter.getVariables(),
+                    v -> v.withVariableType(after).withName(v.getName().withType(type).withFieldType(after))));
+            J.Block body = (J.Block) new JavaIsoVisitor<Integer>() {
+                @Override
+                public J.Identifier visitIdentifier(J.Identifier identifier, Integer p) {
+                    return before != null && before.equals(identifier.getFieldType()) ?
+                            identifier.withType(type).withFieldType(after) : identifier;
+                }
+            }.visitNonNull(aCatch.getBody(), 0);
+            return aCatch.withParameter(aCatch.getParameter().withTree(parameter)).withBody(body);
         }
 
         @Override

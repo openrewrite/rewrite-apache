@@ -27,6 +27,7 @@ import static org.openrewrite.gradle.Assertions.buildGradle;
 import static org.openrewrite.gradle.toolingapi.Assertions.withToolingApi;
 import static org.openrewrite.java.Assertions.*;
 import static org.openrewrite.maven.Assertions.pomXml;
+import static org.openrewrite.test.SourceSpecs.text;
 import static org.openrewrite.xml.Assertions.xml;
 
 class MigrateCommonsHttpClient3To4Test implements RewriteTest {
@@ -533,6 +534,90 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
                 .contains("<artifactId>commons-httpclient</artifactId>")
                 .contains("<artifactId>httpclient</artifactId>")
                 .doesNotContain("<scope>test</scope>")
+                .actual())
+            )
+          )
+        );
+    }
+
+    @Test
+    void keepsCommonsHttpClientProvidedByTheRuntime() {
+        rewriteRun(
+          mavenProject("proj",
+            srcMainJava(java(MIGRATABLE, MIGRATED)),
+            //language=xml
+            pomXml(
+              """
+                <project>
+                    <modelVersion>4.0.0</modelVersion>
+                    <groupId>org.example</groupId>
+                    <artifactId>example</artifactId>
+                    <version>1.0.0</version>
+                    <dependencies>
+                        <dependency>
+                            <groupId>commons-httpclient</groupId>
+                            <artifactId>commons-httpclient</artifactId>
+                            <version>3.1</version>
+                            <scope>provided</scope>
+                        </dependency>
+                    </dependencies>
+                </project>
+                """,
+              spec -> spec.after(pom -> assertThat(pom)
+                .contains("<artifactId>commons-httpclient</artifactId>")
+                .containsPattern("<artifactId>httpclient</artifactId>\\s*<version>4\\.5\\.\\d+</version>\\s*</dependency>")
+                .actual())
+            )
+          )
+        );
+    }
+
+    @Test
+    void replacesDependencyBesideLoggerNamedForHttpClient3Class() {
+        rewriteRun(
+          mavenProject("proj",
+            srcMainJava(java(MIGRATABLE, MIGRATED)),
+            srcMainResources(
+              text(
+                """
+                  log4j.logger.org.apache.commons.httpclient.HttpMethodBase=ERROR
+                  """,
+                spec -> spec.path("log4j.properties")
+              )
+            ),
+            pomXml(POM, spec -> spec.after(pom -> assertThat(pom)
+              .contains("<artifactId>httpclient</artifactId>")
+              .doesNotContain("<artifactId>commons-httpclient</artifactId>")
+              .actual()))
+          )
+        );
+    }
+
+    @Test
+    void addsGradleHttpClientBesideTestDependency() {
+        rewriteRun(
+          spec -> spec.beforeRecipe(withToolingApi()),
+          mavenProject("proj",
+            srcMainJava(java(MIGRATABLE, MIGRATED)),
+            buildGradle(
+              //language=groovy
+              """
+                plugins {
+                    id 'java-library'
+                }
+
+                repositories {
+                    mavenCentral()
+                }
+
+                dependencies {
+                    implementation 'commons-httpclient:commons-httpclient:3.1'
+                    testImplementation 'org.apache.httpcomponents:httpclient:4.5.13'
+                }
+                """,
+              spec -> spec.after(gradle -> assertThat(gradle)
+                .contains("implementation 'commons-httpclient:commons-httpclient:3.1'")
+                .containsPattern("\\n\\s+implementation 'org\\.apache\\.httpcomponents:httpclient:4\\.5\\.\\d+'")
                 .actual())
             )
           )
