@@ -18,12 +18,16 @@ package org.openrewrite.apache.httpclient3;
 import org.jspecify.annotations.Nullable;
 import org.openrewrite.Cursor;
 import org.openrewrite.Tree;
+import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.marker.JavaProject;
 import org.openrewrite.java.tree.*;
 
 import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import static java.util.Collections.*;
 
 /**
  * What the migration from Commons HttpClient 3.x to Apache HttpClient 4.5.x supports, and the analysis that decides
@@ -325,6 +329,217 @@ final class CommonsHttpClient3 {
                e instanceof J.FieldAccess && hasNoSideEffects(((J.FieldAccess) e).getTarget());
     }
 
+    // Lombok annotations that generate no member whose signature has a field's type
+    private static final List<String> LOMBOK_WITHOUT_TYPED_MEMBERS = Arrays.asList("lombok.extern.", "lombok.NonNull",
+            "lombok.ToString", "lombok.EqualsAndHashCode", "lombok.NoArgsConstructor", "lombok.Generated",
+            "lombok.Synchronized", "lombok.SneakyThrows", "lombok.Cleanup", "lombok.CustomLog");
+    // Lombok annotations that do generate such members, for when the type of an annotation is not known
+    private static final Set<String> LOMBOK_WITH_TYPED_MEMBERS = new HashSet<>(Arrays.asList("Getter", "Setter", "Data",
+            "Value", "Builder", "SuperBuilder", "AllArgsConstructor", "RequiredArgsConstructor", "With", "Wither",
+            "Delegate", "FieldDefaults", "Accessors"));
+    // Annotations that neither generate members nor have a framework set what they annotate
+    private static final Set<String> INERT_ANNOTATIONS = new HashSet<>(Arrays.asList("SuppressWarnings", "Deprecated",
+            "Nullable", "NonNull", "Nonnull", "NotNull", "CheckForNull", "GuardedBy"));
+
+    private static @Nullable String annotationType(J.Annotation annotation) {
+        JavaType.FullyQualified type = TypeUtils.asFullyQualified(annotation.getType());
+        return type == null || type instanceof JavaType.Unknown ? null : type.getFullyQualifiedName();
+    }
+
+    // Whether Lombok generates members from the fields of what the annotation annotates, which take or return their types
+    private static boolean generatesTypedMembers(J.Annotation annotation) {
+        String type = annotationType(annotation);
+        if (type == null) {
+            return LOMBOK_WITH_TYPED_MEMBERS.contains(annotation.getSimpleName());
+        }
+        if (!type.startsWith("lombok.")) {
+            return false;
+        }
+        for (String inert : LOMBOK_WITHOUT_TYPED_MEMBERS) {
+            if (type.startsWith(inert)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // An annotation through which a framework may inject what it annotates, or call it, such as `@Autowired` or `@Bean`
+    private static J.@Nullable Annotation frameworkAnnotation(List<J.Annotation> annotations) {
+        for (J.Annotation annotation : annotations) {
+            String type = annotationType(annotation);
+            if (!INERT_ANNOTATIONS.contains(annotation.getSimpleName()) &&
+                (type == null ? !LOMBOK_WITH_TYPED_MEMBERS.contains(annotation.getSimpleName()) : !type.startsWith("lombok."))) {
+                return annotation;
+            }
+        }
+        return null;
+    }
+
+    private static List<JavaType> caughtTypes(J.Try.Catch aCatch) {
+        JavaType type = aCatch.getParameter().getType();
+        return type instanceof JavaType.MultiCatch ? ((JavaType.MultiCatch) type).getThrowableTypes() :
+                type == null ? emptyList() : singletonList(type);
+    }
+
+    /**
+     * Whether the {@code try} block creates a {@code StringRequestEntity}, which throws {@code UnsupportedEncodingException}
+     * where its 4.x counterpart throws no checked exception.
+     */
+    static boolean createsRequestEntity(J.Try aTry) {
+        AtomicBoolean found = new AtomicBoolean();
+        new InThisBlock<AtomicBoolean>() {
+            @Override
+            public J.NewClass visitNewClass(J.NewClass newClass, AtomicBoolean found) {
+                if (NEW_STRING_REQUEST_ENTITY.matches(newClass)) {
+                    found.set(true);
+                }
+                return super.visitNewClass(newClass, found);
+            }
+        }.visit(aTry.getBody(), found);
+        return found.get();
+    }
+
+    /**
+     * The exceptions that a {@code catch} of the {@code try} catches only because a {@code StringRequestEntity} created
+     * in the {@code try} block throws {@code UnsupportedEncodingException}, so that the compiler rejects the {@code catch}
+     * once that is a {@code StringEntity}: {@code UnsupportedEncodingException} or {@code IOException}, where nothing
+     * else in the {@code try} block throws one of their subtypes or supertypes. Nothing when what the {@code try} block
+     * throws is not known.
+     */
+    static @Nullable Set<JavaType> catchesOnlyForRequestEntity(J.Try aTry) {
+        Set<JavaType> candidates = new LinkedHashSet<>();
+        for (J.Try.Catch aCatch : aTry.getCatches()) {
+            for (JavaType caught : caughtTypes(aCatch)) {
+                if (TypeUtils.isOfClassType(caught, "java.io.UnsupportedEncodingException") ||
+                    TypeUtils.isOfClassType(caught, "java.io.IOException")) {
+                    candidates.add(caught);
+                }
+            }
+        }
+        if (candidates.isEmpty()) {
+            return emptySet();
+        }
+        Thrown thrown = new Thrown();
+        List<JavaType> types = thrown.byTryBlock(aTry);
+        if (thrown.unknown) {
+            return null;
+        }
+        candidates.removeIf(caught -> {
+            for (JavaType type : types) {
+                if (TypeUtils.isAssignableTo(caught, type) || TypeUtils.isAssignableTo(type, caught)) {
+                    return true;
+                }
+            }
+            return false;
+        });
+        return candidates;
+    }
+
+    /**
+     * Visits what runs as part of a block, but not the bodies of the lambdas and classes declared in it.
+     */
+    private static class InThisBlock<P> extends JavaIsoVisitor<P> {
+        @Override
+        public J.Lambda visitLambda(J.Lambda lambda, P p) {
+            return lambda;
+        }
+
+        @Override
+        public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, P p) {
+            return classDecl;
+        }
+
+        @Override
+        public J.NewClass visitNewClass(J.NewClass newClass, P p) {
+            // Not the body of an anonymous class
+            visit(newClass.getEnclosing(), p);
+            for (Expression argument : newClass.getArguments()) {
+                visit(argument, p);
+            }
+            return newClass;
+        }
+    }
+
+    /**
+     * The checked exceptions that code may throw, but for those of {@code StringRequestEntity}'s constructor.
+     */
+    private static class Thrown extends InThisBlock<List<JavaType>> {
+        boolean unknown;
+
+        List<JavaType> byTryBlock(J.Try aTry) {
+            List<JavaType> thrown = new ArrayList<>();
+            if (aTry.getResources() != null) {
+                for (J.Try.Resource resource : aTry.getResources()) {
+                    visit(resource, thrown);
+                    TypedTree variable = resource.getVariableDeclarations();
+                    Optional<JavaType.Method> close = TypeUtils.findDeclaredMethod(
+                            TypeUtils.asFullyQualified(variable.getType()), "close", emptyList());
+                    if (close.isPresent()) {
+                        thrown.addAll(close.get().getThrownExceptions());
+                    } else {
+                        unknown = true;
+                    }
+                }
+            }
+            visit(aTry.getBody(), thrown);
+            return thrown;
+        }
+
+        @Override
+        public J.NewClass visitNewClass(J.NewClass newClass, List<JavaType> thrown) {
+            if (!NEW_STRING_REQUEST_ENTITY.matches(newClass)) {
+                add(newClass.getConstructorType(), thrown);
+            }
+            return super.visitNewClass(newClass, thrown);
+        }
+
+        @Override
+        public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, List<JavaType> thrown) {
+            add(method.getMethodType(), thrown);
+            return super.visitMethodInvocation(method, thrown);
+        }
+
+        @Override
+        public J.Throw visitThrow(J.Throw thrown, List<JavaType> types) {
+            JavaType type = thrown.getException().getType();
+            if (TypeUtils.isWellFormedType(type)) {
+                types.add(type);
+            } else {
+                unknown = true;
+            }
+            return super.visitThrow(thrown, types);
+        }
+
+        @Override
+        public J.Try visitTry(J.Try aTry, List<JavaType> thrown) {
+            // What its own `catch` clauses catch does not reach the enclosing `try`
+            for (JavaType type : byTryBlock(aTry)) {
+                boolean caught = false;
+                for (J.Try.Catch aCatch : aTry.getCatches()) {
+                    for (JavaType caughtType : caughtTypes(aCatch)) {
+                        caught |= TypeUtils.isAssignableTo(caughtType, type);
+                    }
+                }
+                if (!caught) {
+                    thrown.add(type);
+                }
+            }
+            for (J.Try.Catch aCatch : aTry.getCatches()) {
+                visit(aCatch.getBody(), thrown);
+            }
+            visit(aTry.getFinally(), thrown);
+            return aTry;
+        }
+
+        private void add(JavaType.@Nullable Method type, List<JavaType> thrown) {
+            if (type == null || !TypeUtils.isWellFormedType(type)) {
+                unknown = true;
+            } else {
+                thrown.addAll(type.getThrownExceptions());
+            }
+        }
+    }
+
     /**
      * Why the given compilation unit cannot be migrated, or nothing when it can.
      */
@@ -408,6 +623,16 @@ final class CommonsHttpClient3 {
 
         @Override
         public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, Set<String> problems) {
+            if (classDecl.getPrimaryConstructor() != null) {
+                for (Statement component : classDecl.getPrimaryConstructor()) {
+                    if (component instanceof J.VariableDeclarations && isHttpClient3(((J.VariableDeclarations) component).getType())) {
+                        // A record has public accessors and a public constructor for its components
+                        problems.add("Record `" + classDecl.getSimpleName() + "` has component `" +
+                                     ((J.VariableDeclarations) component).getVariables().get(0).getSimpleName() +
+                                     "` with an HttpClient 3 type");
+                    }
+                }
+            }
             if (classDecl.getExtends() != null && isHttpClient3(classDecl.getExtends().getType())) {
                 problems.add("Extends `" + typeName(classDecl.getExtends().getType()) + "`");
             }
@@ -427,6 +652,12 @@ final class CommonsHttpClient3 {
             if (type != null) {
                 if (!type.hasFlags(Flag.Private) && signatureUsesHttpClient3(type)) {
                     problems.add("Method `" + method.getSimpleName() + "` is not private and takes, returns or throws an HttpClient 3 type");
+                } else if (signatureUsesHttpClient3(type)) {
+                    J.Annotation annotation = frameworkAnnotation(method.getLeadingAnnotations());
+                    if (annotation != null) {
+                        problems.add("Method `" + method.getSimpleName() + "` takes, returns or throws an HttpClient 3 type " +
+                                     "and is annotated with `@" + annotation.getSimpleName() + "`");
+                    }
                 }
                 checkDeclaredType(type.getReturnType());
             }
@@ -437,8 +668,25 @@ final class CommonsHttpClient3 {
         public J.VariableDeclarations visitVariableDeclarations(J.VariableDeclarations multiVariable, Set<String> problems) {
             Cursor parent = getCursor().getParentTreeCursor();
             if (parent.getValue() instanceof J.Block && parent.getParentTreeCursor().getValue() instanceof J.ClassDeclaration &&
-                !multiVariable.hasModifier(J.Modifier.Type.Private) && isHttpClient3(multiVariable.getType())) {
-                problems.add("Field `" + multiVariable.getVariables().get(0).getSimpleName() + "` is not private and has an HttpClient 3 type");
+                isHttpClient3(multiVariable.getType())) {
+                String field = multiVariable.getVariables().get(0).getSimpleName();
+                J.ClassDeclaration owner = parent.getParentTreeCursor().getValue();
+                if (!multiVariable.hasModifier(J.Modifier.Type.Private)) {
+                    problems.add("Field `" + field + "` is not private and has an HttpClient 3 type");
+                }
+                boolean lombok = false;
+                for (J.Annotation annotation : ListUtils.concatAll(owner.getLeadingAnnotations(), multiVariable.getLeadingAnnotations())) {
+                    lombok |= generatesTypedMembers(annotation);
+                }
+                if (lombok) {
+                    // Such as a constructor or getter that hands the 3.x type to other files
+                    problems.add("Has Lombok generate members of `" + owner.getSimpleName() + "` from field `" + field + "`");
+                }
+                J.Annotation annotation = frameworkAnnotation(multiVariable.getLeadingAnnotations());
+                if (annotation != null) {
+                    // What a framework injects comes from elsewhere, such as a `@Bean` method that stays on 3.x
+                    problems.add("Field `" + field + "` has an HttpClient 3 type and is annotated with `@" + annotation.getSimpleName() + "`");
+                }
             }
             checkDeclaredType(multiVariable.getType());
             return super.visitVariableDeclarations(multiVariable, problems);
@@ -453,9 +701,44 @@ final class CommonsHttpClient3 {
         @Override
         public J.InstanceOf visitInstanceOf(J.InstanceOf instanceOf, Set<String> problems) {
             if (instanceOf.getClazz() instanceof TypedTree) {
-                checkDeclaredType(((TypedTree) instanceOf.getClazz()).getType());
+                JavaType type = ((TypedTree) instanceOf.getClazz()).getType();
+                checkDeclaredType(type);
+                if (TypeUtils.isOfClassType(type, PACKAGE + ".HttpException")) {
+                    problems.add("Checks whether an exception is an `HttpException`, which code outside this file may throw");
+                }
             }
             return super.visitInstanceOf(instanceOf, problems);
+        }
+
+        @Override
+        public J.Try visitTry(J.Try aTry, Set<String> problems) {
+            for (J.Try.Catch aCatch : aTry.getCatches()) {
+                for (JavaType caught : caughtTypes(aCatch)) {
+                    if (TypeUtils.isOfClassType(caught, PACKAGE + ".HttpException") && !executes(aTry)) {
+                        // Only the 3.x calls that this file migrates throw a 4.x `ClientProtocolException` in its place
+                        problems.add("Catches `HttpException` in a `try` block that does not execute a method");
+                    }
+                }
+            }
+            if (createsRequestEntity(aTry) && catchesOnlyForRequestEntity(aTry) == null) {
+                problems.add("Creates a `StringRequestEntity` in a `try` block whose other exceptions are not known");
+            }
+            return super.visitTry(aTry, problems);
+        }
+
+        private boolean executes(J.Try aTry) {
+            AtomicBoolean found = new AtomicBoolean();
+            new InThisBlock<AtomicBoolean>() {
+                @Override
+                public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, AtomicBoolean found) {
+                    if (EXECUTE.matches(method)) {
+                        found.set(true);
+                    }
+                    return super.visitMethodInvocation(method, found);
+                }
+            }.visit(aTry.getResources() == null ? aTry.getBody() :
+                    aTry.withCatches(emptyList()).withFinally(null), found);
+            return found.get();
         }
 
         @Override

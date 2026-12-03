@@ -111,7 +111,9 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<@Nullable 
             @Override
             public J.CompilationUnit visitCompilationUnit(J.CompilationUnit cu, ExecutionContext ctx) {
                 Cursor root = getCursor().getParentOrThrow();
-                J.CompilationUnit c = (J.CompilationUnit) new Executions().visitNonNull(cu, ctx, root);
+                // On the 3.x types, which tell what `StringRequestEntity` throws
+                J.CompilationUnit c = (J.CompilationUnit) new UnneededCatches().visitNonNull(cu, ctx, root);
+                c = (J.CompilationUnit) new Executions().visitNonNull(c, ctx, root);
                 c = (J.CompilationUnit) new Calls().visitNonNull(c, ctx, root);
                 for (Map.Entry<String, String> type : TYPES.entrySet()) {
                     c = (J.CompilationUnit) new ChangeType(type.getKey(), type.getValue(), true).getVisitor().visitNonNull(c, ctx, root);
@@ -282,6 +284,96 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<@Nullable 
             }
             return template(read, ctx, "org.apache.http.util.EntityUtils")
                     .apply(getCursor(), m.getCoordinates().replace(), ListUtils.concat(response, arguments(m.getArguments())).toArray());
+        }
+    }
+
+    /**
+     * Removes the {@code catch} clauses, or alternatives of a multi-catch, that catch an exception only
+     * {@code StringRequestEntity} threw, as the compiler rejects them once that is a {@code StringEntity}. A {@code try}
+     * statement left with neither a {@code catch} nor a {@code finally} gives way to its block.
+     */
+    private static class UnneededCatches extends JavaVisitor<ExecutionContext> {
+        private final Set<UUID> unwrapped = new HashSet<>();
+
+        @Override
+        public J visitTry(J.Try tryable, ExecutionContext ctx) {
+            J.Try t = (J.Try) super.visitTry(tryable, ctx);
+            Set<JavaType> unneeded = createsRequestEntity(tryable) ? catchesOnlyForRequestEntity(tryable) : null;
+            if (unneeded == null || unneeded.isEmpty()) {
+                return t;
+            }
+            for (JavaType type : unneeded) {
+                maybeRemoveImport(TypeUtils.asFullyQualified(type));
+            }
+            t = t.withCatches(ListUtils.map(t.getCatches(), aCatch -> {
+                TypeTree typeExpression = aCatch.getParameter().getTree().getTypeExpression();
+                if (!(typeExpression instanceof J.MultiCatch)) {
+                    return unneeded.contains(aCatch.getParameter().getType()) ? null : aCatch;
+                }
+                J.MultiCatch multiCatch = (J.MultiCatch) typeExpression;
+                List<JRightPadded<NameTree>> alternatives = ListUtils.filter(multiCatch.getPadding().getAlternatives(),
+                        alternative -> !unneeded.contains(alternative.getElement().getType()));
+                if (alternatives.isEmpty()) {
+                    return null;
+                }
+                alternatives = ListUtils.mapFirst(alternatives, first -> first.withElement(
+                        first.getElement().withPrefix(multiCatch.getAlternatives().get(0).getPrefix())));
+                alternatives = ListUtils.mapLast(alternatives, last -> last.withAfter(Space.EMPTY));
+                return aCatch.withParameter(aCatch.getParameter().withTree(aCatch.getParameter().getTree()
+                        .withTypeExpression(multiCatch.getPadding().withAlternatives(alternatives))));
+            }));
+            if (!t.getCatches().isEmpty() || t.getFinally() != null || t.getResources() != null) {
+                return t;
+            }
+            J.Block body = t.getBody().withPrefix(t.getPrefix());
+            unwrapped.add(body.getId());
+            return body;
+        }
+
+        @Override
+        public J visitBlock(J.Block block, ExecutionContext ctx) {
+            J.Block b = (J.Block) super.visitBlock(block, ctx);
+            if (unwrapped.isEmpty()) {
+                return b;
+            }
+            List<Statement> statements = b.getStatements();
+            return b.withStatements(ListUtils.flatMap(statements, (i, statement) -> {
+                if (!(statement instanceof J.Block) || !unwrapped.contains(statement.getId()) ||
+                    declaresNameDeclaredIn((J.Block) statement, statements.subList(i + 1, statements.size()))) {
+                    return statement;
+                }
+                List<Statement> inner = ((J.Block) statement).getStatements();
+                return ListUtils.mapFirst(inner, first -> first.withPrefix(statement.getPrefix()));
+            }));
+        }
+
+        // Whether the block declares a variable whose name a later statement declares too, which it then could not
+        private static boolean declaresNameDeclaredIn(J.Block block, List<Statement> later) {
+            Set<String> names = new HashSet<>();
+            for (Statement statement : block.getStatements()) {
+                if (statement instanceof J.VariableDeclarations) {
+                    for (J.VariableDeclarations.NamedVariable variable : ((J.VariableDeclarations) statement).getVariables()) {
+                        names.add(variable.getSimpleName());
+                    }
+                }
+            }
+            if (names.isEmpty()) {
+                return false;
+            }
+            AtomicBoolean clash = new AtomicBoolean();
+            JavaIsoVisitor<AtomicBoolean> declarations = new JavaIsoVisitor<AtomicBoolean>() {
+                @Override
+                public J.VariableDeclarations.NamedVariable visitVariable(J.VariableDeclarations.NamedVariable variable, AtomicBoolean clash) {
+                    if (names.contains(variable.getSimpleName())) {
+                        clash.set(true);
+                    }
+                    return super.visitVariable(variable, clash);
+                }
+            };
+            for (Statement statement : later) {
+                declarations.visit(statement, clash);
+            }
+            return clash.get();
         }
     }
 

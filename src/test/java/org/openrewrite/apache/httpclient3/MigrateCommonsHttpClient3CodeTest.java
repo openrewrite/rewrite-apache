@@ -492,6 +492,123 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
         );
     }
 
+    @Test
+    void removesCatchOfEncodingExceptionThatOnlyTheRequestEntityThrew() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.httpclient.HttpClient;
+              import org.apache.commons.httpclient.methods.PostMethod;
+              import org.apache.commons.httpclient.methods.StringRequestEntity;
+
+              import java.io.IOException;
+              import java.io.UnsupportedEncodingException;
+
+              class A {
+                  private String post(HttpClient client, String url, String json) throws IOException {
+                      PostMethod post = new PostMethod(url);
+                      try {
+                          post.setRequestEntity(new StringRequestEntity(json, "application/json", "UTF-8"));
+                      } catch (UnsupportedEncodingException e) {
+                          throw new IllegalArgumentException(e);
+                      }
+                      try {
+                          client.executeMethod(post);
+                          return post.getResponseBodyAsString();
+                      } finally {
+                          post.releaseConnection();
+                      }
+                  }
+              }
+              """,
+            """
+              import org.apache.http.HttpResponse;
+              import org.apache.http.client.HttpClient;
+              import org.apache.http.client.methods.HttpPost;
+              import org.apache.http.entity.ContentType;
+              import org.apache.http.entity.StringEntity;
+              import org.apache.http.util.EntityUtils;
+
+              import java.io.IOException;
+
+              class A {
+                  private String post(HttpClient client, String url, String json) throws IOException {
+                      HttpPost post = new HttpPost(url);
+                      post.setEntity(new StringEntity(json, ContentType.create("application/json", "UTF-8")));
+                      try {
+                          HttpResponse response = client.execute(post);
+                          return EntityUtils.toString(response.getEntity());
+                      } finally {
+                          post.releaseConnection();
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepsCatchOfEncodingExceptionThatTheExecutionStillThrows() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.httpclient.HttpClient;
+              import org.apache.commons.httpclient.methods.PostMethod;
+              import org.apache.commons.httpclient.methods.StringRequestEntity;
+
+              import java.io.IOException;
+              import java.io.UnsupportedEncodingException;
+
+              class A {
+                  private int post(HttpClient client, String url, String json) {
+                      PostMethod post = new PostMethod(url);
+                      try {
+                          post.setRequestEntity(new StringRequestEntity(json, "application/json", "UTF-8"));
+                          return client.executeMethod(post);
+                      } catch (UnsupportedEncodingException e) {
+                          throw new IllegalArgumentException(e);
+                      } catch (IOException e) {
+                          return -1;
+                      } finally {
+                          post.releaseConnection();
+                      }
+                  }
+              }
+              """,
+            """
+              import org.apache.http.HttpResponse;
+              import org.apache.http.client.HttpClient;
+              import org.apache.http.client.methods.HttpPost;
+              import org.apache.http.entity.ContentType;
+              import org.apache.http.entity.StringEntity;
+
+              import java.io.IOException;
+              import java.io.UnsupportedEncodingException;
+
+              class A {
+                  private int post(HttpClient client, String url, String json) {
+                      HttpPost post = new HttpPost(url);
+                      try {
+                          post.setEntity(new StringEntity(json, ContentType.create("application/json", "UTF-8")));
+                          HttpResponse response = client.execute(post);
+                          return response.getStatusLine().getStatusCode();
+                      } catch (UnsupportedEncodingException e) {
+                          throw new IllegalArgumentException(e);
+                      } catch (IOException e) {
+                          return -1;
+                      } finally {
+                          post.releaseConnection();
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -1001,6 +1118,140 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
                               return client.executeMethod(get);
                           } finally {
                               get.releaseConnection();
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void lombokGeneratesConstructorFromClientField() {
+            rewriteRun(
+              because("Has Lombok generate members of `A` from field `client`").andThen(spec -> spec.parser(JavaParser.fromJavaVersion()
+                .classpathFromResources(new InMemoryExecutionContext(), "commons-httpclient-3")
+                //language=java
+                .dependsOn("package lombok; public @interface RequiredArgsConstructor {}"))),
+              //language=java
+              java(
+                """
+                  import lombok.RequiredArgsConstructor;
+                  import org.apache.commons.httpclient.HttpClient;
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  @RequiredArgsConstructor
+                  class A {
+                      private final HttpClient client;
+
+                      private int get(String url) throws Exception {
+                          GetMethod get = new GetMethod(url);
+                          try {
+                              return client.executeMethod(get);
+                          } finally {
+                              get.releaseConnection();
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void lombokGeneratesGetterOfClientField() {
+            rewriteRun(
+              because("Has Lombok generate members of `A` from field `client`").andThen(spec -> spec.parser(JavaParser.fromJavaVersion()
+                .classpathFromResources(new InMemoryExecutionContext(), "commons-httpclient-3")
+                //language=java
+                .dependsOn("package lombok; public @interface Getter {}"))),
+              //language=java
+              java(
+                """
+                  import lombok.Getter;
+                  import org.apache.commons.httpclient.HttpClient;
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  class A {
+                      @Getter
+                      private final HttpClient client = new HttpClient();
+
+                      private int get(String url) throws Exception {
+                          GetMethod get = new GetMethod(url);
+                          try {
+                              return client.executeMethod(get);
+                          } finally {
+                              get.releaseConnection();
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void injectedClientField() {
+            rewriteRun(
+              because("Field `client` has an HttpClient 3 type and is annotated with `@Autowired`").andThen(spec -> spec.parser(JavaParser.fromJavaVersion()
+                .classpathFromResources(new InMemoryExecutionContext(), "commons-httpclient-3")
+                //language=java
+                .dependsOn("package org.springframework.beans.factory.annotation; public @interface Autowired {}"))),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpClient;
+                  import org.apache.commons.httpclient.methods.GetMethod;
+                  import org.springframework.beans.factory.annotation.Autowired;
+
+                  class A {
+                      @Autowired
+                      private HttpClient client;
+
+                      private int get(String url) throws Exception {
+                          GetMethod get = new GetMethod(url);
+                          try {
+                              return client.executeMethod(get);
+                          } finally {
+                              get.releaseConnection();
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void catchesHttpExceptionThatCodeElsewhereThrows() {
+            rewriteRun(
+              because("Catches `HttpException` in a `try` block that does not execute a method"),
+              //language=java
+              java(
+                """
+                  import java.io.IOException;
+
+                  public class Helper {
+                      public void request() throws IOException {
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpException;
+
+                  import java.io.IOException;
+
+                  class A {
+                      void call(Helper helper) {
+                          try {
+                              helper.request();
+                          } catch (HttpException e) {
+                              System.out.println("protocol " + e.getMessage());
+                          } catch (IOException e) {
+                              System.out.println("io " + e.getMessage());
                           }
                       }
                   }
