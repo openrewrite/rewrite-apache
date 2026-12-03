@@ -47,3 +47,7 @@ recipeList:
       groupId: org.apache.poi
       artifactId: poi*
       newVersion: 5.x
+  - org.openrewrite.apache.xmlbeans.ReplaceXmlOptionsPutWithSetters
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: org.apache.xmlbeans.XmlOptions setSaveAggresiveNamespaces()
+      newMethodName: setSaveAggressiveNamespaces

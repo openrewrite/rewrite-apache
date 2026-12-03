@@ -35,6 +35,8 @@ recipeDependencies {
 
     parserClasspath("org.codehaus.plexus:plexus-utils:4.+")
 
+    testParserClasspath("org.apache.xmlbeans:xmlbeans:2.+")
+
     testParserClasspath("commons-codec:commons-codec:1.+")
     testParserClasspath("commons-collections:commons-collections:3.2.2")
     testParserClasspath("commons-dbcp:commons-dbcp:1.4")
