@@ -173,6 +173,66 @@ final class CommonsHttpClient3 {
         return fq != null && fq.getFullyQualifiedName().startsWith(PACKAGE + ".");
     }
 
+    // Whether the type is a class of 3.x itself, rather than an array or parameterization that mentions one
+    static boolean isHttpClient3Class(@Nullable JavaType type) {
+        JavaType.FullyQualified fq = TypeUtils.asFullyQualified(type);
+        if (fq instanceof JavaType.Parameterized) {
+            fq = ((JavaType.Parameterized) fq).getType();
+        }
+        return fq != null && fq.getFullyQualifiedName().startsWith(PACKAGE + ".");
+    }
+
+    // The 3.x classes the type mentions that this migration does not retype, such as `Cookie` in `List<Cookie>`
+    private static void unsupportedHttpClient3Classes(@Nullable JavaType type, Set<String> unsupported, int depth) {
+        if (type == null || depth > 8) {
+            return;
+        }
+        if (type instanceof JavaType.Array) {
+            unsupportedHttpClient3Classes(((JavaType.Array) type).getElemType(), unsupported, depth + 1);
+        } else if (type instanceof JavaType.GenericTypeVariable) {
+            for (JavaType bound : ((JavaType.GenericTypeVariable) type).getBounds()) {
+                unsupportedHttpClient3Classes(bound, unsupported, depth + 1);
+            }
+        } else if (type instanceof JavaType.Parameterized) {
+            for (JavaType parameter : ((JavaType.Parameterized) type).getTypeParameters()) {
+                unsupportedHttpClient3Classes(parameter, unsupported, depth + 1);
+            }
+        }
+        JavaType.FullyQualified fq = TypeUtils.asFullyQualified(type);
+        if (fq instanceof JavaType.Parameterized) {
+            fq = ((JavaType.Parameterized) fq).getType();
+        }
+        if (isHttpClient3Class(fq) && !TYPES.containsKey(fq.getFullyQualifiedName())) {
+            unsupported.add(fq.getFullyQualifiedName());
+        }
+    }
+
+    /**
+     * Whether the method, as declared rather than as a call instantiates it, takes, returns or throws a 3.x type. A
+     * call of {@code List<NameValuePair>.add} takes a 3.x type only because the list holds them, which its type
+     * arguments, retyped along with the file, keep saying.
+     */
+    private static boolean declaredSignatureUsesHttpClient3(JavaType.Method type) {
+        if (!signatureUsesHttpClient3(type)) {
+            return false;
+        }
+        JavaType.FullyQualified declaring = type.getDeclaringType();
+        if (declaring instanceof JavaType.Parameterized) {
+            declaring = ((JavaType.Parameterized) declaring).getType();
+        }
+        boolean found = false;
+        for (JavaType.Method declared : declaring.getMethods()) {
+            if (declared.getName().equals(type.getName()) &&
+                declared.getParameterTypes().size() == type.getParameterTypes().size()) {
+                found = true;
+                if (signatureUsesHttpClient3(declared)) {
+                    return true;
+                }
+            }
+        }
+        return !found;
+    }
+
     // Whether the method takes, returns or throws a 3.x type
     private static boolean signatureUsesHttpClient3(JavaType.Method type) {
         if (isHttpClient3(type.getReturnType())) {
@@ -340,6 +400,17 @@ final class CommonsHttpClient3 {
     // Annotations that neither generate members nor have a framework set what they annotate
     private static final Set<String> INERT_ANNOTATIONS = new HashSet<>(Arrays.asList("SuppressWarnings", "Deprecated",
             "Nullable", "NonNull", "Nonnull", "NotNull", "CheckForNull", "GuardedBy"));
+
+    // Methods that read, compare or log an object they are handed rather than keep it for others, by their names
+    private static final Set<String> READ_ONLY_METHODS = new HashSet<>(Arrays.asList("equals", "contains", "containsKey",
+            "containsValue", "remove", "indexOf", "lastIndexOf", "get", "getOrDefault", "requireNonNull", "isNull",
+            "nonNull", "hash", "hashCode", "toString", "valueOf", "print", "println", "printf", "format", "append",
+            "trace", "debug", "info", "warn", "warning", "error", "fatal", "log"));
+    // Types whose methods only turn an object they are handed into text, as logging does
+    private static final Set<String> TO_STRING_ONLY = new HashSet<>(Arrays.asList("java.lang.String",
+            "java.lang.StringBuilder", "java.lang.StringBuffer", "java.io.PrintStream", "java.io.PrintWriter",
+            "java.util.Objects", "org.slf4j.Logger", "org.apache.commons.logging.Log", "org.apache.log4j.Category",
+            "org.apache.log4j.Logger", "org.apache.logging.log4j.Logger", "java.util.logging.Logger"));
 
     private static @Nullable String annotationType(J.Annotation annotation) {
         JavaType.FullyQualified type = TypeUtils.asFullyQualified(annotation.getType());
@@ -553,8 +624,11 @@ final class CommonsHttpClient3 {
                 continue;
             }
             if (isHttpClient3(fq)) {
-                if (!TYPES.containsKey(fq.getFullyQualifiedName())) {
-                    analysis.problems.add("Uses `" + fq.getFullyQualifiedName() + "`");
+                // A type such as `List<NameValuePair>` is retyped along with its type arguments
+                Set<String> unsupported = new TreeSet<>();
+                unsupportedHttpClient3Classes(fq, unsupported, 0);
+                for (String name : unsupported) {
+                    analysis.problems.add("Uses `" + name + "`");
                 }
             } else if (!analysis.declaredTypes.contains(fq.getFullyQualifiedName()) &&
                        extendsHttpClient3(fq, new HashSet<>())) {
@@ -757,17 +831,9 @@ final class CommonsHttpClient3 {
         }
 
         @Override
-        public J.Assignment visitAssignment(J.Assignment assignment, Set<String> problems) {
-            JavaType.Variable variable = localVariable(assignment.getVariable());
-            if (variable != null && isHttpClient3(variable.getType())) {
-                reassigned.add(variable);
-            }
-            return super.visitAssignment(assignment, problems);
-        }
-
-        @Override
         public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, Set<String> problems) {
             checkCall(method.getMethodType(), method.getSimpleName(), problems);
+            checkArguments(method.getMethodType(), method.getArguments(), problems);
             checkHeader(method.getType());
             if (EXECUTE.matches(method)) {
                 execution(method, problems);
@@ -794,6 +860,7 @@ final class CommonsHttpClient3 {
             }
             JavaType.Method ctor = newClass.getConstructorType();
             checkCall(ctor, "new " + typeName(newClass.getType()), problems);
+            checkArguments(ctor, newClass.getArguments(), problems);
             if (NEW_STRING_REQUEST_ENTITY.matches(newClass)) {
                 if (!isNonNullString(newClass.getArguments().get(2))) {
                     // A null charset encodes with the platform's default in 3.x, but with ISO-8859-1 in 4.x
@@ -821,7 +888,7 @@ final class CommonsHttpClient3 {
             if (type == null) {
                 return;
             }
-            if (isHttpClient3(type.getDeclaringType())) {
+            if (isHttpClient3Class(type.getDeclaringType())) {
                 for (MethodMatcher matcher : SUPPORTED) {
                     if (matcher.matches(type)) {
                         return;
@@ -835,10 +902,65 @@ final class CommonsHttpClient3 {
                 // Declared in this file, which is migrated along with it
                 return;
             }
-            if (signatureUsesHttpClient3(type)) {
+            if (declaredSignatureUsesHttpClient3(type)) {
                 problems.add("Calls `" + typeName(type.getDeclaringType()) + "." + name +
                              "`, which takes, returns or throws an HttpClient 3 type");
             }
+        }
+
+        // An HttpClient 3 object handed where the code expects another type, such as `Object`, reaches code that this
+        // migration does not see, which may cast it back to its 3.x type
+        private void checkEscape(@Nullable Expression value, @Nullable JavaType target, String where, Set<String> problems) {
+            if (value == null || target == null || target instanceof JavaType.Unknown ||
+                !isHttpClient3(value.getType()) || isHttpClient3(target)) {
+                return;
+            }
+            problems.add("Hands an HttpClient 3 object to " + where + " as `" + typeName(target) + "`");
+        }
+
+        private void checkArguments(JavaType.@Nullable Method type, List<Expression> arguments, Set<String> problems) {
+            if (type == null || isHttpClient3Class(type.getDeclaringType()) || type.hasFlags(Flag.Private) ||
+                TO_STRING_ONLY.contains(type.getDeclaringType().getFullyQualifiedName()) ||
+                READ_ONLY_METHODS.contains(type.getName()) || type.getName().startsWith("assert")) {
+                return;
+            }
+            List<JavaType> parameters = type.getParameterTypes();
+            for (int i = 0; i < arguments.size() && !parameters.isEmpty(); i++) {
+                JavaType parameter = parameters.get(Math.min(i, parameters.size() - 1));
+                if (i >= parameters.size() - 1 && parameter instanceof JavaType.Array && type.hasFlags(Flag.Varargs) &&
+                    !(arguments.get(i).getType() instanceof JavaType.Array)) {
+                    parameter = ((JavaType.Array) parameter).getElemType();
+                }
+                checkEscape(arguments.get(i), parameter, "`" + typeName(type.getDeclaringType()) + "." +
+                        (type.isConstructor() ? "<init>" : type.getName()) + "`", problems);
+            }
+        }
+
+        @Override
+        public J.Assignment visitAssignment(J.Assignment assignment, Set<String> problems) {
+            checkEscape(assignment.getAssignment(), assignment.getVariable().getType(), "a variable", problems);
+            JavaType.Variable variable = localVariable(assignment.getVariable());
+            if (variable != null && isHttpClient3(variable.getType())) {
+                reassigned.add(variable);
+            }
+            return super.visitAssignment(assignment, problems);
+        }
+
+        @Override
+        public J.VariableDeclarations.NamedVariable visitVariable(J.VariableDeclarations.NamedVariable variable, Set<String> problems) {
+            checkEscape(variable.getInitializer(), variable.getType(), "a variable", problems);
+            return super.visitVariable(variable, problems);
+        }
+
+        @Override
+        public J.Return visitReturn(J.Return aReturn, Set<String> problems) {
+            Object enclosing = getCursor().dropParentUntil(t -> t instanceof J.MethodDeclaration || t instanceof J.Lambda ||
+                                                                 t == Cursor.ROOT_VALUE).getValue();
+            if (enclosing instanceof J.MethodDeclaration && ((J.MethodDeclaration) enclosing).getMethodType() != null) {
+                checkEscape(aReturn.getExpression(), ((J.MethodDeclaration) enclosing).getMethodType().getReturnType(),
+                        "the caller of `" + ((J.MethodDeclaration) enclosing).getSimpleName() + "`", problems);
+            }
+            return super.visitReturn(aReturn, problems);
         }
 
         private void execution(J.MethodInvocation method, Set<String> problems) {

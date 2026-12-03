@@ -117,7 +117,7 @@ class UpgradeApacheHttpClient5FromCommonsHttpClient3Test implements RewriteTest 
                   import org.apache.commons.httpclient.methods.GetMethod;
 
                   class A {
-                      private Object get(String url) {
+                      private GetMethod get(String url) {
                           GetMethod get = new GetMethod(url);
                           get.setRequestHeader("Accept", "text/plain");
                           return get;
@@ -128,7 +128,7 @@ class UpgradeApacheHttpClient5FromCommonsHttpClient3Test implements RewriteTest 
                   import org.apache.hc.client5.http.classic.methods.HttpGet;
 
                   class A {
-                      private Object get(String url) {
+                      private HttpGet get(String url) {
                           HttpGet get = new HttpGet(url);
                           get.setHeader("Accept", "text/plain");
                           return get;
@@ -175,7 +175,7 @@ class UpgradeApacheHttpClient5FromCommonsHttpClient3Test implements RewriteTest 
                   import org.apache.commons.httpclient.methods.GetMethod;
 
                   class A {
-                      private Object get(String url) {
+                      private GetMethod get(String url) {
                           GetMethod get = new GetMethod(url);
                           get.setRequestHeader("Accept", "text/plain");
                           return get;
@@ -313,7 +313,7 @@ class UpgradeApacheHttpClient5FromCommonsHttpClient3Test implements RewriteTest 
                     import org.apache.commons.httpclient.methods.GetMethod;
 
                     class A {
-                        private Object get(String url) {
+                        private GetMethod get(String url) {
                             GetMethod get = new GetMethod(url);
                             get.setRequestHeader("Accept", "text/plain");
                             return get;
@@ -352,7 +352,7 @@ class UpgradeApacheHttpClient5FromCommonsHttpClient3Test implements RewriteTest 
                     import org.apache.commons.httpclient.methods.GetMethod;
 
                     class B {
-                        private Object get(String url) {
+                        private GetMethod get(String url) {
                             GetMethod get = new GetMethod(url);
                             get.setRequestHeader("Accept", "text/plain");
                             return get;
@@ -363,7 +363,7 @@ class UpgradeApacheHttpClient5FromCommonsHttpClient3Test implements RewriteTest 
                     import org.apache.hc.client5.http.classic.methods.HttpGet;
 
                     class B {
-                        private Object get(String url) {
+                        private HttpGet get(String url) {
                             HttpGet get = new HttpGet(url);
                             get.setHeader("Accept", "text/plain");
                             return get;

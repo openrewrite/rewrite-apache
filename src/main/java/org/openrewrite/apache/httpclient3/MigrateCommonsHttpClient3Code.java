@@ -183,7 +183,8 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<@Nullable 
                 if (bare) {
                     statements.set(i, declaration.withPrefix(statement.getPrefix()));
                 } else {
-                    statements.set(i, (Statement) reads.visitNonNull(statement.withPrefix(Space.build("\n" + statement.getPrefix().getIndent(), emptyList())), ctx, blockCursor));
+                    statements.set(i, (Statement) reads.visitNonNull(statement.withPrefix(Space.build(
+                            lineBreak(statement.getPrefix()) + statement.getPrefix().getIndent(), emptyList())), ctx, blockCursor));
                     statements.add(i, declaration.withPrefix(statement.getPrefix()));
                     i++;
                 }
@@ -193,6 +194,11 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<@Nullable 
                 changed = true;
             }
             return changed ? b.withStatements(statements) : b;
+        }
+
+        // The line break of a file whose lines end with `\r\n` too
+        private static String lineBreak(Space prefix) {
+            return prefix.getWhitespace().contains("\r\n") ? "\r\n" : "\n";
         }
 
         /**

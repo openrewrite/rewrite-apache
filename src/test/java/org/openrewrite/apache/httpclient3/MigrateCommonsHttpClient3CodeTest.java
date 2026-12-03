@@ -621,7 +621,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
               import java.io.UnsupportedEncodingException;
 
               class A {
-                  private Object post(String url, String json) {
+                  private PostMethod post(String url, String json) {
                       PostMethod post = new PostMethod(url);
                       try {
                           post.setRequestEntity(new StringRequestEntity(json, "application/json", "UTF-8"));
@@ -638,7 +638,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
               import org.apache.http.entity.StringEntity;
 
               class A {
-                  private Object post(String url, String json) {
+                  private HttpPost post(String url, String json) {
                       HttpPost post = new HttpPost(url);
                       try {
                           post.setEntity(new StringEntity(json, ContentType.create("application/json", "UTF-8")));
@@ -665,7 +665,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
               import java.io.IOException;
 
               class A {
-                  private Object post(String url, String json) {
+                  private PostMethod post(String url, String json) {
                       PostMethod post = new PostMethod(url);
                       try {
                           StringRequestEntity entity = new StringRequestEntity(json, "application/json", "UTF-8");
@@ -686,7 +686,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
               import org.apache.http.entity.StringEntity;
 
               class A {
-                  private Object post(String url, String json) {
+                  private HttpPost post(String url, String json) {
                       HttpPost post = new HttpPost(url);
                       {
                           StringEntity entity = new StringEntity(json, ContentType.create("application/json", "UTF-8"));
@@ -696,6 +696,88 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
                           System.out.println(entity);
                       }
                       return post;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepsLineBreaksOfFileWhoseLinesEndWithCrLf() {
+        //language=java
+        String before = """
+          import org.apache.commons.httpclient.HttpClient;
+          import org.apache.commons.httpclient.methods.GetMethod;
+
+          class A {
+              private String get(HttpClient client, String url) throws Exception {
+                  GetMethod get = new GetMethod(url);
+                  try {
+                      int status = client.executeMethod(get);
+                      return status + get.getResponseBodyAsString();
+                  } finally {
+                      get.releaseConnection();
+                  }
+              }
+          }
+          """;
+        //language=java
+        String after = """
+          import org.apache.http.HttpResponse;
+          import org.apache.http.client.HttpClient;
+          import org.apache.http.client.methods.HttpGet;
+          import org.apache.http.util.EntityUtils;
+
+          class A {
+              private String get(HttpClient client, String url) throws Exception {
+                  HttpGet get = new HttpGet(url);
+                  try {
+                      HttpResponse response = client.execute(get);
+                      int status = response.getStatusLine().getStatusCode();
+                      return status + EntityUtils.toString(response.getEntity());
+                  } finally {
+                      get.releaseConnection();
+                  }
+              }
+          }
+          """;
+        rewriteRun(
+          java(before.replace("\n", "\r\n"), after.replace("\n", "\r\n"))
+        );
+    }
+
+    @Test
+    void listOfNameValuePairs() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.httpclient.NameValuePair;
+
+              import java.util.ArrayList;
+              import java.util.List;
+
+              class A {
+                  private List<NameValuePair> pairs() {
+                      List<NameValuePair> pairs = new ArrayList<>();
+                      pairs.add(new NameValuePair("a", "1"));
+                      return pairs;
+                  }
+              }
+              """,
+            """
+              import org.apache.http.NameValuePair;
+              import org.apache.http.message.BasicNameValuePair;
+
+              import java.util.ArrayList;
+              import java.util.List;
+
+              class A {
+                  private List<NameValuePair> pairs() {
+                      List<NameValuePair> pairs = new ArrayList<>();
+                      pairs.add(new BasicNameValuePair("a", "1"));
+                      return pairs;
                   }
               }
               """
@@ -1416,6 +1498,52 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
                   class A {
                       boolean protocolError(Exception e) {
                           return e instanceof HttpException;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void headerHandedToRawList() {
+            rewriteRun(
+              because("Hands an HttpClient 3 object to `List.add` as"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.Header;
+
+                  import java.util.ArrayList;
+                  import java.util.List;
+                  import java.util.Map;
+
+                  class A {
+                      private void headers(Map<String, Object> context) {
+                          List headers = new ArrayList();
+                          headers.add(new Header("activityID", "1"));
+                          context.put("headers", headers);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void methodObjectHandedToMapOfObjects() {
+            rewriteRun(
+              because("Hands an HttpClient 3 object to `Map.put` as `Object`"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  import java.util.Map;
+
+                  class A {
+                      private void request(Map<String, Object> context, String url) {
+                          context.put("request", new GetMethod(url));
                       }
                   }
                   """
