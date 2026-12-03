@@ -451,7 +451,7 @@ class MigrateApacheHttpCoreNioTest implements RewriteTest {
     void migratesShape2WithHoistedRequest() {
         rewriteRun(
           // Only the after-image needs relaxing: the migrated `AsyncRequestBuilder...build()` returns a core5 producer, but this recipe intentionally leaves the enclosing method's 4.x `BasicAsyncRequestProducer` return type for a later step, so the `build()` invocation cannot be type-attributed.
-          spec -> spec.afterTypeValidationOptions(TypeValidation.all().methodInvocations(false)),
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().types(TypeValidation.all().methodInvocations(false)).build()),
           //language=java
           java(
             """
@@ -490,7 +490,7 @@ class MigrateApacheHttpCoreNioTest implements RewriteTest {
     void migratesShape2WithHoistedRequestAndEntity() {
         rewriteRun(
           // Only the after-image needs relaxing: the migrated `AsyncRequestBuilder...build()` returns a core5 producer, but this recipe intentionally leaves the enclosing method's 4.x `BasicAsyncRequestProducer` return type for a later step, so the `build()` invocation cannot be type-attributed.
-          spec -> spec.afterTypeValidationOptions(TypeValidation.all().methodInvocations(false)),
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().types(TypeValidation.all().methodInvocations(false)).build()),
           //language=java
           java(
             """
@@ -573,7 +573,7 @@ class MigrateApacheHttpCoreNioTest implements RewriteTest {
     void migratesShape3HttpAsyncMethodsCreatePost() {
         rewriteRun(
           // AsyncEntityProducers.create(..) has no type while ContentType is HttpCore 4's, which the rest of UpgradeApacheHttpClient_5 migrates
-          spec -> spec.afterTypeValidationOptions(TypeValidation.all().methodInvocations(false)),
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().types(TypeValidation.all().methodInvocations(false)).build()),
           //language=java
           java(
             """

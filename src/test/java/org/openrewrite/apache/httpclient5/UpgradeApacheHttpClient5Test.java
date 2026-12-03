@@ -393,7 +393,7 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
     void setStaleConnectionCheckEnabledFalseWithoutConnManager() {
         rewriteRun(
           // We call `setConnectionManager` on a HC4 client builder, with a HC5 connection manager argument
-          spec -> spec.afterTypeValidationOptions(TypeValidation.all().methodInvocations(false)),
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().types(TypeValidation.all().methodInvocations(false)).build()),
           //language=java
           java(
             """
