@@ -568,7 +568,7 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
     }
 
     @Nested
-    class DeprecatedMethodsNoChange {
+    class NoChange {
         @Test
         void unrelatedTypesWithSameMethodNames() {
             rewriteRun(
