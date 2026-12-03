@@ -709,7 +709,117 @@ public class ReplaceTypeCodesWithEnums extends Recipe {
                 return replaceSinkArgument(method, m, sink, ctx);
             }
             JavaType.Method type = convertParameters(method.getMethodType());
+            if (ASSERTIONS.stream().anyMatch(assertion -> assertion.matches(method))) {
+                type = objectOverload(type, m.getArguments());
+            }
             return type == method.getMethodType() ? m : withMethodType(m, type);
+        }
+
+        private static JavaType.@Nullable Method objectOverload(JavaType.@Nullable Method method, List<Expression> arguments) {
+            if (method == null) {
+                return null;
+            }
+            List<JavaType> parameters = new ArrayList<>(method.getParameterTypes());
+            boolean converted = false;
+            for (int i = 0; i < parameters.size() && i < arguments.size(); i++) {
+                if (parameters.get(i) instanceof JavaType.Primitive && isEnum(arguments.get(i).getType())) {
+                    parameters.set(i, JavaType.ShallowClass.build("java.lang.Object"));
+                    converted = true;
+                }
+            }
+            if (!converted) {
+                return method;
+            }
+            for (JavaType.Method overload : method.getDeclaringType().getMethods()) {
+                if (overload.getName().equals(method.getName()) && hasParameters(overload, parameters)) {
+                    return overload;
+                }
+            }
+            return method.withParameterTypes(parameters);
+        }
+
+        private static boolean hasParameters(JavaType.Method method, List<JavaType> parameters) {
+            List<JavaType> actual = method.getParameterTypes();
+            if (actual.size() != parameters.size()) {
+                return false;
+            }
+            for (int i = 0; i < actual.size(); i++) {
+                if (!TypeUtils.isOfType(actual.get(i), parameters.get(i))) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private static boolean isUsedAsEnum(Cursor cursor) {
+            Expression self = cursor.getValue();
+            Cursor parentCursor = cursor.getParentTreeCursor();
+            Object parent = parentCursor.getValue();
+            if (parent instanceof J.Parentheses || parent instanceof J.Ternary && ((J.Ternary) parent).getCondition() != self) {
+                return isUsedAsEnum(parentCursor);
+            }
+            if (parent instanceof J.MethodInvocation) {
+                J.MethodInvocation method = (J.MethodInvocation) parent;
+                if (method.getSelect() == self) {
+                    return true;
+                }
+                int index = method.getArguments().indexOf(self);
+                JavaType.Method type = method.getMethodType();
+                if (index < 0 || type == null) {
+                    return false;
+                }
+                if (index < type.getParameterTypes().size() && isEnum(type.getParameterTypes().get(index))) {
+                    return true;
+                }
+                return ASSERTIONS.stream().anyMatch(assertion -> assertion.matches(method)) &&
+                       method.getArguments().stream().anyMatch(argument -> argument != self && isEnum(argument.getType()));
+            }
+            if (parent instanceof J.Binary) {
+                J.Binary binary = (J.Binary) parent;
+                return isEnum((binary.getLeft() == self ? binary.getRight() : binary.getLeft()).getType());
+            }
+            if (parent instanceof J.VariableDeclarations.NamedVariable) {
+                J.VariableDeclarations.NamedVariable variable = (J.VariableDeclarations.NamedVariable) parent;
+                return variable.getInitializer() == self && isEnum(variable.getType());
+            }
+            if (parent instanceof J.Assignment) {
+                J.Assignment assignment = (J.Assignment) parent;
+                return assignment.getAssignment() == self && isEnum(assignment.getVariable().getType());
+            }
+            if (parent instanceof J.ControlParentheses) {
+                J.Block cases = casesOf(parentCursor.getParentTreeCursor().getValue());
+                return cases != null && cases.getStatements().stream().anyMatch(statement -> statement instanceof J.Case &&
+                        ((J.Case) statement).getCaseLabels().stream().anyMatch(label -> label instanceof J.Identifier && isEnum(((J.Identifier) label).getType())));
+            }
+            return false;
+        }
+
+        private static boolean isEnum(@Nullable JavaType type) {
+            for (TypeCode code : TypeCode.values()) {
+                if (TypeUtils.isOfClassType(type, code.enumType)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        @Override
+        public J visitTernary(J.Ternary ternary, ExecutionContext ctx) {
+            J j = super.visitTernary(ternary, ctx);
+            if (!(j instanceof J.Ternary)) {
+                return j;
+            }
+            J.Ternary t = (J.Ternary) j;
+            JavaType type = t.getTruePart().getType();
+            return isEnum(type) && TypeUtils.isOfType(type, t.getFalsePart().getType()) && !TypeUtils.isOfType(type, t.getType()) ?
+                    t.withType(type) : t;
+        }
+
+        @Override
+        public J visitAssignment(J.Assignment assignment, ExecutionContext ctx) {
+            J j = super.visitAssignment(assignment, ctx);
+            TypeCode code = conversions.of(variableOf(assignment.getVariable()));
+            return code != null && j instanceof J.Assignment ? ((J.Assignment) j).withType(code.type()) : j;
         }
 
         private static J.MethodInvocation withMethodType(J.MethodInvocation method, JavaType.@Nullable Method type) {
@@ -720,6 +830,9 @@ public class ReplaceTypeCodesWithEnums extends Recipe {
             JavaType.Method type = m.getMethodType();
             if (type == null || !Conversions.isValue(getCursor())) {
                 // The result is unused, so there is no `int` to migrate
+                return m;
+            }
+            if (isUsedAsEnum(getCursor())) {
                 return m;
             }
             type = type.withName(accessor.enumAccessor).withReturnType(accessor.code.type());
