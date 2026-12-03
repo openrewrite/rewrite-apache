@@ -19,6 +19,8 @@ import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.InMemoryExecutionContext;
 import org.openrewrite.java.JavaParser;
+import org.openrewrite.test.RecipeQualityValidation;
+import org.openrewrite.test.RecipeQualityValidation.ParserTypes;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
@@ -30,7 +32,10 @@ class MigrateCacheToKeyValueViewTest implements RewriteTest {
     public void defaults(RecipeSpec spec) {
         spec.recipe(new MigrateCacheToKeyValueView())
           .parser(JavaParser.fromJavaVersion()
-            .classpathFromResources(new InMemoryExecutionContext(), "cache-api", "ignite-core-2"));
+            .classpathFromResources(new InMemoryExecutionContext(), "cache-api", "ignite-core-2"))
+          .afterParser(JavaParser.fromJavaVersion()
+            .classpathFromResources(new InMemoryExecutionContext(), "ignite-api-3", "ignite-client-3"))
+          .recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(ParserTypes.Erasure).build());
     }
 
     @DocumentExample
@@ -213,6 +218,7 @@ class MigrateCacheToKeyValueViewTest implements RewriteTest {
     @Test
     void operationsInTransactionTakeIt() {
         rewriteRun(
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).compilableOutput(false).build()),
           //language=java
           java(
             """
@@ -256,6 +262,7 @@ class MigrateCacheToKeyValueViewTest implements RewriteTest {
     @Test
     void operationsAfterTransactionDeclaredInBlock() {
         rewriteRun(
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).compilableOutput(false).build()),
           //language=java
           java(
             """
@@ -305,6 +312,7 @@ class MigrateCacheToKeyValueViewTest implements RewriteTest {
     @Test
     void transactionParameterIsPassedOn() {
         rewriteRun(
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(ParserTypes.Erasure).compilableOutput(false).build()),
           //language=java
           java(
             """
@@ -338,6 +346,7 @@ class MigrateCacheToKeyValueViewTest implements RewriteTest {
     @Test
     void operationsInFinallyAndAfterTryRunOutsideTransaction() {
         rewriteRun(
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).compilableOutput(false).build()),
           //language=java
           java(
             """
@@ -385,6 +394,7 @@ class MigrateCacheToKeyValueViewTest implements RewriteTest {
     @Test
     void lambdaThatMayRunOnAnotherThreadGetsComment() {
         rewriteRun(
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).compilableOutput(false).build()),
           //language=java
           java(
             """
@@ -431,6 +441,7 @@ class MigrateCacheToKeyValueViewTest implements RewriteTest {
     @Test
     void transactionAssignedInTryIsNotUsedBeforeOrInLambdas() {
         rewriteRun(
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).compilableOutput(false).build()),
           //language=java
           java(
             """
@@ -489,6 +500,7 @@ class MigrateCacheToKeyValueViewTest implements RewriteTest {
     @Test
     void getAllOutTxReadsOutsideTransaction() {
         rewriteRun(
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).compilableOutput(false).build()),
           //language=java
           java(
             """
@@ -530,6 +542,7 @@ class MigrateCacheToKeyValueViewTest implements RewriteTest {
     @Test
     void lookupWithoutKnownTypesIsLeftWithComment() {
         rewriteRun(
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(ParserTypes.Erasure).compilableOutput(false).build()),
           //language=java
           java(
             """
@@ -562,6 +575,7 @@ class MigrateCacheToKeyValueViewTest implements RewriteTest {
     @Test
     void operationsWithoutEquivalentAreLeftAlone() {
         rewriteRun(
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(ParserTypes.Erasure).compilableOutput(false).build()),
           //language=java
           java(
             """
@@ -623,6 +637,7 @@ class MigrateCacheToKeyValueViewTest implements RewriteTest {
     @Test
     void chainedLookupMigratesItsOperation() {
         rewriteRun(
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(ParserTypes.Erasure).compilableOutput(false).build()),
           //language=java
           java(
             """

@@ -20,6 +20,8 @@ import org.openrewrite.DocumentExample;
 import org.openrewrite.InMemoryExecutionContext;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.kotlin.KotlinParser;
+import org.openrewrite.test.RecipeQualityValidation;
+import org.openrewrite.test.RecipeQualityValidation.ParserTypes;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
@@ -33,16 +35,21 @@ class MigrateTransactionsTest implements RewriteTest {
         spec.recipe(new MigrateTransactions())
           .parser(JavaParser.fromJavaVersion()
             .classpathFromResources(new InMemoryExecutionContext(), "cache-api", "ignite-core-2")
-            //language=java
-            .dependsOn(
-              """
-                package com.acme;
-                public class Ledger {
-                    public void record(Object tx, String entry) {}
-                }
-                """
-            ));
+            .dependsOn(LEDGER))
+          .afterParser(JavaParser.fromJavaVersion()
+            .classpathFromResources(new InMemoryExecutionContext(), "ignite-api-3", "ignite-client-3")
+            .dependsOn(LEDGER))
+          .recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(ParserTypes.Erasure).build());
     }
+
+    //language=java
+    private static final String LEDGER =
+      """
+        package com.acme;
+        public class Ledger {
+            public void record(Object tx, String entry) {}
+        }
+        """;
 
     @DocumentExample
     @Test
@@ -475,6 +482,7 @@ class MigrateTransactionsTest implements RewriteTest {
     @Test
     void transactionAmongSeveralResourcesGetsComment() {
         rewriteRun(
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(ParserTypes.Erasure).compilableOutput(false).build()),
           //language=java
           java(
             """
@@ -532,6 +540,7 @@ class MigrateTransactionsTest implements RewriteTest {
     @Test
     void tryWithResourcesOutsideBlockGetsComment() {
         rewriteRun(
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(ParserTypes.Erasure).compilableOutput(false).build()),
           //language=java
           java(
             """

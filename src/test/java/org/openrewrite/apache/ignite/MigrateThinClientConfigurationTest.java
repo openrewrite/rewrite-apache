@@ -37,6 +37,7 @@ class MigrateThinClientConfigurationTest implements RewriteTest {
     @Test
     void configurationVariable() {
         rewriteRun(
+          spec -> spec.afterParser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "ignite-api-3", "ignite-client-3")),
           //language=java
           java(
             """
@@ -81,6 +82,7 @@ class MigrateThinClientConfigurationTest implements RewriteTest {
     @Test
     void inlineConfigurationInTryWithResources() {
         rewriteRun(
+          spec -> spec.afterParser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "ignite-api-3", "ignite-client-3")),
           //language=java
           java(
             """
@@ -114,6 +116,7 @@ class MigrateThinClientConfigurationTest implements RewriteTest {
     @Test
     void retryAllPolicyKeepsRetryingWrites() {
         rewriteRun(
+          spec -> spec.afterParser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "ignite-api-3", "ignite-client-3")),
           //language=java
           java(
             """
@@ -396,6 +399,7 @@ class MigrateThinClientConfigurationTest implements RewriteTest {
     @Test
     void commentsOfRemovedStatementsAreKept() {
         rewriteRun(
+          spec -> spec.afterParser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "ignite-api-3", "ignite-client-3")),
           //language=java
           java(
             """
