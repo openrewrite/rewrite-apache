@@ -63,7 +63,6 @@ dependencies {
     implementation("org.openrewrite:rewrite-java")
     implementation("org.openrewrite:rewrite-maven")
     implementation("org.openrewrite:rewrite-properties")
-    implementation("org.openrewrite:rewrite-gradle")
     implementation("org.openrewrite.recipe:rewrite-java-dependencies:$rewriteVersion")
     implementation("org.openrewrite.recipe:rewrite-logging-frameworks:$rewriteVersion")
     implementation("org.openrewrite.recipe:rewrite-static-analysis:$rewriteVersion")
@@ -89,9 +88,6 @@ dependencies {
     testRuntimeOnly("org.gradle:gradle-tooling-api:latest.release")
     testImplementation("org.openrewrite:rewrite-test")
     testImplementation("org.openrewrite:rewrite-maven")
-    testImplementation("org.openrewrite.gradle.tooling:model:$rewriteVersion")
-
-    testRuntimeOnly(gradleApi())
 }
 
 tasks.withType<JavaCompile> {
