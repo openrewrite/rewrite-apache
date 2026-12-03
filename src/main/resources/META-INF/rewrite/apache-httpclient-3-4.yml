@@ -101,25 +101,13 @@ recipeList:
       onlyIfUsing: org.apache.commons.httpclient..*
 ---
 type: specs.openrewrite.org/v1beta/recipe
-name: org.openrewrite.apache.httpclient3.MigrateCommonsHttpClient3To5
-displayName: Migrate Commons HttpClient 3.x to Apache HttpClient 5.x
-description: >-
-  Migrate code that uses Commons HttpClient 3.x to Apache HttpClient 4.5.x, and then on to Apache HttpClient 5.x.
-tags:
-  - apache
-  - httpclient
-recipeList:
-  - org.openrewrite.apache.httpclient3.MigrateCommonsHttpClient3To4
-  - org.openrewrite.apache.httpclient5.UpgradeApacheHttpClient_5
-  - org.openrewrite.apache.httpclient3.AddHttpClient5DependencyForMigratedCommonsHttpClient3
----
-type: specs.openrewrite.org/v1beta/recipe
 name: org.openrewrite.apache.httpclient3.AddHttpClient5DependencyForMigratedCommonsHttpClient3
 displayName: Add `httpclient5` where Commons HttpClient 3.x code is migrated
 description: >-
-  `UpgradeApacheHttpClient_5` adds `httpclient5` only to modules that use HttpClient 4.x before the recipe run starts,
-  which modules still on Commons HttpClient 3.x do not, and removes the `httpclient` 4.5.x dependency that
-  `MigrateCommonsHttpClient3To4` gives them. This adds `httpclient5` to the modules where
+  Part of `UpgradeApacheHttpClient_5`, which migrates Commons HttpClient 3.x code to 4.5.x before going on to 5.x.
+  Its `UpgradeApacheHttpClientDependencies` adds `httpclient5` only to modules that use HttpClient 4.x before the
+  recipe run starts, which modules still on Commons HttpClient 3.x do not, and removes the `httpclient` 4.5.x
+  dependency that `MigrateCommonsHttpClient3To4` gives them. This adds `httpclient5` to the modules where
   `MigrateCommonsHttpClient3Code` migrates at least one source file.
 preconditions:
   - org.openrewrite.apache.httpclient3.FindCommonsHttpClient3Modules:
