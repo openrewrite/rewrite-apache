@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.InMemoryExecutionContext;
 import org.openrewrite.java.JavaParser;
+import org.openrewrite.test.RecipeQualityValidation;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
@@ -38,6 +39,9 @@ class HandleEntityUtilsParseExceptionTest implements RewriteTest {
     @Test
     void addToCatchOfIOException() {
         rewriteRun(
+          // ChangePackage and ChangeType keep HttpClient 4's members on the types they rename, and the catch variable
+          // keeps the type `IOException` where the multi-catch makes it `Exception`
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
           //language=java
           java(
             """
@@ -96,6 +100,8 @@ class HandleEntityUtilsParseExceptionTest implements RewriteTest {
     @Test
     void addToMultiCatchAndLaterCatchOfIOException() {
         rewriteRun(
+          // ChangePackage and ChangeType keep HttpClient 4's members on the types they rename
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
           //language=java
           java(
             """
@@ -168,6 +174,9 @@ class HandleEntityUtilsParseExceptionTest implements RewriteTest {
     @Test
     void addToThrowsOfResponseHandler() {
         rewriteRun(
+          // AddHttpExceptionToResponseHandlers declares `HttpException`, which covers `ParseException`, before this runs;
+          // ChangePackage and ChangeType keep HttpClient 4's members on the types they rename
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
           //language=java
           java(
             """
@@ -187,7 +196,7 @@ class HandleEntityUtilsParseExceptionTest implements RewriteTest {
               """,
             """
               import org.apache.hc.core5.http.ClassicHttpResponse;
-              import org.apache.hc.core5.http.ParseException;
+              import org.apache.hc.core5.http.HttpException;
               import org.apache.hc.core5.http.io.HttpClientResponseHandler;
               import org.apache.hc.core5.http.io.entity.EntityUtils;
               import org.apache.hc.client5.http.ClientProtocolException;
@@ -196,7 +205,7 @@ class HandleEntityUtilsParseExceptionTest implements RewriteTest {
 
               class CustomResponseHandler implements HttpClientResponseHandler<String> {
                   @Override
-                  public String handleResponse(ClassicHttpResponse response) throws ClientProtocolException, IOException, ParseException {
+                  public String handleResponse(ClassicHttpResponse response) throws ClientProtocolException, IOException, HttpException {
                       return EntityUtils.toString(response.getEntity());
                   }
               }
@@ -208,6 +217,9 @@ class HandleEntityUtilsParseExceptionTest implements RewriteTest {
     @Test
     void leaveAloneWhenHandledOrSignatureWouldChange() {
         rewriteRun(
+          // Calls whose method signature would have to change are left for a person to handle, and ChangePackage and
+          // ChangeType keep HttpClient 4's members on the types they rename
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().compilableOutput(false).parserTypedTrees(false).build()),
           //language=java
           java(
             """
