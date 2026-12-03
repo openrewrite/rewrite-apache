@@ -16,28 +16,34 @@
 package org.openrewrite.apache.xmlbeans;
 
 import lombok.Getter;
+import lombok.Value;
 import org.jspecify.annotations.Nullable;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaIsoVisitor;
+import org.openrewrite.java.JavaParser;
+import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
-import org.openrewrite.java.tree.*;
-import org.openrewrite.marker.Markers;
+import org.openrewrite.java.tree.Expression;
+import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.JavaType;
+import org.openrewrite.java.tree.TypeUtils;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static java.util.Collections.singletonList;
-import static org.openrewrite.Tree.randomId;
-
 public class ReplaceXmlOptionsPutWithSetters extends Recipe {
 
     private static final String XML_OPTIONS = "org.apache.xmlbeans.XmlOptions";
     private static final MethodMatcher PUT = new MethodMatcher(XML_OPTIONS + " put(..)");
+
+    private static final JavaType STRING = JavaType.ShallowClass.build("java.lang.String");
+    private static final JavaType QNAME = JavaType.ShallowClass.build("javax.xml.namespace.QName");
+    private static final JavaType MAP = JavaType.ShallowClass.build("java.util.Map");
 
     /**
      * Keys that 2.x sets with {@code put(KEY)}, mapped to the setter without arguments that sets the same key.
@@ -46,9 +52,9 @@ public class ReplaceXmlOptionsPutWithSetters extends Recipe {
     private static final Map<String, String> FLAG_SETTERS = new HashMap<>();
 
     /**
-     * Keys that 2.x sets with {@code put(KEY, value)}, mapped to the setter that takes the value.
+     * Keys that 2.x sets with {@code put(KEY, value)}, mapped to the setter that takes the value and the type of that value.
      */
-    private static final Map<String, String> VALUE_SETTERS = new HashMap<>();
+    private static final Map<String, ValueSetter> VALUE_SETTERS = new HashMap<>();
 
     static {
         FLAG_SETTERS.put("SAVE_NAMESPACES_FIRST", "setSaveNamespacesFirst");
@@ -78,32 +84,32 @@ public class ReplaceXmlOptionsPutWithSetters extends Recipe {
         FLAG_SETTERS.put("VALIDATE_STRICT", "setValidateStrict");
         FLAG_SETTERS.put("UNSYNCHRONIZED", "setUnsynchronized");
 
-        VALUE_SETTERS.put("SAVE_SYNTHETIC_DOCUMENT_ELEMENT", "setSaveSyntheticDocumentElement");
-        VALUE_SETTERS.put("SAVE_PRETTY_PRINT_INDENT", "setSavePrettyPrintIndent");
-        VALUE_SETTERS.put("SAVE_PRETTY_PRINT_OFFSET", "setSavePrettyPrintOffset");
-        VALUE_SETTERS.put("SAVE_IMPLICIT_NAMESPACES", "setSaveImplicitNamespaces");
-        VALUE_SETTERS.put("SAVE_SUGGESTED_PREFIXES", "setSaveSuggestedPrefixes");
-        VALUE_SETTERS.put("SAVE_FILTER_PROCINST", "setSaveFilterProcinst");
-        VALUE_SETTERS.put("SAVE_SUBSTITUTE_CHARACTERS", "setSaveSubstituteCharacters");
-        VALUE_SETTERS.put("SAVE_CDATA_LENGTH_THRESHOLD", "setSaveCDataLengthThreshold");
-        VALUE_SETTERS.put("SAVE_CDATA_ENTITY_COUNT_THRESHOLD", "setSaveCDataEntityCountThreshold");
-        VALUE_SETTERS.put("LOAD_REPLACE_DOCUMENT_ELEMENT", "setLoadReplaceDocumentElement");
-        VALUE_SETTERS.put("LOAD_SUBSTITUTE_NAMESPACES", "setLoadSubstituteNamespaces");
-        VALUE_SETTERS.put("LOAD_ADDITIONAL_NAMESPACES", "setLoadAdditionalNamespaces");
-        VALUE_SETTERS.put("LOAD_USE_XMLREADER", "setLoadUseXMLReader");
-        VALUE_SETTERS.put("LOAD_ENTITY_BYTES_LIMIT", "setLoadEntityBytesLimit");
-        VALUE_SETTERS.put("XQUERY_CURRENT_NODE_VAR", "setXqueryCurrentNodeVar");
-        VALUE_SETTERS.put("XQUERY_VARIABLE_MAP", "setXqueryVariables");
-        VALUE_SETTERS.put("CHARACTER_ENCODING", "setCharacterEncoding");
-        VALUE_SETTERS.put("ERROR_LISTENER", "setErrorListener");
-        VALUE_SETTERS.put("DOCUMENT_TYPE", "setDocumentType");
-        VALUE_SETTERS.put("DOCUMENT_SOURCE_NAME", "setDocumentSourceName");
-        VALUE_SETTERS.put("COMPILE_SUBSTITUTE_NAMES", "setCompileSubstituteNames");
-        VALUE_SETTERS.put("COMPILE_MDEF_NAMESPACES", "setCompileMdefNamespaces");
-        VALUE_SETTERS.put("ENTITY_RESOLVER", "setEntityResolver");
-        VALUE_SETTERS.put("BASE_URI", "setBaseURI");
-        VALUE_SETTERS.put("SCHEMA_CODE_PRINTER", "setSchemaCodePrinter");
-        VALUE_SETTERS.put("COPY_USE_NEW_SYNC_DOMAIN", "setCopyUseNewSynchronizationDomain");
+        VALUE_SETTERS.put("SAVE_SYNTHETIC_DOCUMENT_ELEMENT", new ValueSetter("setSaveSyntheticDocumentElement", QNAME));
+        VALUE_SETTERS.put("SAVE_PRETTY_PRINT_INDENT", new ValueSetter("setSavePrettyPrintIndent", JavaType.Primitive.Int));
+        VALUE_SETTERS.put("SAVE_PRETTY_PRINT_OFFSET", new ValueSetter("setSavePrettyPrintOffset", JavaType.Primitive.Int));
+        VALUE_SETTERS.put("SAVE_IMPLICIT_NAMESPACES", new ValueSetter("setSaveImplicitNamespaces", MAP));
+        VALUE_SETTERS.put("SAVE_SUGGESTED_PREFIXES", new ValueSetter("setSaveSuggestedPrefixes", MAP));
+        VALUE_SETTERS.put("SAVE_FILTER_PROCINST", new ValueSetter("setSaveFilterProcinst", STRING));
+        VALUE_SETTERS.put("SAVE_SUBSTITUTE_CHARACTERS", new ValueSetter("setSaveSubstituteCharacters", JavaType.ShallowClass.build("org.apache.xmlbeans.XmlOptionCharEscapeMap")));
+        VALUE_SETTERS.put("SAVE_CDATA_LENGTH_THRESHOLD", new ValueSetter("setSaveCDataLengthThreshold", JavaType.Primitive.Int));
+        VALUE_SETTERS.put("SAVE_CDATA_ENTITY_COUNT_THRESHOLD", new ValueSetter("setSaveCDataEntityCountThreshold", JavaType.Primitive.Int));
+        VALUE_SETTERS.put("LOAD_REPLACE_DOCUMENT_ELEMENT", new ValueSetter("setLoadReplaceDocumentElement", QNAME));
+        VALUE_SETTERS.put("LOAD_SUBSTITUTE_NAMESPACES", new ValueSetter("setLoadSubstituteNamespaces", MAP));
+        VALUE_SETTERS.put("LOAD_ADDITIONAL_NAMESPACES", new ValueSetter("setLoadAdditionalNamespaces", MAP));
+        VALUE_SETTERS.put("LOAD_USE_XMLREADER", new ValueSetter("setLoadUseXMLReader", JavaType.ShallowClass.build("org.xml.sax.XMLReader")));
+        VALUE_SETTERS.put("LOAD_ENTITY_BYTES_LIMIT", new ValueSetter("setLoadEntityBytesLimit", JavaType.Primitive.Int));
+        VALUE_SETTERS.put("XQUERY_CURRENT_NODE_VAR", new ValueSetter("setXqueryCurrentNodeVar", STRING));
+        VALUE_SETTERS.put("XQUERY_VARIABLE_MAP", new ValueSetter("setXqueryVariables", MAP));
+        VALUE_SETTERS.put("CHARACTER_ENCODING", new ValueSetter("setCharacterEncoding", STRING));
+        VALUE_SETTERS.put("ERROR_LISTENER", new ValueSetter("setErrorListener", JavaType.ShallowClass.build("java.util.Collection")));
+        VALUE_SETTERS.put("DOCUMENT_TYPE", new ValueSetter("setDocumentType", JavaType.ShallowClass.build("org.apache.xmlbeans.SchemaType")));
+        VALUE_SETTERS.put("DOCUMENT_SOURCE_NAME", new ValueSetter("setDocumentSourceName", STRING));
+        VALUE_SETTERS.put("COMPILE_SUBSTITUTE_NAMES", new ValueSetter("setCompileSubstituteNames", MAP));
+        VALUE_SETTERS.put("COMPILE_MDEF_NAMESPACES", new ValueSetter("setCompileMdefNamespaces", JavaType.ShallowClass.build("java.util.Set")));
+        VALUE_SETTERS.put("ENTITY_RESOLVER", new ValueSetter("setEntityResolver", JavaType.ShallowClass.build("org.xml.sax.EntityResolver")));
+        VALUE_SETTERS.put("BASE_URI", new ValueSetter("setBaseURI", JavaType.ShallowClass.build("java.net.URI")));
+        VALUE_SETTERS.put("SCHEMA_CODE_PRINTER", new ValueSetter("setSchemaCodePrinter", JavaType.ShallowClass.build("org.apache.xmlbeans.SchemaCodePrinter")));
+        VALUE_SETTERS.put("COPY_USE_NEW_SYNC_DOMAIN", new ValueSetter("setCopyUseNewSynchronizationDomain", JavaType.Primitive.Boolean));
     }
 
     @Getter
@@ -122,43 +128,44 @@ public class ReplaceXmlOptionsPutWithSetters extends Recipe {
             @Override
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
-                if (!PUT.matches(m) || m.getMethodType() == null) {
+                if (!PUT.matches(m) || m.getSelect() == null) {
                     return m;
                 }
                 List<Expression> args = m.getArguments();
-                JavaType.Variable key = xmlOptionsConstant(args.get(0));
+                String key = xmlOptionsConstant(args.get(0));
                 if (key == null) {
                     return m;
                 }
-                String setterName = args.size() == 1 ? FLAG_SETTERS.get(key.getName()) : VALUE_SETTERS.get(key.getName());
-                if (setterName == null) {
-                    return m;
-                }
-                JavaType.Method setter = findSetter(m.getMethodType().getDeclaringType(), setterName,
-                        args.size() == 1 ? null : args.get(1));
-                if (setter == null) {
-                    return m;
+                String call;
+                Object[] parameters;
+                if (args.size() == 1) {
+                    String setter = FLAG_SETTERS.get(key);
+                    if (setter == null) {
+                        return m;
+                    }
+                    call = setter + "()";
+                    parameters = new Object[]{m.getSelect()};
+                } else {
+                    ValueSetter setter = VALUE_SETTERS.get(key);
+                    if (setter == null || !TypeUtils.isAssignableTo(setter.getParameterType(), args.get(1).getType())) {
+                        return m;
+                    }
+                    call = setter.getName() + "(#{any()})";
+                    parameters = new Object[]{m.getSelect(), args.get(1)};
                 }
 
                 if (args.get(0) instanceof J.Identifier) {
-                    maybeRemoveImport(XML_OPTIONS + "." + key.getName());
+                    maybeRemoveImport(XML_OPTIONS + "." + key);
                 }
-                J.MethodInvocation replaced = m
-                        .withName(m.getName().withSimpleName(setterName).withType(setter))
-                        .withMethodType(setter);
-                if (args.size() == 1) {
-                    return replaced.withArguments(singletonList(new J.Empty(randomId(), Space.EMPTY, Markers.EMPTY)));
-                }
-                List<JRightPadded<Expression>> padded = m.getPadding().getArguments().getPadding().getElements();
-                JRightPadded<Expression> value = padded.get(1);
-                value = value.withElement(value.getElement().withPrefix(args.get(0).getPrefix()));
-                return replaced.getPadding().withArguments(
-                        m.getPadding().getArguments().getPadding().withElements(singletonList(value)));
+                return JavaTemplate.builder("#{any(" + XML_OPTIONS + ")}." + call)
+                        .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "xmlbeans-5"))
+                        .build()
+                        .apply(getCursor(), m.getCoordinates().replace(), parameters);
             }
         });
     }
 
-    private static JavaType.@Nullable Variable xmlOptionsConstant(Expression key) {
+    private static @Nullable String xmlOptionsConstant(Expression key) {
         JavaType.Variable field = null;
         if (key instanceof J.FieldAccess) {
             field = ((J.FieldAccess) key).getName().getFieldType();
@@ -166,24 +173,14 @@ public class ReplaceXmlOptionsPutWithSetters extends Recipe {
             field = ((J.Identifier) key).getFieldType();
         }
         if (field != null && TypeUtils.isOfClassType(field.getOwner(), XML_OPTIONS)) {
-            return field;
+            return field.getName();
         }
         return null;
     }
 
-    private static JavaType.@Nullable Method findSetter(JavaType.FullyQualified xmlOptions, String name, @Nullable Expression value) {
-        for (JavaType.Method candidate : xmlOptions.getMethods()) {
-            if (!candidate.getName().equals(name)) {
-                continue;
-            }
-            List<JavaType> parameters = candidate.getParameterTypes();
-            if (value == null && parameters.isEmpty()) {
-                return candidate;
-            }
-            if (value != null && parameters.size() == 1 && TypeUtils.isAssignableTo(parameters.get(0), value.getType())) {
-                return candidate;
-            }
-        }
-        return null;
+    @Value
+    private static class ValueSetter {
+        String name;
+        JavaType parameterType;
     }
 }

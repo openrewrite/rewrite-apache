@@ -20,6 +20,8 @@ import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.InMemoryExecutionContext;
 import org.openrewrite.java.JavaParser;
+import org.openrewrite.test.RecipeQualityValidation;
+import org.openrewrite.test.RecipeQualityValidation.ParserTypes;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
@@ -45,8 +47,8 @@ class ReplaceXmlOptionsPutWithSettersTest implements RewriteTest {
               class Export {
                   XmlOptions options() {
                       XmlOptions options = new XmlOptions();
-                      options.put( XmlOptions.SAVE_PRETTY_PRINT );
-                      options.put( XmlOptions.SAVE_PRETTY_PRINT_INDENT, 3 );
+                      options.put(XmlOptions.SAVE_PRETTY_PRINT);
+                      options.put(XmlOptions.SAVE_PRETTY_PRINT_INDENT, 3);
                       options.put(XmlOptions.SAVE_AGGRESSIVE_NAMESPACES);
                       return options;
                   }
@@ -59,7 +61,7 @@ class ReplaceXmlOptionsPutWithSettersTest implements RewriteTest {
                   XmlOptions options() {
                       XmlOptions options = new XmlOptions();
                       options.setSavePrettyPrint();
-                      options.setSavePrettyPrintIndent( 3 );
+                      options.setSavePrettyPrintIndent(3);
                       options.setSaveAggressiveNamespaces();
                       return options;
                   }
@@ -72,6 +74,8 @@ class ReplaceXmlOptionsPutWithSettersTest implements RewriteTest {
     @Test
     void objectValues() {
         rewriteRun(
+          // The setters come from XMLBeans 5, which declares `Map<String, String>` where 2.x has a raw `Map`
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(ParserTypes.Erasure).build()),
           //language=java
           java(
             """
