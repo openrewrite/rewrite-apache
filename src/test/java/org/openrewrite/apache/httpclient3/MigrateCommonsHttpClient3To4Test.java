@@ -27,6 +27,7 @@ import static org.openrewrite.gradle.Assertions.buildGradle;
 import static org.openrewrite.gradle.toolingapi.Assertions.withToolingApi;
 import static org.openrewrite.java.Assertions.*;
 import static org.openrewrite.maven.Assertions.pomXml;
+import static org.openrewrite.xml.Assertions.xml;
 
 class MigrateCommonsHttpClient3To4Test implements RewriteTest {
 
@@ -326,7 +327,7 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
     }
 
     @Test
-    void keepsManagedVersionThatAnotherModuleUses() {
+    void keepsCommonsHttpClientWhereAnotherModuleKeeps3x() {
         rewriteRun(
           mavenProject("parent",
             //language=xml
@@ -366,10 +367,173 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
                 java(MIGRATABLE, MIGRATED)
               ),
               //language=xml
+              // The managed version, and `commons-httpclient` here, also serve `core`, which keeps 3.x
               pomXml(CHILD_POM.replace("CHILD", "app"), spec -> spec.after(pom -> assertThat(pom)
                 .contains("<artifactId>httpclient</artifactId>")
-                .doesNotContain("<artifactId>commons-httpclient</artifactId>")
+                .contains("<artifactId>commons-httpclient</artifactId>")
                 .actual()))
+            )
+          )
+        );
+    }
+
+    @Test
+    void leavesDependencyOfModuleWithoutHttpClient3Code() {
+        rewriteRun(
+          mavenProject("proj",
+            srcMainJava(
+              //language=java
+              java(
+                """
+                  class A {
+                  }
+                  """
+              )
+            ),
+            pomXml(POM)
+          )
+        );
+    }
+
+    @Test
+    void keepsCommonsHttpClientNamedInConfiguration() {
+        rewriteRun(
+          mavenProject("proj",
+            srcMainJava(java(MIGRATABLE, MIGRATED)),
+            srcMainResources(
+              //language=xml
+              xml(
+                """
+                  <beans>
+                      <bean id="httpClient" class="org.apache.commons.httpclient.HttpClient"/>
+                  </beans>
+                  """,
+                spec -> spec.path("applicationContext.xml")
+              )
+            ),
+            pomXml(POM, spec -> spec.after(pom -> assertThat(pom)
+              .contains("<artifactId>commons-httpclient</artifactId>")
+              .contains("<artifactId>httpclient</artifactId>")
+              .actual()))
+          )
+        );
+    }
+
+    @Test
+    void keepsCommonsHttpClientThatAnotherModuleGetsThroughThisOne() {
+        rewriteRun(
+          mavenProject("parent",
+            //language=xml
+            pomXml(
+              """
+                <project>
+                    <modelVersion>4.0.0</modelVersion>
+                    <groupId>org.example</groupId>
+                    <artifactId>parent</artifactId>
+                    <version>1.0.0</version>
+                    <packaging>pom</packaging>
+                    <modules>
+                        <module>core</module>
+                        <module>app</module>
+                    </modules>
+                </project>
+                """
+            ),
+            mavenProject("core",
+              srcMainJava(
+                java(MIGRATABLE, MIGRATED)
+              ),
+              //language=xml
+              pomXml(
+                """
+                  <project>
+                      <modelVersion>4.0.0</modelVersion>
+                      <parent>
+                          <groupId>org.example</groupId>
+                          <artifactId>parent</artifactId>
+                          <version>1.0.0</version>
+                      </parent>
+                      <artifactId>core</artifactId>
+                      <dependencies>
+                          <dependency>
+                              <groupId>commons-httpclient</groupId>
+                              <artifactId>commons-httpclient</artifactId>
+                              <version>3.1</version>
+                          </dependency>
+                      </dependencies>
+                  </project>
+                  """,
+                spec -> spec.after(pom -> assertThat(pom)
+                  .contains("<artifactId>commons-httpclient</artifactId>")
+                  .contains("<artifactId>httpclient</artifactId>")
+                  .actual())
+              )
+            ),
+            mavenProject("app",
+              srcMainJava(
+                java(UNMIGRATABLE)
+              ),
+              //language=xml
+              pomXml(
+                """
+                  <project>
+                      <modelVersion>4.0.0</modelVersion>
+                      <parent>
+                          <groupId>org.example</groupId>
+                          <artifactId>parent</artifactId>
+                          <version>1.0.0</version>
+                      </parent>
+                      <artifactId>app</artifactId>
+                      <dependencies>
+                          <dependency>
+                              <groupId>org.example</groupId>
+                              <artifactId>core</artifactId>
+                              <version>1.0.0</version>
+                          </dependency>
+                      </dependencies>
+                  </project>
+                  """
+              )
+            )
+          )
+        );
+    }
+
+    @Test
+    void keepsCommonsHttpClientWhereHttpClientIsOnlyATestDependency() {
+        rewriteRun(
+          mavenProject("proj",
+            srcMainJava(
+              java(MIGRATABLE, MIGRATED)
+            ),
+            //language=xml
+            pomXml(
+              """
+                <project>
+                    <modelVersion>4.0.0</modelVersion>
+                    <groupId>org.example</groupId>
+                    <artifactId>example</artifactId>
+                    <version>1.0.0</version>
+                    <dependencies>
+                        <dependency>
+                            <groupId>commons-httpclient</groupId>
+                            <artifactId>commons-httpclient</artifactId>
+                            <version>3.1</version>
+                        </dependency>
+                        <dependency>
+                            <groupId>org.apache.httpcomponents</groupId>
+                            <artifactId>httpclient</artifactId>
+                            <version>4.5.13</version>
+                            <scope>test</scope>
+                        </dependency>
+                    </dependencies>
+                </project>
+                """,
+              spec -> spec.after(pom -> assertThat(pom)
+                .contains("<artifactId>commons-httpclient</artifactId>")
+                .contains("<artifactId>httpclient</artifactId>")
+                .doesNotContain("<scope>test</scope>")
+                .actual())
             )
           )
         );
