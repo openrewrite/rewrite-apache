@@ -43,11 +43,8 @@ class UpgradeApacheHttpClient5FromCommonsHttpClient3Test implements RewriteTest 
     @Test
     void migratesResponseHandlingThroughToHttpClient5() {
         rewriteRun(
-          // The 4.x to 5.x step does not yet turn `execute` that returns an `HttpResponse` into `executeOpen`
-          // (openrewrite/rewrite-apache#172) or add the checked `ParseException` of `EntityUtils.toString` to a
-          // `catch` of `IOException` (openrewrite/rewrite-apache#173), so this output does not compile until those are
-          // merged; with both, it does. ChangePackage and ChangeType keep HttpClient 4's members on the types they rename
-          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().compilableOutput(false).parserTypedTrees(false).build()),
+          // ChangePackage and ChangeType keep HttpClient 4's members on the types they rename
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
           mavenProject("proj",
             srcMainJava(
               //language=java
@@ -76,6 +73,7 @@ class UpgradeApacheHttpClient5FromCommonsHttpClient3Test implements RewriteTest 
                   """,
                 """
                   import org.apache.hc.core5.http.ClassicHttpResponse;
+                  import org.apache.hc.core5.http.ParseException;
                   import org.apache.hc.core5.http.io.entity.EntityUtils;
                   import org.apache.hc.client5.http.classic.HttpClient;
                   import org.apache.hc.client5.http.classic.methods.HttpGet;
@@ -89,10 +87,10 @@ class UpgradeApacheHttpClient5FromCommonsHttpClient3Test implements RewriteTest 
                       String get(String url) {
                           HttpGet get = new HttpGet(url);
                           try {
-                              ClassicHttpResponse response = client.execute(get);
+                              ClassicHttpResponse response = client.executeOpen(null, get, null);
                               int status = response.getCode();
                               return status + " " + EntityUtils.toString(response.getEntity());
-                          } catch (IOException e) {
+                          } catch (IOException | ParseException e) {
                               return null;
                           } finally {
                               get.reset();
