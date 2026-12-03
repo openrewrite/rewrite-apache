@@ -785,6 +785,57 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
         );
     }
 
+    @Test
+    void exceptionHandedOnAsCause() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.httpclient.HttpClient;
+              import org.apache.commons.httpclient.HttpException;
+              import org.apache.commons.httpclient.methods.GetMethod;
+
+              import java.io.IOException;
+
+              class A {
+                  private int get(HttpClient client, String url) throws IOException {
+                      GetMethod get = new GetMethod(url);
+                      try {
+                          return client.executeMethod(get);
+                      } catch (HttpException e) {
+                          throw new IllegalStateException(e);
+                      } finally {
+                          get.releaseConnection();
+                      }
+                  }
+              }
+              """,
+            """
+              import org.apache.http.HttpResponse;
+              import org.apache.http.client.ClientProtocolException;
+              import org.apache.http.client.HttpClient;
+              import org.apache.http.client.methods.HttpGet;
+
+              import java.io.IOException;
+
+              class A {
+                  private int get(HttpClient client, String url) throws IOException {
+                      HttpGet get = new HttpGet(url);
+                      try {
+                          HttpResponse response = client.execute(get);
+                          return response.getStatusLine().getStatusCode();
+                      } catch (ClientProtocolException e) {
+                          throw new IllegalStateException(e);
+                      } finally {
+                          get.releaseConnection();
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 

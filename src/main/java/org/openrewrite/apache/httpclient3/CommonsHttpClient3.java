@@ -404,7 +404,7 @@ final class CommonsHttpClient3 {
     // Methods that read, compare or log an object they are handed rather than keep it for others, by their names
     private static final Set<String> READ_ONLY_METHODS = new HashSet<>(Arrays.asList("equals", "contains", "containsKey",
             "containsValue", "remove", "indexOf", "lastIndexOf", "get", "getOrDefault", "requireNonNull", "isNull",
-            "nonNull", "hash", "hashCode", "toString", "valueOf", "print", "println", "printf", "format", "append",
+            "nonNull", "hash", "hashCode", "toString", "toArray", "valueOf", "print", "println", "printf", "format", "append",
             "trace", "debug", "info", "warn", "warning", "error", "fatal", "log"));
     // Types whose methods only turn an object they are handed into text, as logging does
     private static final Set<String> TO_STRING_ONLY = new HashSet<>(Arrays.asList("java.lang.String",
@@ -912,7 +912,10 @@ final class CommonsHttpClient3 {
         // migration does not see, which may cast it back to its 3.x type
         private void checkEscape(@Nullable Expression value, @Nullable JavaType target, String where, Set<String> problems) {
             if (value == null || target == null || target instanceof JavaType.Unknown ||
-                !isHttpClient3(value.getType()) || isHttpClient3(target)) {
+                !isHttpClient3(value.getType()) || isHttpClient3(target) ||
+                // An exception handed on as a cause, and a class literal, which are retyped along with the file
+                TypeUtils.isOfClassType(target, "java.lang.Throwable") || TypeUtils.isOfClassType(target, "java.lang.Exception") ||
+                TypeUtils.isOfClassType(target, "java.lang.Class")) {
                 return;
             }
             problems.add("Hands an HttpClient 3 object to " + where + " as `" + typeName(target) + "`");
@@ -921,6 +924,8 @@ final class CommonsHttpClient3 {
         private void checkArguments(JavaType.@Nullable Method type, List<Expression> arguments, Set<String> problems) {
             if (type == null || isHttpClient3Class(type.getDeclaringType()) || type.hasFlags(Flag.Private) ||
                 TO_STRING_ONLY.contains(type.getDeclaringType().getFullyQualifiedName()) ||
+                // Stubs a mock, whose type is retyped along with the file
+                type.getDeclaringType().getFullyQualifiedName().startsWith("org.mockito.") ||
                 READ_ONLY_METHODS.contains(type.getName()) || type.getName().startsWith("assert")) {
                 return;
             }
