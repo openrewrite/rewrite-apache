@@ -593,6 +593,7 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
         );
     }
 
+    // Gradle's AddDependency adds to `implementation` beside `testImplementation` since openrewrite/rewrite#10303
     @Test
     void addsGradleHttpClientBesideTestDependency() {
         rewriteRun(
@@ -617,7 +618,7 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
                 """,
               spec -> spec.after(gradle -> assertThat(gradle)
                 .contains("implementation 'commons-httpclient:commons-httpclient:3.1'")
-                .containsPattern("\\n\\s+implementation 'org\\.apache\\.httpcomponents:httpclient:4\\.5\\.\\d+'")
+                .containsPattern("\\n\\s+implementation [\"']org\\.apache\\.httpcomponents:httpclient:4\\.5\\.\\d+[\"']")
                 .actual())
             )
           )
