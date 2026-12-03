@@ -24,6 +24,7 @@ tags:
   - xmlbeans
 recipeList:
   - org.openrewrite.apache.xmlbeans.ReplaceXmlOptionsPutWithSetters
+  - org.openrewrite.apache.xmlbeans.ReplaceSetLoadLineNumbersWithOption
   - org.openrewrite.java.ChangeMethodName:
       methodPattern: org.apache.xmlbeans.XmlOptions setSaveAggresiveNamespaces()
       newMethodName: setSaveAggressiveNamespaces

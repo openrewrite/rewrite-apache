@@ -38,7 +38,7 @@ import java.util.Map;
 
 public class ReplaceXmlOptionsPutWithSetters extends Recipe {
 
-    private static final String XML_OPTIONS = "org.apache.xmlbeans.XmlOptions";
+    static final String XML_OPTIONS = "org.apache.xmlbeans.XmlOptions";
     private static final MethodMatcher PUT = new MethodMatcher(XML_OPTIONS + " put(..)");
 
     private static final JavaType STRING = JavaType.ShallowClass.build("java.lang.String");
@@ -163,7 +163,7 @@ public class ReplaceXmlOptionsPutWithSetters extends Recipe {
         });
     }
 
-    private static @Nullable String xmlOptionsConstant(Expression key) {
+    static @Nullable String xmlOptionsConstant(Expression key) {
         JavaType.Variable field = null;
         if (key instanceof J.FieldAccess) {
             field = ((J.FieldAccess) key).getName().getFieldType();
