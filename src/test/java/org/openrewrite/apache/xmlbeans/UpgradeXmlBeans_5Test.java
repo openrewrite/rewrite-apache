@@ -22,7 +22,9 @@ import org.openrewrite.java.JavaParser;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.openrewrite.java.Assertions.java;
+import static org.openrewrite.maven.Assertions.pomXml;
 
 class UpgradeXmlBeans_5Test implements RewriteTest {
 
@@ -63,6 +65,101 @@ class UpgradeXmlBeans_5Test implements RewriteTest {
                   }
               }
               """
+          )
+        );
+    }
+
+    @Test
+    void pluginAndDependencyShareVersionProperty() {
+        rewriteRun(
+          //language=xml
+          pomXml(
+            """
+              <project>
+                  <modelVersion>4.0.0</modelVersion>
+                  <groupId>org.example</groupId>
+                  <artifactId>schemas</artifactId>
+                  <version>1.0.0</version>
+                  <properties>
+                      <xmlbeans.version>2.6.0</xmlbeans.version>
+                  </properties>
+                  <dependencies>
+                      <dependency>
+                          <groupId>org.apache.xmlbeans</groupId>
+                          <artifactId>xmlbeans</artifactId>
+                          <version>${xmlbeans.version}</version>
+                      </dependency>
+                  </dependencies>
+                  <build>
+                      <plugins>
+                          <plugin>
+                              <groupId>org.codehaus.mojo</groupId>
+                              <artifactId>xmlbeans-maven-plugin</artifactId>
+                              <version>${xmlbeans.version}</version>
+                              <executions>
+                                  <execution>
+                                      <goals>
+                                          <goal>xmlbeans</goal>
+                                      </goals>
+                                  </execution>
+                              </executions>
+                          </plugin>
+                      </plugins>
+                  </build>
+              </project>
+              """,
+            spec -> spec.after(pom -> assertThat(pom)
+              .containsPattern("<xmlbeans.version>5\\.\\d+\\.\\d+</xmlbeans.version>")
+              .containsPattern("<groupId>org.apache.xmlbeans</groupId>\\s+<artifactId>xmlbeans</artifactId>\\s+<version>\\$\\{xmlbeans.version}</version>\\s+<executions>")
+              .contains("<goal>compile</goal>")
+              .doesNotContain("xmlbeans-maven-plugin")
+              .actual())
+          )
+        );
+    }
+
+    @Test
+    void pluginWithLiteralVersion() {
+        rewriteRun(
+          //language=xml
+          pomXml(
+            """
+              <project>
+                  <modelVersion>4.0.0</modelVersion>
+                  <groupId>org.example</groupId>
+                  <artifactId>schemas</artifactId>
+                  <version>1.0.0</version>
+                  <dependencies>
+                      <dependency>
+                          <groupId>org.apache.xmlbeans</groupId>
+                          <artifactId>xmlbeans</artifactId>
+                          <version>2.6.0</version>
+                      </dependency>
+                  </dependencies>
+                  <build>
+                      <plugins>
+                          <plugin>
+                              <groupId>org.codehaus.mojo</groupId>
+                              <artifactId>xmlbeans-maven-plugin</artifactId>
+                              <version>2.3.3</version>
+                              <executions>
+                                  <execution>
+                                      <goals>
+                                          <goal>xmlbeans</goal>
+                                      </goals>
+                                  </execution>
+                              </executions>
+                          </plugin>
+                      </plugins>
+                  </build>
+              </project>
+              """,
+            spec -> spec.after(pom -> assertThat(pom)
+              .doesNotContain("2.6.0")
+              .doesNotContain("2.3.3")
+              .containsPattern("<artifactId>xmlbeans</artifactId>\\s+<version>5\\.\\d+\\.\\d+</version>\\s+<executions>")
+              .containsPattern("<artifactId>xmlbeans</artifactId>\\s+<version>5\\.\\d+\\.\\d+</version>\\s+</dependency>")
+              .actual())
           )
         );
     }

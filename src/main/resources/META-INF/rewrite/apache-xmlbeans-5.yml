@@ -28,3 +28,12 @@ recipeList:
   - org.openrewrite.java.ChangeMethodName:
       methodPattern: org.apache.xmlbeans.XmlOptions setSaveAggresiveNamespaces()
       newMethodName: setSaveAggressiveNamespaces
+  - org.openrewrite.apache.xmlbeans.MigrateXmlBeansMavenPlugin
+  - org.openrewrite.maven.UpgradePluginVersion:
+      groupId: org.apache.xmlbeans
+      artifactId: xmlbeans
+      newVersion: 5.x
+  - org.openrewrite.java.dependencies.UpgradeDependencyVersion:
+      groupId: org.apache.xmlbeans
+      artifactId: xmlbeans
+      newVersion: 5.x
