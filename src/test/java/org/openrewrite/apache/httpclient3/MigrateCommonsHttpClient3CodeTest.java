@@ -1,0 +1,1012 @@
+/*
+ * Copyright 2026 the original author or authors.
+ * <p>
+ * Licensed under the Moderne Source Available License (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ * <p>
+ * https://docs.moderne.io/licensing/moderne-source-available-license
+ * <p>
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.openrewrite.apache.httpclient3;
+
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.openrewrite.DocumentExample;
+import org.openrewrite.InMemoryExecutionContext;
+import org.openrewrite.apache.httpclient3.table.CommonsHttpClient3Unmigrated;
+import org.openrewrite.java.JavaParser;
+import org.openrewrite.test.RecipeSpec;
+import org.openrewrite.test.RewriteTest;
+
+import java.util.function.Consumer;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.openrewrite.java.Assertions.java;
+
+class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
+
+    @Override
+    public void defaults(RecipeSpec spec) {
+        spec
+          .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "commons-httpclient-3"))
+          .afterParser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "httpclient-4", "httpcore-4"))
+          .recipe(new MigrateCommonsHttpClient3Code());
+    }
+
+    @DocumentExample
+    @Test
+    void getWithStatusBodyAndRelease() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.httpclient.HttpClient;
+              import org.apache.commons.httpclient.HttpStatus;
+              import org.apache.commons.httpclient.methods.GetMethod;
+
+              import java.io.IOException;
+
+              class A {
+                  private final HttpClient client = new HttpClient();
+
+                  String get(String url) throws IOException {
+                      GetMethod get = new GetMethod(url);
+                      get.setRequestHeader("Accept", "application/json");
+                      try {
+                          int status = client.executeMethod(get);
+                          if (status != HttpStatus.SC_OK) {
+                              throw new IOException("Unexpected status " + get.getStatusLine());
+                          }
+                          return get.getResponseBodyAsString();
+                      } finally {
+                          get.releaseConnection();
+                      }
+                  }
+              }
+              """,
+            """
+              import org.apache.http.HttpResponse;
+              import org.apache.http.HttpStatus;
+              import org.apache.http.client.HttpClient;
+              import org.apache.http.client.methods.HttpGet;
+              import org.apache.http.impl.client.HttpClients;
+              import org.apache.http.util.EntityUtils;
+
+              import java.io.IOException;
+
+              class A {
+                  private final HttpClient client = HttpClients.createDefault();
+
+                  String get(String url) throws IOException {
+                      HttpGet get = new HttpGet(url);
+                      get.setHeader("Accept", "application/json");
+                      try {
+                          HttpResponse response = client.execute(get);
+                          int status = response.getStatusLine().getStatusCode();
+                          if (status != HttpStatus.SC_OK) {
+                              throw new IOException("Unexpected status " + response.getStatusLine());
+                          }
+                          return EntityUtils.toString(response.getEntity());
+                      } finally {
+                          get.releaseConnection();
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void postWithStringEntityAndHeaders() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.httpclient.Header;
+              import org.apache.commons.httpclient.HttpClient;
+              import org.apache.commons.httpclient.methods.PostMethod;
+              import org.apache.commons.httpclient.methods.StringRequestEntity;
+
+              import java.io.IOException;
+
+              class A {
+                  private String post(HttpClient client, String url, String json) throws IOException {
+                      PostMethod post = new PostMethod(url);
+                      post.addRequestHeader(new Header("X-Trace", "1"));
+                      post.setRequestEntity(new StringRequestEntity(json, "application/json", "UTF-8"));
+                      try {
+                          client.executeMethod(post);
+                          Header location = post.getResponseHeader("Location");
+                          System.out.println(location.getName() + location.getValue());
+                          return post.getResponseBodyAsString();
+                      } finally {
+                          post.releaseConnection();
+                      }
+                  }
+              }
+              """,
+            """
+              import org.apache.http.Header;
+              import org.apache.http.HttpResponse;
+              import org.apache.http.client.HttpClient;
+              import org.apache.http.client.methods.HttpPost;
+              import org.apache.http.entity.ContentType;
+              import org.apache.http.entity.StringEntity;
+              import org.apache.http.message.BasicHeader;
+              import org.apache.http.util.EntityUtils;
+
+              import java.io.IOException;
+
+              class A {
+                  private String post(HttpClient client, String url, String json) throws IOException {
+                      HttpPost post = new HttpPost(url);
+                      post.addHeader(new BasicHeader("X-Trace", "1"));
+                      post.setEntity(new StringEntity(json, ContentType.create("application/json", "UTF-8")));
+                      try {
+                          HttpResponse response = client.execute(post);
+                          Header location = response.getFirstHeader("Location");
+                          System.out.println(location.getName() + location.getValue());
+                          return EntityUtils.toString(response.getEntity());
+                      } finally {
+                          post.releaseConnection();
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void executeInIfCondition() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.httpclient.HttpClient;
+              import org.apache.commons.httpclient.HttpStatus;
+              import org.apache.commons.httpclient.methods.DeleteMethod;
+
+              import java.io.IOException;
+
+              class A {
+                  private boolean delete(HttpClient client, String url) throws IOException {
+                      DeleteMethod delete = new DeleteMethod(url);
+                      try {
+                          if (client.executeMethod(delete) == HttpStatus.SC_NO_CONTENT) {
+                              return true;
+                          }
+                          System.err.println(delete.getStatusText());
+                          return false;
+                      } finally {
+                          delete.releaseConnection();
+                      }
+                  }
+              }
+              """,
+            """
+              import org.apache.http.HttpResponse;
+              import org.apache.http.HttpStatus;
+              import org.apache.http.client.HttpClient;
+              import org.apache.http.client.methods.HttpDelete;
+
+              import java.io.IOException;
+
+              class A {
+                  private boolean delete(HttpClient client, String url) throws IOException {
+                      HttpDelete delete = new HttpDelete(url);
+                      try {
+                          HttpResponse response = client.execute(delete);
+                          if (response.getStatusLine().getStatusCode() == HttpStatus.SC_NO_CONTENT) {
+                              return true;
+                          }
+                          System.err.println(response.getStatusLine().getReasonPhrase());
+                          return false;
+                      } finally {
+                          delete.releaseConnection();
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void executeWithoutReadingTheResponse() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.httpclient.HttpClient;
+              import org.apache.commons.httpclient.HttpException;
+              import org.apache.commons.httpclient.HttpMethod;
+              import org.apache.commons.httpclient.methods.PutMethod;
+
+              import java.io.IOException;
+
+              class A {
+                  private void put(HttpClient client, String url) {
+                      HttpMethod put = new PutMethod(url);
+                      try {
+                          client.executeMethod(put);
+                      } catch (HttpException e) {
+                          e.printStackTrace();
+                      } catch (IOException e) {
+                          throw new IllegalStateException(e);
+                      } finally {
+                          put.releaseConnection();
+                      }
+                  }
+              }
+              """,
+            """
+              import org.apache.http.client.ClientProtocolException;
+              import org.apache.http.client.HttpClient;
+              import org.apache.http.client.methods.HttpPut;
+              import org.apache.http.client.methods.HttpRequestBase;
+
+              import java.io.IOException;
+
+              class A {
+                  private void put(HttpClient client, String url) {
+                      HttpRequestBase put = new HttpPut(url);
+                      try {
+                          client.execute(put);
+                      } catch (ClientProtocolException e) {
+                          e.printStackTrace();
+                      } catch (IOException e) {
+                          throw new IllegalStateException(e);
+                      } finally {
+                          put.releaseConnection();
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void nameValuePairs() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.httpclient.NameValuePair;
+
+              class A {
+                  String query() {
+                      NameValuePair[] pairs = {new NameValuePair("a", "1"), new NameValuePair("b", "2")};
+                      StringBuilder sb = new StringBuilder();
+                      for (NameValuePair pair : pairs) {
+                          sb.append(pair.getName()).append('=').append(pair.getValue());
+                      }
+                      return sb.toString();
+                  }
+              }
+              """,
+            """
+              import org.apache.http.NameValuePair;
+              import org.apache.http.message.BasicNameValuePair;
+
+              class A {
+                  String query() {
+                      NameValuePair[] pairs = {new BasicNameValuePair("a", "1"), new BasicNameValuePair("b", "2")};
+                      StringBuilder sb = new StringBuilder();
+                      for (NameValuePair pair : pairs) {
+                          sb.append(pair.getName()).append('=').append(pair.getValue());
+                      }
+                      return sb.toString();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void privateHelperTakingAMethodObject() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.httpclient.HttpClient;
+              import org.apache.commons.httpclient.HttpMethod;
+              import org.apache.commons.httpclient.methods.GetMethod;
+
+              import java.io.IOException;
+
+              class A {
+                  private final HttpClient client = new HttpClient();
+
+                  String get(String url) throws IOException {
+                      return execute(new GetMethod(url));
+                  }
+
+                  private String execute(HttpMethod method) throws IOException {
+                      try {
+                          client.executeMethod(method);
+                          return method.getResponseBodyAsString();
+                      } finally {
+                          method.releaseConnection();
+                      }
+                  }
+              }
+              """,
+            """
+              import org.apache.http.HttpResponse;
+              import org.apache.http.client.HttpClient;
+              import org.apache.http.client.methods.HttpGet;
+              import org.apache.http.client.methods.HttpRequestBase;
+              import org.apache.http.impl.client.HttpClients;
+              import org.apache.http.util.EntityUtils;
+
+              import java.io.IOException;
+
+              class A {
+                  private final HttpClient client = HttpClients.createDefault();
+
+                  String get(String url) throws IOException {
+                      return execute(new HttpGet(url));
+                  }
+
+                  private String execute(HttpRequestBase method) throws IOException {
+                      try {
+                          HttpResponse response = client.execute(method);
+                          return EntityUtils.toString(response.getEntity());
+                      } finally {
+                          method.releaseConnection();
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void responseNamesDoNotCollide() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.httpclient.HttpClient;
+              import org.apache.commons.httpclient.methods.GetMethod;
+
+              import java.io.IOException;
+
+              class A {
+                  private String get(HttpClient client, String u1, String u2, boolean f) throws IOException {
+                      GetMethod a = new GetMethod(u1);
+                      GetMethod b = new GetMethod(u2);
+                      GetMethod c = new GetMethod(u2);
+                      try {
+                          client.executeMethod(a);
+                          String x = a.getResponseBodyAsString();
+                          client.executeMethod(b);
+                          x += b.getResponseBodyAsString();
+                          if (f) {
+                              client.executeMethod(c);
+                              String response = c.getResponseBodyAsString();
+                              x += response;
+                          }
+                          return x;
+                      } finally {
+                          a.releaseConnection();
+                          b.releaseConnection();
+                          c.releaseConnection();
+                      }
+                  }
+              }
+              """,
+            """
+              import org.apache.http.HttpResponse;
+              import org.apache.http.client.HttpClient;
+              import org.apache.http.client.methods.HttpGet;
+              import org.apache.http.util.EntityUtils;
+
+              import java.io.IOException;
+
+              class A {
+                  private String get(HttpClient client, String u1, String u2, boolean f) throws IOException {
+                      HttpGet a = new HttpGet(u1);
+                      HttpGet b = new HttpGet(u2);
+                      HttpGet c = new HttpGet(u2);
+                      try {
+                          HttpResponse response2 = client.execute(a);
+                          String x = EntityUtils.toString(response2.getEntity());
+                          HttpResponse response3 = client.execute(b);
+                          x += EntityUtils.toString(response3.getEntity());
+                          if (f) {
+                              HttpResponse response1 = client.execute(c);
+                              String response = EntityUtils.toString(response1.getEntity());
+                              x += response;
+                          }
+                          return x;
+                      } finally {
+                          a.releaseConnection();
+                          b.releaseConnection();
+                          c.releaseConnection();
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepsCommentOnExecution() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.httpclient.HttpClient;
+              import org.apache.commons.httpclient.methods.GetMethod;
+
+              import java.io.IOException;
+
+              class A {
+                  private String get(HttpClient client, String url) throws IOException {
+                      GetMethod get = new GetMethod(url);
+                      try {
+                          // send the request
+                          client.executeMethod(get);
+                          return get.getResponseBodyAsString();
+                      } finally {
+                          get.releaseConnection();
+                      }
+                  }
+              }
+              """,
+            """
+              import org.apache.http.HttpResponse;
+              import org.apache.http.client.HttpClient;
+              import org.apache.http.client.methods.HttpGet;
+              import org.apache.http.util.EntityUtils;
+
+              import java.io.IOException;
+
+              class A {
+                  private String get(HttpClient client, String url) throws IOException {
+                      HttpGet get = new HttpGet(url);
+                      try {
+                          // send the request
+                          HttpResponse response = client.execute(get);
+                          return EntityUtils.toString(response.getEntity());
+                      } finally {
+                          get.releaseConnection();
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Nested
+    class NoChange {
+
+        private Consumer<RecipeSpec> because(String reason) {
+            return spec -> spec.dataTable(CommonsHttpClient3Unmigrated.Row.class, rows -> assertThat(rows)
+              .extracting(CommonsHttpClient3Unmigrated.Row::getReason)
+              .anySatisfy(r -> assertThat(r).startsWith(reason)));
+        }
+
+        @Test
+        void unsupportedMethod() {
+            rewriteRun(
+              spec -> spec.dataTable(CommonsHttpClient3Unmigrated.Row.class, rows -> assertThat(rows)
+                .extracting(CommonsHttpClient3Unmigrated.Row::getReason)
+                .containsExactly("Calls `HttpMethodBase.setQueryString`")),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpClient;
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  class A {
+                      private int get(HttpClient client, String url) throws Exception {
+                          GetMethod get = new GetMethod(url);
+                          get.setQueryString("a=1");
+                          try {
+                              return client.executeMethod(get);
+                          } finally {
+                              get.releaseConnection();
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void responseReadOutsideTheBlockThatExecutes() {
+            rewriteRun(
+              because("Reads the response of `get` outside of the statements that follow its execution"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpClient;
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  class A {
+                      String get(HttpClient client, String url) throws Exception {
+                          GetMethod get = new GetMethod(url);
+                          try {
+                              client.executeMethod(get);
+                          } catch (Exception e) {
+                              return null;
+                          }
+                          return get.getResponseBodyAsString();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void responseBodyReadTwice() {
+            rewriteRun(
+              because("Reads the response body of `get` more than once"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpClient;
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  class A {
+                      String get(HttpClient client, String url) throws Exception {
+                          GetMethod get = new GetMethod(url);
+                          int status = client.executeMethod(get);
+                          if (status != 200) {
+                              throw new IllegalStateException(get.getResponseBodyAsString());
+                          }
+                          return get.getResponseBodyAsString();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void methodObjectInNonPrivateSignature() {
+            rewriteRun(
+              because("Method `create` is not private"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  class A {
+                      GetMethod create(String url) {
+                          return new GetMethod(url);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void contentTypeWithParameters() {
+            rewriteRun(
+              because("Creates a `StringRequestEntity` whose content type is not a literal MIME type"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.methods.StringRequestEntity;
+
+                  class A {
+                      Object entity(String xml) throws Exception {
+                          return new StringRequestEntity(xml, "text/xml; charset=UTF-8", "UTF-8");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void executeInLoopCondition() {
+            rewriteRun(
+              because("Executes a method in an expression that cannot be split into statements"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpClient;
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  class A {
+                      void poll(HttpClient client, String url) throws Exception {
+                          GetMethod get = new GetMethod(url);
+                          while (client.executeMethod(get) != 200) {
+                              Thread.sleep(1000);
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+        @Test
+        void alreadyOnHttpClient4() {
+            rewriteRun(
+              spec -> spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "httpclient-4", "httpcore-4")),
+              //language=java
+              java(
+                """
+                  import org.apache.http.client.methods.HttpGet;
+
+                  class A {
+                      Object get(String url) {
+                          return new HttpGet(url);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void methodObjectReassigned() {
+            rewriteRun(
+              because("Assigns another method object to `get`"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpClient;
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  class A {
+                      private String get(HttpClient client, String url) throws Exception {
+                          GetMethod get = new GetMethod(url);
+                          client.executeMethod(get);
+                          get = new GetMethod(url + "/next");
+                          return get.getResponseBodyAsString();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void methodObjectExecutedTwice() {
+            rewriteRun(
+              because("Executes `get` more than once"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpClient;
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  class A {
+                      private int get(HttpClient client, String url) throws Exception {
+                          GetMethod get = new GetMethod(url);
+                          client.executeMethod(get);
+                          return client.executeMethod(get);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void methodObjectIsAField() {
+            rewriteRun(
+              because("Executes a method object that is not a local variable"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpClient;
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  class A {
+                      private final GetMethod get = new GetMethod("https://example.com");
+
+                      private int get(HttpClient client) throws Exception {
+                          return client.executeMethod(get);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void nonPrivateField() {
+            rewriteRun(
+              because("Field `client` is not private"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpClient;
+
+                  class A {
+                      protected HttpClient client = new HttpClient();
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void subclassOfMethodClass() {
+            rewriteRun(
+              because("Extends `"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  class A extends GetMethod {
+                      A(String url) {
+                          super(url);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void methodReference() {
+            rewriteRun(
+              because("Refers to `"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.NameValuePair;
+
+                  import java.util.function.Function;
+
+                  class A {
+                      private final Function<NameValuePair, String> name = NameValuePair::getName;
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void twoExecutionsInOneDeclaration() {
+            rewriteRun(
+              because("Executes a method in an expression that cannot be split into statements"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpClient;
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  class A {
+                      private int get(HttpClient client, String u1, String u2) throws Exception {
+                          GetMethod a = new GetMethod(u1);
+                          GetMethod b = new GetMethod(u2);
+                          int x = client.executeMethod(a), y = client.executeMethod(b);
+                          return x + y;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void headerAsNameValuePair() {
+            rewriteRun(
+              because("Declares a `NameValuePair` beside a `Header`"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpClient;
+                  import org.apache.commons.httpclient.NameValuePair;
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  class A {
+                      private String get(HttpClient client, String url) throws Exception {
+                          GetMethod get = new GetMethod(url);
+                          client.executeMethod(get);
+                          NameValuePair pair = get.getResponseHeader("X");
+                          return pair.getValue();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void nonPrivateMethodThrowsHttpException() {
+            rewriteRun(
+              because("Method `fail` is not private"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpException;
+
+                  class A {
+                      void fail() throws HttpException {
+                          throw new HttpException("failed");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void nonPrivateMethodBoundByMethodClass() {
+            rewriteRun(
+              because("Method `accept` is not private"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpMethod;
+
+                  class A {
+                      <T extends HttpMethod> T accept(T method) {
+                          method.setRequestHeader("Accept", "application/json");
+                          return method;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void subclassOfMethodClassDeclaredElsewhere() {
+            rewriteRun(
+              because("Uses `PatchMethod`, which extends an HttpClient 3 type"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.methods.PostMethod;
+
+                  public class PatchMethod extends PostMethod {
+                      public PatchMethod(String url) {
+                          super(url);
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpClient;
+
+                  class A {
+                      private int patch(HttpClient client, String url) throws Exception {
+                          PatchMethod patch = new PatchMethod(url);
+                          client.executeMethod(patch);
+                          return patch.getStatusCode();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void inheritedClientField() {
+            rewriteRun(
+              because("Refers to field `client` of `Base`"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpClient;
+
+                  public class Base {
+                      protected HttpClient client = new HttpClient();
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  class B extends Base {
+                      private int get(String url) throws Exception {
+                          GetMethod get = new GetMethod(url);
+                          client.executeMethod(get);
+                          return get.getStatusCode();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void charsetMayBeNull() {
+            rewriteRun(
+              because("Creates a `StringRequestEntity` whose charset is not a literal or a constant"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.methods.RequestEntity;
+                  import org.apache.commons.httpclient.methods.StringRequestEntity;
+
+                  class A {
+                      private RequestEntity entity(String json, String charset) throws Exception {
+                          return new StringRequestEntity(json, "application/json", charset);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void connectionNotReleasedInFinally() {
+            rewriteRun(
+              because("Does not release the connection of `get` in a `finally` block"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpClient;
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  class A {
+                      private String get(HttpClient client, String url) throws Exception {
+                          GetMethod get = new GetMethod(url);
+                          client.executeMethod(get);
+                          String body = get.getResponseBodyAsString();
+                          get.releaseConnection();
+                          return body;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void moduleCompilesHttpClient3FromSource() {
+            rewriteRun(
+              because("Is in a module that compiles Commons HttpClient 3.x from its own sources"),
+              //language=java
+              java(
+                """
+                  package org.apache.commons.httpclient.util;
+
+                  public class DateUtil {
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpClient;
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  class A {
+                      private int get(HttpClient client, String url) throws Exception {
+                          GetMethod get = new GetMethod(url);
+                          try {
+                              return client.executeMethod(get);
+                          } finally {
+                              get.releaseConnection();
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+    }
+}

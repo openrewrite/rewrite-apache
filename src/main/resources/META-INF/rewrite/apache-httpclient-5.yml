@@ -23,7 +23,7 @@ displayName: Migrate to ApacheHttpClient 5.x
 description: >-
   Migrate applications to the latest Apache HttpClient 5.x release. This recipe will modify an
   application's build files, make changes to deprecated/preferred APIs, and migrate configuration settings that have
-  changes between versions.
+  changes between versions. Code on Commons HttpClient 3.x is migrated to 4.5.x first.
 tags:
   - apache
   - httpclient
@@ -45,6 +45,7 @@ recipeList:
       existingFullyQualifiedConstantName: org.apache.http.conn.ssl.SSLConnectionSocketFactory.ALLOW_ALL_HOSTNAME_VERIFIER
       fullyQualifiedConstantName: org.apache.http.conn.ssl.NoopHostnameVerifier.INSTANCE
   - org.openrewrite.apache.httpclient5.UpgradeApacheHttpClientDependencies
+  - org.openrewrite.apache.httpclient3.AddHttpClient5DependencyForMigratedCommonsHttpClient3
   - org.openrewrite.apache.httpclient5.UpgradeApacheHttpClient_5_AsyncClientClassMapping
   - org.openrewrite.apache.httpclient5.UpgradeApacheHttpCore_5_NioClassMapping
   - org.openrewrite.maven.RemoveDuplicateDependencies
@@ -55,6 +56,7 @@ recipeList:
   - org.openrewrite.apache.httpclient5.MovePoolSettingsToConnectionManager
   - org.openrewrite.apache.httpclient5.AddHttpExceptionToResponseHandlers
   - org.openrewrite.apache.httpclient5.RetypeClassicRequestBuilderResults
+  - org.openrewrite.apache.httpclient5.MigrateHttpClientExecuteToExecuteOpen
   - org.openrewrite.apache.httpclient5.MigrateStringEntityContentEncoding
   - org.openrewrite.apache.httpclient5.MigrateAuthState
   - org.openrewrite.apache.httpclient5.UpgradeApacheHttpClient_5_DeprecatedMethods
@@ -74,6 +76,7 @@ recipeList:
   - org.openrewrite.java.DeleteMethodArgument:
       methodPattern: org.apache.hc.client5.http.impl.auth.DigestSchemeFactory <constructor>(java.nio.charset.Charset)
       argumentIndex: 0
+  - org.openrewrite.apache.httpclient5.HandleEntityUtilsParseException
 
 ---
 type: specs.openrewrite.org/v1beta/recipe

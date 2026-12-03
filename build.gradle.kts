@@ -27,6 +27,7 @@ recipeDependencies {
     parserClasspath("org.codehaus.plexus:plexus-utils:4.+")
 
     testParserClasspath("commons-codec:commons-codec:1.+")
+    testParserClasspath("commons-httpclient:commons-httpclient:3.1")
     testParserClasspath("commons-collections:commons-collections:3.2.2")
     testParserClasspath("org.apache.commons:commons-collections4:4.0")
     testParserClasspath("org.apache.commons:commons-collections4:4.1")
