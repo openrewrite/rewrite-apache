@@ -49,6 +49,7 @@ public class MigrateTransactions extends Recipe {
     private static final MethodMatcher CLIENT_TX_START = new MethodMatcher(CLIENT_TRANSACTIONS + " txStart(..)");
     private static final MethodMatcher TX_CLOSE = new MethodMatcher(TRANSACTION + " close()");
     private static final MethodMatcher CLIENT_TX_CLOSE = new MethodMatcher(CLIENT_TRANSACTION + " close()");
+    private static final MethodMatcher CLIENT_TRANSACTIONS_OF = new MethodMatcher("org.apache.ignite.client.IgniteClient transactions()");
 
     static final String THREAD_BOUND_TODO = "TODO Ignite 3: transactions are no longer bound to the thread. " +
             "Pass tx as the first argument of each table and SQL operation that should run in it, " +
@@ -117,6 +118,10 @@ public class MigrateTransactions extends Recipe {
                         if (TX_CLOSE.matches(mi) || CLIENT_TX_CLOSE.matches(mi)) {
                             // Rolling back a committed Ignite 3 transaction does nothing, as closing one did in Ignite 2
                             return withNameAndNoArguments(mi, "rollback");
+                        }
+                        if (CLIENT_TRANSACTIONS_OF.matches(mi) && mi.getMethodType() != null) {
+                            JavaType.Method methodType = mi.getMethodType().withDeclaringType(JavaType.ShallowClass.build("org.apache.ignite.Ignite"));
+                            return mi.withName(mi.getName().withType(methodType)).withMethodType(methodType);
                         }
                         return mi;
                     }

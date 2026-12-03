@@ -88,6 +88,35 @@ public class RemoveRedundantCatchAlternatives extends Recipe {
                 }
                 return mc.withAlternatives(ListUtils.mapFirst(kept, first -> first.withPrefix(alternatives.get(0).getPrefix())));
             }
+
+            @Override
+            public J visitCatch(J.Try.Catch tryCatch, ExecutionContext ctx) {
+                J.Try.Catch c = (J.Try.Catch) super.visitCatch(tryCatch, ctx);
+                J.VariableDeclarations parameter = c.getParameter().getTree();
+                TypeTree typeExpression = parameter.getTypeExpression();
+                if (!(tryCatch.getParameter().getTree().getTypeExpression() instanceof J.MultiCatch) ||
+                    typeExpression == null || typeExpression instanceof J.MultiCatch || typeExpression.getType() == null) {
+                    return c;
+                }
+                JavaType type = typeExpression.getType();
+                J.VariableDeclarations.NamedVariable variable = parameter.getVariables().get(0);
+                JavaType.Variable oldVariableType = variable.getVariableType();
+                if (oldVariableType == null) {
+                    return c;
+                }
+                JavaType.Variable newVariableType = oldVariableType.withType(type);
+                J.VariableDeclarations retyped = parameter.withVariables(ListUtils.mapFirst(parameter.getVariables(), v -> v
+                        .withName(v.getName().withType(type).withFieldType(newVariableType))
+                        .withVariableType(newVariableType)));
+                J.Block body = (J.Block) new JavaVisitor<Integer>() {
+                    @Override
+                    public J visitIdentifier(J.Identifier identifier, Integer p) {
+                        return oldVariableType.equals(identifier.getFieldType()) ?
+                                identifier.withType(type).withFieldType(newVariableType) : identifier;
+                    }
+                }.visitNonNull(c.getBody(), 0);
+                return c.withParameter(c.getParameter().withTree(retyped)).withBody(body);
+            }
         });
     }
 

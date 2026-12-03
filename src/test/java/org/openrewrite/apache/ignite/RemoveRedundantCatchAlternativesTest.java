@@ -30,7 +30,9 @@ class RemoveRedundantCatchAlternativesTest implements RewriteTest {
     public void defaults(RecipeSpec spec) {
         spec.recipeFromResources("org.openrewrite.apache.ignite.ChangeIgnite2ExceptionTypes")
           .parser(JavaParser.fromJavaVersion()
-            .classpathFromResources(new InMemoryExecutionContext(), "cache-api", "ignite-core-2"));
+            .classpathFromResources(new InMemoryExecutionContext(), "cache-api", "ignite-core-2"))
+          .afterParser(JavaParser.fromJavaVersion()
+            .classpathFromResources(new InMemoryExecutionContext(), "ignite-api-3", "ignite-client-3"));
     }
 
     @DocumentExample
@@ -49,7 +51,7 @@ class RemoveRedundantCatchAlternativesTest implements RewriteTest {
                       try {
                           work.run();
                       } catch (ClientException | IgniteException e) {
-                          System.out.println("failed");
+                          System.out.println(e.getMessage());
                       }
                       try {
                           work.run();
@@ -67,7 +69,7 @@ class RemoveRedundantCatchAlternativesTest implements RewriteTest {
                       try {
                           work.run();
                       } catch (IgniteException e) {
-                          System.out.println("failed");
+                          System.out.println(e.getMessage());
                       }
                       try {
                           work.run();

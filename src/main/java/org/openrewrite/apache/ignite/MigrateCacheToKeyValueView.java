@@ -617,7 +617,9 @@ public class MigrateCacheToKeyValueView extends Recipe {
         if (methodType != null) {
             List<JavaType> parameterTypes = new ArrayList<>();
             parameterTypes.add(JavaType.ShallowClass.build(TRANSACTION));
-            parameterTypes.addAll(methodType.getParameterTypes());
+            for (JavaType parameterType : methodType.getParameterTypes()) {
+                parameterTypes.add(TypeUtils.isOfClassType(parameterType, "java.util.Set") ? asCollection(parameterType) : parameterType);
+            }
             List<String> parameterNames = new ArrayList<>();
             parameterNames.add("tx");
             parameterNames.addAll(methodType.getParameterNames());
@@ -637,5 +639,10 @@ public class MigrateCacheToKeyValueView extends Recipe {
         return mi.withName(mi.getName().withSimpleName(newName).withType(methodType))
                 .withArguments(arguments)
                 .withMethodType(methodType);
+    }
+
+    private static JavaType asCollection(JavaType setType) {
+        JavaType.FullyQualified collection = JavaType.ShallowClass.build("java.util.Collection");
+        return setType instanceof JavaType.Parameterized ? ((JavaType.Parameterized) setType).withType(collection) : collection;
     }
 }
