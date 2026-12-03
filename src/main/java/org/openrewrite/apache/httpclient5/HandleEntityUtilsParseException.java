@@ -46,16 +46,13 @@ public class HandleEntityUtilsParseException extends Recipe {
     private static final String PARSE_EXCEPTION = "org.apache.hc.core5.http.ParseException";
     private static final MethodMatcher ENTITY_UTILS_TO_STRING =
             new MethodMatcher("org.apache.hc.core5.http.io.entity.EntityUtils toString(..)");
-    private static final MethodMatcher HANDLE_RESPONSE =
-            new MethodMatcher("org.apache.hc.core5.http.io.HttpClientResponseHandler handleResponse(..)", true);
 
     String displayName = "Handle the checked `ParseException` of `EntityUtils.toString(..)`";
 
     String description = "HttpClient 4's `EntityUtils.toString(..)` threw an unchecked `ParseException`, while HttpClient 5's " +
             "declares the checked `org.apache.hc.core5.http.ParseException`. Where the call sits in a `try` that catches " +
-            "`IOException`, add `ParseException` to that `catch`; where it sits in an `HttpClientResponseHandler.handleResponse` " +
-            "implementation, which may throw `HttpException`, add it to the method's `throws`. Other calls would need a " +
-            "method signature to change, and are left alone.";
+            "`IOException` and nothing around it already handles `ParseException`, add `ParseException` to that `catch`. " +
+            "Other calls would need a method signature to change, and are left alone.";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
@@ -101,23 +98,24 @@ public class HandleEntityUtilsParseException extends Recipe {
                         alternatives.add(JRightPadded.build(parseException(Space.SINGLE_SPACE)));
                         J.MultiCatch multiCatch = new J.MultiCatch(Tree.randomId(), caught.getPrefix(), Markers.EMPTY, alternatives);
                         maybeAddImport(PARSE_EXCEPTION);
-                        return c.withParameter(c.getParameter().withTree(param.withTypeExpression(multiCatch)));
-                    }
-
-                    @Override
-                    public J.MethodDeclaration visitMethodDeclaration(J.MethodDeclaration method, ExecutionContext ctx) {
-                        J.MethodDeclaration md = super.visitMethodDeclaration(method, ctx);
-                        if (!targets.contains(md.getId())) {
-                            return md;
+                        J.VariableDeclarations retyped = param.withTypeExpression(multiCatch);
+                        J.Block body = c.getBody();
+                        JavaType.Variable variableType = retyped.getVariables().get(0).getVariableType();
+                        if (variableType != null) {
+                            JavaType exception = exceptionOf(variableType.getType());
+                            JavaType.Variable newVariableType = variableType.withType(exception);
+                            retyped = retyped.withVariables(ListUtils.map(retyped.getVariables(), v -> v
+                                    .withName(v.getName().withType(exception).withFieldType(newVariableType))
+                                    .withVariableType(newVariableType)));
+                            body = (J.Block) new JavaIsoVisitor<Integer>() {
+                                @Override
+                                public J.Identifier visitIdentifier(J.Identifier identifier, Integer p) {
+                                    return variableType.equals(identifier.getFieldType()) ?
+                                            identifier.withType(exception).withFieldType(newVariableType) : identifier;
+                                }
+                            }.visitNonNull(body, 0);
                         }
-                        maybeAddImport(PARSE_EXCEPTION);
-                        JContainer<NameTree> throwz = md.getPadding().getThrows();
-                        if (throwz == null) {
-                            return md.getPadding().withThrows(JContainer.build(Space.SINGLE_SPACE,
-                                    Collections.singletonList(JRightPadded.build(parseException(Space.SINGLE_SPACE))), Markers.EMPTY));
-                        }
-                        return md.getPadding().withThrows(throwz.getPadding().withElements(ListUtils.concat(
-                                throwz.getPadding().getElements(), JRightPadded.build(parseException(Space.SINGLE_SPACE)))));
+                        return c.withParameter(c.getParameter().withTree(retyped)).withBody(body);
                     }
                 }.visitNonNull(cu, ctx);
                 return c;
@@ -126,23 +124,23 @@ public class HandleEntityUtilsParseException extends Recipe {
     }
 
     /**
-     * The {@code catch} or method declaration to add {@code ParseException} to, or {@code null} when the exception is
-     * already handled or there is nowhere to add it without changing a method signature.
+     * The {@code catch} to add {@code ParseException} to, or {@code null} when the exception is already handled or
+     * there is nowhere to add it without changing a method signature.
      */
-    private static @Nullable J whereToHandle(Cursor cursor) {
+    private static J.Try.@Nullable Catch whereToHandle(Cursor cursor) {
         Object child = cursor.getValue();
+        J.Try.Catch ioCatch = null;
         for (Cursor c = cursor.getParentTreeCursor(); c != null && !(c.getValue() instanceof J.CompilationUnit); c = c.getParentTreeCursor()) {
             Object value = c.getValue();
             if (value instanceof J.Lambda || value instanceof J.ClassDeclaration ||
                 value instanceof J.NewClass && child == ((J.NewClass) value).getBody()) {
                 // A lambda's functional interface decides what it may throw, and HttpClientResponseHandler allows
                 // ParseException; an initializer has no method to declare it on
-                return null;
+                return ioCatch;
             }
             if (value instanceof J.Try) {
                 J.Try aTry = (J.Try) value;
                 if (child == aTry.getBody() || isResource(aTry, child)) {
-                    J.Try.Catch ioCatch = null;
                     for (J.Try.Catch aCatch : aTry.getCatches()) {
                         if (catchesParseException(aCatch)) {
                             return null;
@@ -150,9 +148,6 @@ public class HandleEntityUtilsParseException extends Recipe {
                         if (ioCatch == null && catchesExactly(aCatch, "java.io.IOException") && usesParameterGenerically(aCatch)) {
                             ioCatch = aCatch;
                         }
-                    }
-                    if (ioCatch != null) {
-                        return ioCatch;
                     }
                 }
             }
@@ -165,11 +160,20 @@ public class HandleEntityUtilsParseException extends Recipe {
                         }
                     }
                 }
-                return md.getMethodType() != null && HANDLE_RESPONSE.matches(md.getMethodType()) ? md : null;
+                return ioCatch;
             }
             child = value;
         }
-        return null;
+        return ioCatch;
+    }
+
+    private static JavaType exceptionOf(@Nullable JavaType caught) {
+        for (JavaType.FullyQualified type = TypeUtils.asFullyQualified(caught); type != null; type = type.getSupertype()) {
+            if (TypeUtils.isOfClassType(type, "java.lang.Exception")) {
+                return type;
+            }
+        }
+        return JavaType.ShallowClass.build("java.lang.Exception");
     }
 
     private static boolean isResource(J.Try aTry, Object child) {
@@ -251,7 +255,7 @@ public class HandleEntityUtilsParseException extends Recipe {
 
             @Override
             public J.Assignment visitAssignment(J.Assignment assignment, AtomicBoolean s) {
-                if (isParameter(assignment.getAssignment())) {
+                if (isParameter(assignment.getVariable()) || isParameter(assignment.getAssignment())) {
                     s.set(true);
                 }
                 return super.visitAssignment(assignment, s);
@@ -288,7 +292,11 @@ public class HandleEntityUtilsParseException extends Recipe {
             }
 
             private boolean isParameter(Expression e) {
-                return e instanceof J.Identifier && ((J.Identifier) e).getSimpleName().equals(variable.getSimpleName());
+                Expression unwrapped = e;
+                while (unwrapped instanceof J.Parentheses) {
+                    unwrapped = (Expression) ((J.Parentheses<?>) unwrapped).getTree();
+                }
+                return unwrapped instanceof J.Identifier && ((J.Identifier) unwrapped).getSimpleName().equals(variable.getSimpleName());
             }
         }.visit(aCatch.getBody(), specific);
         return !specific.get();

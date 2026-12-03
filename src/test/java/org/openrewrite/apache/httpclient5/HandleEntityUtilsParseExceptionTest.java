@@ -39,8 +39,7 @@ class HandleEntityUtilsParseExceptionTest implements RewriteTest {
     @Test
     void addToCatchOfIOException() {
         rewriteRun(
-          // ChangePackage and ChangeType keep HttpClient 4's members on the types they rename, and the catch variable
-          // keeps the type `IOException` where the multi-catch makes it `Exception`
+          // ChangePackage and ChangeType keep HttpClient 4's members on the types they rename
           spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
           //language=java
           java(
@@ -90,6 +89,133 @@ class HandleEntityUtilsParseExceptionTest implements RewriteTest {
                           throw new IllegalStateException("Error making token request", e);
                       }
                       return result;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void catchParameterTakesTheTypeOfTheMultiCatch() {
+        rewriteRun(
+          spec -> spec.recipe(new HandleEntityUtilsParseException()),
+          //language=java
+          java(
+            """
+              import org.apache.hc.core5.http.ClassicHttpResponse;
+              import org.apache.hc.core5.http.io.entity.EntityUtils;
+
+              import java.io.IOException;
+
+              class A {
+                  String read(ClassicHttpResponse response) {
+                      try {
+                          return EntityUtils.toString(response.getEntity());
+                      } catch (IOException e) {
+                          System.err.println(e.getMessage());
+                          return null;
+                      }
+                  }
+              }
+              """,
+            """
+              import org.apache.hc.core5.http.ClassicHttpResponse;
+              import org.apache.hc.core5.http.ParseException;
+              import org.apache.hc.core5.http.io.entity.EntityUtils;
+
+              import java.io.IOException;
+
+              class A {
+                  String read(ClassicHttpResponse response) {
+                      try {
+                          return EntityUtils.toString(response.getEntity());
+                      } catch (IOException | ParseException e) {
+                          System.err.println(e.getMessage());
+                          return null;
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void leaveAloneWhenAnEnclosingScopeHandlesItOrTheCatchCannotTakeIt() {
+        rewriteRun(
+          spec -> spec.recipe(new HandleEntityUtilsParseException()),
+          //language=java
+          java(
+            """
+              import org.apache.hc.client5.http.impl.classic.AbstractHttpClientResponseHandler;
+              import org.apache.hc.core5.http.ClassicHttpResponse;
+              import org.apache.hc.core5.http.HttpEntity;
+              import org.apache.hc.core5.http.HttpException;
+              import org.apache.hc.core5.http.io.HttpClientResponseHandler;
+              import org.apache.hc.core5.http.io.entity.EntityUtils;
+
+              import java.io.IOException;
+
+              class A {
+                  String declared(ClassicHttpResponse response) throws Exception {
+                      try {
+                          return EntityUtils.toString(response.getEntity());
+                      } catch (IOException e) {
+                          return null;
+                      }
+                  }
+
+                  String caughtOutside(ClassicHttpResponse response) {
+                      try {
+                          try {
+                              return EntityUtils.toString(response.getEntity());
+                          } catch (IOException e) {
+                              return null;
+                          }
+                      } catch (Exception e) {
+                          return "unreadable";
+                      }
+                  }
+
+                  String assigned(ClassicHttpResponse response) {
+                      try {
+                          return EntityUtils.toString(response.getEntity());
+                      } catch (IOException e) {
+                          e = new IOException("read failed", e);
+                          throw new IllegalStateException(e);
+                      }
+                  }
+
+                  String rethrownInParentheses(ClassicHttpResponse response) throws IOException {
+                      try {
+                          return EntityUtils.toString(response.getEntity());
+                      } catch (IOException e) {
+                          throw (e);
+                      }
+                  }
+              }
+
+              class Handler implements HttpClientResponseHandler<String> {
+                  @Override
+                  public String handleResponse(ClassicHttpResponse response) throws IOException, HttpException {
+                      try {
+                          return EntityUtils.toString(response.getEntity());
+                      } catch (IOException e) {
+                          return null;
+                      }
+                  }
+              }
+
+              class AbstractHandler extends AbstractHttpClientResponseHandler<String> {
+                  @Override
+                  public String handleResponse(ClassicHttpResponse response) throws IOException {
+                      return EntityUtils.toString(response.getEntity());
+                  }
+
+                  @Override
+                  public String handleEntity(HttpEntity entity) throws IOException {
+                      return null;
                   }
               }
               """
