@@ -143,6 +143,21 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
     }
 
     @Test
+    void migratesThroughUpgradeApacheHttpClient_4_5() {
+        rewriteRun(
+          spec -> spec.recipeFromResources("org.openrewrite.apache.httpclient4.UpgradeApacheHttpClient_4_5"),
+          mavenProject("proj",
+            srcMainJava(java(MIGRATABLE, MIGRATED)),
+            pomXml(POM, spec -> spec.after(pom -> assertThat(pom)
+              .contains("<artifactId>httpclient</artifactId>")
+              .containsPattern("<version>4\\.5\\.\\d+</version>")
+              .doesNotContain("<artifactId>commons-httpclient</artifactId>")
+              .actual()))
+          )
+        );
+    }
+
+    @Test
     void replacesGradleDependencyWhereAllCodeMigrates() {
         rewriteRun(
           spec -> spec.beforeRecipe(withToolingApi()),

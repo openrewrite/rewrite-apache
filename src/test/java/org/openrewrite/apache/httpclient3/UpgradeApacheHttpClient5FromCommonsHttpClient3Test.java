@@ -27,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.openrewrite.java.Assertions.*;
 import static org.openrewrite.maven.Assertions.pomXml;
 
-class MigrateCommonsHttpClient3To5Test implements RewriteTest {
+class UpgradeApacheHttpClient5FromCommonsHttpClient3Test implements RewriteTest {
 
     @Override
     public void defaults(RecipeSpec spec) {
@@ -36,7 +36,7 @@ class MigrateCommonsHttpClient3To5Test implements RewriteTest {
             "commons-httpclient-3"))
           .afterParser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
             "httpclient5", "httpcore5"))
-          .recipeFromResources("org.openrewrite.apache.httpclient3.MigrateCommonsHttpClient3To5");
+          .recipeFromResources("org.openrewrite.apache.httpclient5.UpgradeApacheHttpClient_5");
     }
 
     @DocumentExample
@@ -161,6 +161,53 @@ class MigrateCommonsHttpClient3To5Test implements RewriteTest {
                 .doesNotContain("<artifactId>commons-httpclient</artifactId>")
                 .doesNotContain("<artifactId>httpclient</artifactId>")
                 .actual())
+            )
+          )
+        );
+    }
+
+    @Test
+    void skipsModulesThatDependOnRestAssured() {
+        rewriteRun(
+          mavenProject("proj",
+            srcMainJava(
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  class A {
+                      private Object get(String url) {
+                          GetMethod get = new GetMethod(url);
+                          get.setRequestHeader("Accept", "text/plain");
+                          return get;
+                      }
+                  }
+                  """
+              )
+            ),
+            //language=xml
+            pomXml(
+              """
+                <project>
+                    <modelVersion>4.0.0</modelVersion>
+                    <groupId>org.example</groupId>
+                    <artifactId>example</artifactId>
+                    <version>1.0.0</version>
+                    <dependencies>
+                        <dependency>
+                            <groupId>commons-httpclient</groupId>
+                            <artifactId>commons-httpclient</artifactId>
+                            <version>3.1</version>
+                        </dependency>
+                        <dependency>
+                            <groupId>io.rest-assured</groupId>
+                            <artifactId>rest-assured</artifactId>
+                            <version>5.5.0</version>
+                        </dependency>
+                    </dependencies>
+                </project>
+                """
             )
           )
         );
