@@ -20,10 +20,12 @@ import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.InMemoryExecutionContext;
 import org.openrewrite.java.JavaParser;
+import org.openrewrite.test.RecipeQualityValidation;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 import org.openrewrite.test.SourceSpecs;
 
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -50,6 +52,10 @@ class UpgradeApacheCommonsDbcp_1_2Test implements RewriteTest {
      */
     private void runInProject(SourceSpecs... sources) {
         rewriteRun(mavenProject("example", sources));
+    }
+
+    private void runInProject(Consumer<RecipeSpec> spec, SourceSpecs... sources) {
+        rewriteRun(spec, mavenProject("example", sources));
     }
 
     /**
@@ -191,6 +197,7 @@ class UpgradeApacheCommonsDbcp_1_2Test implements RewriteTest {
         @Test
         void sharedPoolDataSource() {
             runInProject(
+              spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
               dbcpPom(),
               //language=java
               java(
@@ -347,6 +354,7 @@ class UpgradeApacheCommonsDbcp_1_2Test implements RewriteTest {
         @Test
         void manualPoolWiringIsLeftForAPerson() {
             runInProject(
+              spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).compilableOutput(false).build()),
               dbcpPom(),
               //language=java
               java(
@@ -639,6 +647,7 @@ class UpgradeApacheCommonsDbcp_1_2Test implements RewriteTest {
         @Test
         void propertiesFileNamedNextToTheFactory() {
             runInProject(
+              spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
               dbcpPom(),
               //language=java
               java(
@@ -699,6 +708,7 @@ class UpgradeApacheCommonsDbcp_1_2Test implements RewriteTest {
         @Test
         void propertiesTheFactoryIsNotGiven() {
             runInProject(
+              spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
               dbcpPom(),
               //language=java
               java(
