@@ -66,9 +66,12 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<@Nullable 
             "`StringRequestEntity`, `HttpStatus` and `HttpException` move to their 4.x counterparts. " +
             "A file is migrated only when everything it does with 3.x is covered, so that it never ends up half migrated; " +
             "the data table lists the files left on 3.x and why. " +
+            "A new client asks for no compressed responses, as 3.x did not. " +
             "Unlike 3.x, 4.x has no response body where a response has none, such as one to a `HEAD` request, so reading " +
             "such a body fails in 4.x where 3.x returned `null`; " +
-            "and `getResponseHeader` returns the first header of a name, where 3.x joined the values of all of them.";
+            "`getResponseHeader` returns the first header of a name, where 3.x joined the values of all of them; " +
+            "and 4.x follows a `303 See Other` redirect of any request with a `GET`, where 3.x followed none for a `POST`, " +
+            "`PUT` or `DELETE`.";
 
     @Override
     public Set<@Nullable JavaProject> getInitialValue(ExecutionContext ctx) {
@@ -408,7 +411,8 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<@Nullable 
             J.NewClass n = (J.NewClass) super.visitNewClass(newClass, ctx);
             Object[] args = arguments(n.getArguments()).toArray();
             if (NEW_HTTP_CLIENT.matches(n)) {
-                return replace(n, "HttpClients.createDefault()", ctx, args, "org.apache.http.impl.client.HttpClients");
+                // 3.x neither asked for compressed responses nor removed the headers of one, as 4.x does by default
+                return replace(n, "HttpClients.custom().disableContentCompression().build()", ctx, args, "org.apache.http.impl.client.HttpClients");
             }
             JavaType.FullyQualified type = TypeUtils.asFullyQualified(n.getType());
             if (type != null && NEW_METHODS.contains(type.getFullyQualifiedName())) {

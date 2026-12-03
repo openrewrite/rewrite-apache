@@ -82,7 +82,7 @@ class UpgradeApacheHttpClient5FromCommonsHttpClient3Test implements RewriteTest 
                   import java.io.IOException;
 
                   class A {
-                      private final HttpClient client = HttpClients.createDefault();
+                      private final HttpClient client = HttpClients.custom().disableContentCompression().build();
 
                       String get(String url) {
                           HttpGet get = new HttpGet(url);
@@ -252,7 +252,7 @@ class UpgradeApacheHttpClient5FromCommonsHttpClient3Test implements RewriteTest 
                   import java.io.IOException;
 
                   class A {
-                      private final HttpClient client = HttpClients.createDefault();
+                      private final HttpClient client = HttpClients.custom().disableContentCompression().build();
 
                       int headers(String url) throws IOException {
                           HttpGet get = new HttpGet(url);

@@ -81,7 +81,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
               import java.io.IOException;
 
               class A {
-                  private final HttpClient client = HttpClients.createDefault();
+                  private final HttpClient client = HttpClients.custom().disableContentCompression().build();
 
                   String get(String url) throws IOException {
                       HttpGet get = new HttpGet(url);
@@ -352,7 +352,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
               import java.io.IOException;
 
               class A {
-                  private final HttpClient client = HttpClients.createDefault();
+                  private final HttpClient client = HttpClients.custom().disableContentCompression().build();
 
                   String get(String url) throws IOException {
                       return execute(new HttpGet(url));

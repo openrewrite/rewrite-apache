@@ -106,7 +106,7 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
       import org.apache.http.impl.client.HttpClients;
 
       class A {
-          private final HttpClient client = HttpClients.createDefault();
+          private final HttpClient client = HttpClients.custom().disableContentCompression().build();
 
           int get(String url) throws Exception {
               HttpGet get = new HttpGet(url);
