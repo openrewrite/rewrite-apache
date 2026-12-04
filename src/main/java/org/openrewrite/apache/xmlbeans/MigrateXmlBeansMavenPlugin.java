@@ -24,6 +24,7 @@ import org.openrewrite.ScanningRecipe;
 import org.openrewrite.SourceFile;
 import org.openrewrite.Tree;
 import org.openrewrite.TreeVisitor;
+import org.openrewrite.internal.StringUtils;
 import org.openrewrite.maven.MavenIsoVisitor;
 import org.openrewrite.maven.tree.MavenResolutionResult;
 import org.openrewrite.maven.tree.Plugin;
@@ -51,7 +52,7 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
     private static final String BASEDIR = "${project.basedir}/";
     private static final String DEFAULT_XML_CONFIG_DIR = "src/main/xsdconfig";
     private static final String DEFAULT_CATALOG = "src/main/catalog/resolver-catalog.xml";
-    private static final Pattern WINDOWS_ABSOLUTE = Pattern.compile("^[A-Za-z]:[\\\\/].*");
+    private static final Pattern ABSOLUTE = Pattern.compile("^(/|[A-Za-z]:[\\\\/])");
 
     /**
      * Parameters of the codehaus plugin, mapped to the parameter of the XMLBeans plugin that takes the same path.
@@ -117,7 +118,7 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
             @Override
             public @Nullable Tree visit(@Nullable Tree tree, ExecutionContext ctx) {
                 if (tree instanceof SourceFile) {
-                    String path = unixPath(((SourceFile) tree).getSourcePath());
+                    String path = PathUtils.toSlashPath(((SourceFile) tree).getSourcePath());
                     if (path.endsWith(".xsdconfig") || path.endsWith(DEFAULT_CATALOG)) {
                         acc.sourcePaths.add(path);
                     }
@@ -126,7 +127,7 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
                             acc.keep.add(path);
                             for (MavenResolutionResult parent = pom.getParent(); parent != null; parent = parent.getParent()) {
                                 Pom requested = parent.getPom().getRequested();
-                                if (codehausPlugin(declared(requested, false)) != null || codehausPlugin(declared(requested, true)) != null) {
+                                if (declaresCodehausPlugin(requested, false) || declaresCodehausPlugin(requested, true)) {
                                     acc.keep.add(pathOf(parent));
                                 }
                             }
@@ -144,8 +145,14 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
             @Override
             public Xml.Tag visitTag(Xml.Tag tag, ExecutionContext ctx) {
                 Xml.Tag t = super.visitTag(tag, ctx);
-                if (!isPluginTag(CODEHAUS_GROUP_ID, CODEHAUS_ARTIFACT_ID) || hasUnsupportedUse(t) || kept()) {
+                if (!isPluginTag(CODEHAUS_GROUP_ID, CODEHAUS_ARTIFACT_ID) || hasUnsupportedUse(t)) {
                     return t;
+                }
+                // This POM, or one it inherits from, keeps the codehaus plugin
+                for (MavenResolutionResult pom = getResolutionResult(); pom != null; pom = pom.getParent()) {
+                    if (acc.keep.contains(pathOf(pom))) {
+                        return t;
+                    }
                 }
                 t = mapTagChildren(t.withChildValue("groupId", XMLBEANS_GROUP_ID).withChildValue("artifactId", "xmlbeans"), child -> {
                     switch (child.getName()) {
@@ -167,7 +174,17 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
                     return t;
                 }
                 List<Xml.Tag> missing = missingParameters(t);
-                return missing.isEmpty() ? t : withParameters(t, missing);
+                if (missing.isEmpty()) {
+                    return t;
+                }
+                Cursor parent = getCursor().getParentOrThrow();
+                Xml.Tag p = t.getChild("configuration").isPresent() ? t :
+                        AddToTagVisitor.addToTag(t, Xml.Tag.build("<configuration/>"), parent);
+                Xml.Tag configuration = p.getChild("configuration").orElseThrow(IllegalStateException::new);
+                for (Xml.Tag parameter : missing) {
+                    p = AddToTagVisitor.addToTag(p, configuration, parameter, parent);
+                }
+                return p;
             }
 
             /**
@@ -182,7 +199,7 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
                 if (unset(plugin, "javaTargetDir", "sourceGenerationDirectory")) {
                     missing.add(parameterTag("javaTargetDir", userProperty("sourceGenerationDirectory") == null ?
                             "${project.build.directory}/generated-sources/xmlbeans" :
-                            inProjectDirectory(userPropertyReference("sourceGenerationDirectory"))));
+                            inProjectDirectory("${xmlbeans.sourceGenerationDirectory}")));
                 }
                 if (unset(plugin, "sourceSchemas", "sourceSchemas") && !configures(plugin, "recurseSourceSubdirs")) {
                     // The codehaus plugin compiles every **/*.xsd and **/*.wsdl, while the XMLBeans plugin only looks
@@ -194,7 +211,7 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
                 if (unset(plugin, "xmlConfigs", "xmlConfigs")) {
                     String xmlConfigDir = inherited("defaultXmlConfigDir");
                     if (xmlConfigDir == null && userProperty("defaultXmlConfigDir") != null) {
-                        xmlConfigDir = userPropertyReference("defaultXmlConfigDir");
+                        xmlConfigDir = "${xmlbeans.defaultXmlConfigDir}";
                     }
                     String xmlConfigs = xmlConfigsIn(module, xmlConfigDir == null ? DEFAULT_XML_CONFIG_DIR : xmlConfigDir);
                     if (!xmlConfigs.isEmpty()) {
@@ -203,7 +220,7 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
                 }
                 if (unset(plugin, "catalogLocation", "catalogLocation")) {
                     if (userProperty("catalogLocation") != null) {
-                        missing.add(parameterTag("catalogLocation", inProjectDirectory(userPropertyReference("catalogLocation"))));
+                        missing.add(parameterTag("catalogLocation", inProjectDirectory("${xmlbeans.catalogLocation}")));
                     } else if (acc.sourcePaths.contains(module + DEFAULT_CATALOG)) {
                         missing.add(parameterTag("catalogLocation", BASEDIR + DEFAULT_CATALOG));
                     }
@@ -211,34 +228,14 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
                 ResolvedPom pom = getResolutionResult().getPom();
                 if (!SourceVersion.isName(pom.getGroupId() + "." + pom.getArtifactId())) {
                     String name = javaIdentifier(pom.getArtifactId());
+                    StringJoiner repackage = new StringJoiner(".", "", "." + name + ".metadata");
+                    for (String segment : pom.getGroupId().split("\\.")) {
+                        repackage.add(javaIdentifier(segment));
+                    }
                     missing.add(parameterTag("name", name));
-                    missing.add(parameterTag("repackage", javaPackage(pom.getGroupId()) + "." + name + ".metadata"));
+                    missing.add(parameterTag("repackage", repackage.toString()));
                 }
                 return missing;
-            }
-
-            private Xml.Tag withParameters(Xml.Tag plugin, List<Xml.Tag> parameters) {
-                Xml.Tag p = plugin.getChild("configuration").isPresent() ? plugin :
-                        AddToTagVisitor.addToTag(plugin, Xml.Tag.build("<configuration/>"), getCursor().getParentOrThrow());
-                Xml.Tag configuration = p.getChild("configuration").orElseThrow(IllegalStateException::new);
-                Xml.Tag extended = configuration;
-                for (Xml.Tag parameter : parameters) {
-                    extended = AddToTagVisitor.addToTag(extended, parameter, new Cursor(getCursor().getParentOrThrow(), p));
-                }
-                Xml.Tag replaced = extended;
-                return mapTagChildren(p, child -> child == configuration ? replaced : child);
-            }
-
-            /**
-             * Whether this POM, or one it inherits from, keeps the codehaus plugin.
-             */
-            private boolean kept() {
-                for (MavenResolutionResult pom = getResolutionResult(); pom != null; pom = pom.getParent()) {
-                    if (acc.keep.contains(pathOf(pom))) {
-                        return true;
-                    }
-                }
-                return false;
             }
 
             /**
@@ -271,15 +268,11 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
                 return getResolutionResult().getPom().getProperties().get("xmlbeans." + codehausParameter);
             }
 
-            private String userPropertyReference(String codehausParameter) {
-                return "${xmlbeans." + codehausParameter + "}";
-            }
-
             /**
              * The directory of this POM, relative to the root of the repository, ending in a slash unless it is the root.
              */
             private String module() {
-                String pomPath = unixPath(getCursor().firstEnclosingOrThrow(Xml.Document.class).getSourcePath());
+                String pomPath = PathUtils.toSlashPath(getCursor().firstEnclosingOrThrow(Xml.Document.class).getSourcePath());
                 return pomPath.substring(0, pomPath.lastIndexOf('/') + 1);
             }
 
@@ -346,7 +339,7 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
                 List<String> items = new ArrayList<>();
                 if (parameter.getChildren().isEmpty()) {
                     for (String value : parameter.getValue().orElse("").split(",")) {
-                        if (!value.trim().isEmpty()) {
+                        if (!StringUtils.isBlank(value)) {
                             items.add(value.trim());
                         }
                     }
@@ -368,15 +361,15 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
             private String inProjectDirectory(String path) {
                 String p = path.trim();
                 String resolved = resolve(p);
-                if (p.isEmpty() || resolved.startsWith("${") || isAbsolute(resolved)) {
+                if (p.isEmpty() || resolved.startsWith("${") || ABSOLUTE.matcher(resolved).find()) {
                     return p;
                 }
-                return BASEDIR + withoutDotSlash(p);
+                return BASEDIR + p.replaceFirst("^\\./", "");
             }
 
             private String xmlConfigsIn(String module, String xmlConfigDir) {
-                String dir = withoutDotSlash(resolve(xmlConfigDir).replaceFirst("^\\$\\{(project\\.)?basedir}/", ""));
-                if (dir.contains("${") || isAbsolute(dir)) {
+                String dir = resolve(xmlConfigDir).replaceFirst("^\\$\\{(project\\.)?basedir}/", "").replaceFirst("^\\./", "");
+                if (dir.contains("${") || ABSOLUTE.matcher(dir).find()) {
                     return "";
                 }
                 String prefix = module + (dir.endsWith("/") ? dir : dir + "/");
@@ -415,32 +408,39 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
     private static boolean keepsCodehausPlugin(MavenResolutionResult pom) {
         Plugin plugin = codehausPlugin(pom.getPom().getPlugins());
         Plugin managed = codehausPlugin(pom.getPom().getPluginManagement());
+        if (plugin == null && managed == null) {
+            return false;
+        }
         if (plugin != null && hasUnsupportedUse(plugin) || managed != null && hasUnsupportedUse(managed)) {
             return true;
         }
         boolean declared = false;
         boolean managedHere = false;
         for (MavenResolutionResult p = pom; p != null; p = p.getParent()) {
-            declared |= codehausPlugin(declared(p.getPom().getRequested(), false)) != null;
-            managedHere |= codehausPlugin(declared(p.getPom().getRequested(), true)) != null;
+            declared |= declaresCodehausPlugin(p.getPom().getRequested(), false);
+            managedHere |= declaresCodehausPlugin(p.getPom().getRequested(), true);
         }
         return plugin != null && !declared || managed != null && !managedHere;
     }
 
     /**
-     * The plugins, or managed plugins, that the POM itself declares, in its build and in its profiles.
+     * Whether the POM itself declares the codehaus plugin, or manages it, in its build or in one of its profiles.
      */
-    private static List<Plugin> declared(Pom pom, boolean managed) {
-        List<Plugin> plugins = new ArrayList<>(managed ? pom.getPluginManagement() : pom.getPlugins());
-        for (Profile profile : pom.getProfiles()) {
-            plugins.addAll(managed ? profile.getPluginManagement() : profile.getPlugins());
+    private static boolean declaresCodehausPlugin(Pom pom, boolean managed) {
+        if (codehausPlugin(managed ? pom.getPluginManagement() : pom.getPlugins()) != null) {
+            return true;
         }
-        return plugins;
+        for (Profile profile : pom.getProfiles()) {
+            if (codehausPlugin(managed ? profile.getPluginManagement() : profile.getPlugins()) != null) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String pathOf(MavenResolutionResult pom) {
         Path path = pom.getPom().getRequested().getSourcePath();
-        return path == null ? "" : unixPath(path);
+        return path == null ? "" : PathUtils.toSlashPath(path);
     }
 
     private static boolean hasUnsupportedUse(Plugin plugin) {
@@ -457,8 +457,8 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
     }
 
     private static boolean hasUnsupportedUse(Xml.Tag plugin) {
-        for (Xml.Tag execution : children(plugin, "executions", "execution")) {
-            for (Xml.Tag goal : children(execution, "goals", "goal")) {
+        for (Xml.Tag execution : plugin.getChild("executions").map(e -> e.getChildren("execution")).orElse(emptyList())) {
+            for (Xml.Tag goal : execution.getChild("goals").map(g -> g.getChildren("goal")).orElse(emptyList())) {
                 if ("xmlbeans-test".equals(goal.getValue().orElse(null))) {
                     return true;
                 }
@@ -474,32 +474,8 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
         return plugin.getChild("configuration").flatMap(c -> c.getChild(parameter)).isPresent();
     }
 
-    private static List<Xml.Tag> children(Xml.Tag parent, String container, String element) {
-        return parent.getChild(container).map(c -> c.getChildren(element)).orElse(emptyList());
-    }
-
     private static Xml.Tag parameterTag(String name, String value) {
         return Xml.Tag.build("<" + name + ">" + value + "</" + name + ">");
-    }
-
-    private static String unixPath(Path path) {
-        return PathUtils.separatorsToUnix(path.toString());
-    }
-
-    private static String withoutDotSlash(String path) {
-        return path.startsWith("./") ? path.substring(2) : path;
-    }
-
-    private static boolean isAbsolute(String path) {
-        return path.startsWith("/") || WINDOWS_ABSOLUTE.matcher(path).matches();
-    }
-
-    private static String javaPackage(String groupId) {
-        StringJoiner joined = new StringJoiner(".");
-        for (String segment : groupId.split("\\.")) {
-            joined.add(javaIdentifier(segment));
-        }
-        return joined.toString();
     }
 
     private static String javaIdentifier(String name) {
