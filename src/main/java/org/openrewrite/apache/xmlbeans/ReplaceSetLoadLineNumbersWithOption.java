@@ -21,17 +21,12 @@ import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaIsoVisitor;
+import org.openrewrite.java.JavaParser;
+import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
-import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
-import org.openrewrite.java.tree.JavaType;
-import org.openrewrite.java.tree.Space;
-import org.openrewrite.marker.Markers;
 
-import static java.util.Collections.emptyList;
-import static java.util.Collections.singletonList;
-import static org.openrewrite.Tree.randomId;
 import static org.openrewrite.apache.xmlbeans.ReplaceXmlOptionsPutWithSetters.XML_OPTIONS;
 import static org.openrewrite.apache.xmlbeans.ReplaceXmlOptionsPutWithSetters.xmlOptionsConstant;
 
@@ -54,11 +49,10 @@ public class ReplaceSetLoadLineNumbersWithOption extends Recipe {
             @Override
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
-                if (!SET_LOAD_LINE_NUMBERS.matches(m) || m.getMethodType() == null) {
+                if (!SET_LOAD_LINE_NUMBERS.matches(m) || m.getSelect() == null) {
                     return m;
                 }
-                Expression argument = m.getArguments().get(0);
-                String key = xmlOptionsConstant(argument);
+                String key = xmlOptionsConstant(m.getArguments().get(0));
                 if (key == null) {
                     return m;
                 }
@@ -70,16 +64,11 @@ public class ReplaceSetLoadLineNumbersWithOption extends Recipe {
                 } else {
                     return m;
                 }
-                if (argument instanceof J.Identifier) {
-                    maybeRemoveImport(XML_OPTIONS + "." + key);
-                }
-                JavaType.Method type = m.getMethodType()
-                        .withName(name)
-                        .withParameterNames(emptyList())
-                        .withParameterTypes(emptyList());
-                return m.withName(m.getName().withSimpleName(name).withType(type))
-                        .withMethodType(type)
-                        .withArguments(singletonList(new J.Empty(randomId(), Space.EMPTY, Markers.EMPTY)));
+                maybeRemoveImport(XML_OPTIONS + "." + key);
+                return JavaTemplate.builder("#{any(" + XML_OPTIONS + ")}." + name + "()")
+                        .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "xmlbeans-5"))
+                        .build()
+                        .apply(getCursor(), m.getCoordinates().replace(), m.getSelect());
             }
         });
     }
