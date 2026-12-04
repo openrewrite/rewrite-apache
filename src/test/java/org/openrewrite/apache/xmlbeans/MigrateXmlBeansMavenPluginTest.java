@@ -392,6 +392,79 @@ class MigrateXmlBeansMavenPluginTest implements RewriteTest {
     }
 
     @Test
+    void executionXmlConfigDirAndSchemas() {
+        rewriteRun(
+          //language=xml
+          text("<xb:config/>", spec -> spec.path("schemas/src/orders/orders.xsdconfig")),
+          //language=xml
+          pomXml(
+            """
+              <project>
+                  <modelVersion>4.0.0</modelVersion>
+                  <groupId>org.example</groupId>
+                  <artifactId>schemas</artifactId>
+                  <version>1.0.0</version>
+                  <build>
+                      <plugins>
+                          <plugin>
+                              <groupId>org.codehaus.mojo</groupId>
+                              <artifactId>xmlbeans-maven-plugin</artifactId>
+                              <executions>
+                                  <execution>
+                                      <goals>
+                                          <goal>xmlbeans</goal>
+                                      </goals>
+                                      <configuration>
+                                          <defaultXmlConfigDir>src/orders</defaultXmlConfigDir>
+                                          <sourceSchemas>orders.xsd</sourceSchemas>
+                                      </configuration>
+                                  </execution>
+                              </executions>
+                          </plugin>
+                      </plugins>
+                  </build>
+              </project>
+              """,
+            """
+              <project>
+                  <modelVersion>4.0.0</modelVersion>
+                  <groupId>org.example</groupId>
+                  <artifactId>schemas</artifactId>
+                  <version>1.0.0</version>
+                  <build>
+                      <plugins>
+                          <plugin>
+                              <groupId>org.apache.xmlbeans</groupId>
+                              <artifactId>xmlbeans</artifactId>
+                              <executions>
+                                  <execution>
+                                      <goals>
+                                          <goal>compile</goal>
+                                      </goals>
+                                      <configuration>
+                                          <xmlConfigs>${project.basedir}/src/orders/orders.xsdconfig</xmlConfigs>
+                                          <sourceSchemas>orders.xsd</sourceSchemas>
+                                          <recurseSourceSubdirs>false</recurseSourceSubdirs>
+                                      </configuration>
+                                  </execution>
+                              </executions>
+                              <configuration>
+                                  <sourceDir>${project.basedir}/src/main/xsd</sourceDir>
+                                  <javaTargetDir>${project.build.directory}/generated-sources/xmlbeans</javaTargetDir>
+                                  <sourceSchemas>*.xsd,*.wsdl</sourceSchemas>
+                                  <recurseSourceSubdirs>true</recurseSourceSubdirs>
+                              </configuration>
+                          </plugin>
+                      </plugins>
+                  </build>
+              </project>
+              """,
+            spec -> spec.path("schemas/pom.xml")
+          )
+        );
+    }
+
+    @Test
     void explicitXmlConfigDir() {
         rewriteRun(
           //language=xml

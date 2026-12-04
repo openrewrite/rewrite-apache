@@ -294,9 +294,16 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
              * @param parent A cursor on the plugin or execution the configuration belongs to.
              */
             private Xml.Tag mapConfiguration(Xml.Tag configuration, Cursor parent) {
+                boolean execution = parent.getValue() instanceof Xml.Tag && "execution".equals(((Xml.Tag) parent.getValue()).getName());
                 boolean[] schemasInSubdirectories = {false};
                 Xml.Tag mapped = mapTagChildren(configuration, parameter -> {
                     String name = parameter.getName();
+                    if ("defaultXmlConfigDir".equals(name) && execution && !isManagedPluginTag() &&
+                        !configuration.getChild("xmlConfigs").isPresent()) {
+                        // The configuration of the plugin, which missingParameters reads, does not hold this one
+                        String xmlConfigs = xmlConfigsIn(module(), parameter.getValue().orElse(""));
+                        return xmlConfigs.isEmpty() ? null : parameterTag("xmlConfigs", xmlConfigs).withPrefix(parameter.getPrefix());
+                    }
                     if (DROPPED_PARAMETERS.contains(name)) {
                         return null;
                     }
@@ -326,8 +333,13 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
                     }
                     return parameter;
                 });
-                if (schemasInSubdirectories[0] && !mapped.getChild("recurseSourceSubdirs").isPresent()) {
-                    mapped = AddToTagVisitor.addToTag(mapped, parameterTag("recurseSourceSubdirs", "true"), parent);
+                if (!mapped.getChild("recurseSourceSubdirs").isPresent()) {
+                    if (schemasInSubdirectories[0]) {
+                        mapped = AddToTagVisitor.addToTag(mapped, parameterTag("recurseSourceSubdirs", "true"), parent);
+                    } else if (execution && mapped.getChild("sourceSchemas").isPresent()) {
+                        // The plugin configuration may recurse for the default schemas, which this execution replaces
+                        mapped = AddToTagVisitor.addToTag(mapped, parameterTag("recurseSourceSubdirs", "false"), parent);
+                    }
                 }
                 return mapped;
             }
