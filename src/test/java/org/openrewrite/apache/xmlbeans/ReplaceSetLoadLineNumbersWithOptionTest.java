@@ -118,6 +118,35 @@ class ReplaceSetLoadLineNumbersWithOptionTest implements RewriteTest {
         );
     }
 
+    @Test
+    void keepsCallOnItsOwnLine() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.xmlbeans.XmlOptions;
+
+              class Load {
+                  XmlOptions options() {
+                      return new XmlOptions().setLoadStripComments()
+                              .setLoadLineNumbers(XmlOptions.LOAD_LINE_NUMBERS_END_ELEMENT);
+                  }
+              }
+              """,
+            """
+              import org.apache.xmlbeans.XmlOptions;
+
+              class Load {
+                  XmlOptions options() {
+                      return new XmlOptions().setLoadStripComments()
+                              .setLoadLineNumbersEndElement();
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 

@@ -144,21 +144,21 @@ public class ReplaceXmlOptionsPutWithSetters extends Recipe {
                         return m;
                     }
                     call = setter + "()";
-                    parameters = new Object[]{m.getSelect()};
+                    parameters = new Object[0];
                 } else {
                     ValueSetter setter = VALUE_SETTERS.get(key);
                     if (setter == null || !TypeUtils.isAssignableTo(setter.getParameterType(), args.get(1).getType())) {
                         return m;
                     }
                     call = setter.getName() + "(#{any()})";
-                    parameters = new Object[]{m.getSelect(), args.get(1)};
+                    parameters = new Object[]{args.get(1)};
                 }
 
                 maybeRemoveImport(XML_OPTIONS + "." + key);
-                return JavaTemplate.builder("#{any(" + XML_OPTIONS + ")}." + call)
+                return JavaTemplate.builder(call)
                         .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "xmlbeans-5"))
                         .build()
-                        .apply(getCursor(), m.getCoordinates().replace(), parameters);
+                        .apply(getCursor(), m.getCoordinates().replaceMethod(), parameters);
             }
         });
     }

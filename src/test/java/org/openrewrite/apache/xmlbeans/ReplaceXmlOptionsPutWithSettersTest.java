@@ -209,6 +209,43 @@ class ReplaceXmlOptionsPutWithSettersTest implements RewriteTest {
         );
     }
 
+    @Test
+    void keepsCallOnItsOwnLine() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.xmlbeans.XmlOptions;
+
+              class Export {
+                  void configure(Export export) {
+                      export.options()
+                              .put(XmlOptions.SAVE_PRETTY_PRINT_INDENT, 3);
+                  }
+
+                  XmlOptions options() {
+                      return new XmlOptions();
+                  }
+              }
+              """,
+            """
+              import org.apache.xmlbeans.XmlOptions;
+
+              class Export {
+                  void configure(Export export) {
+                      export.options()
+                              .setSavePrettyPrintIndent(3);
+                  }
+
+                  XmlOptions options() {
+                      return new XmlOptions();
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 

@@ -65,10 +65,13 @@ public class ReplaceSetLoadLineNumbersWithOption extends Recipe {
                     return m;
                 }
                 maybeRemoveImport(XML_OPTIONS + "." + key);
-                return JavaTemplate.builder("#{any(" + XML_OPTIONS + ")}." + name + "()")
+                // Replaces the whole call, as `replaceMethod()` would resolve the setter against the 2.x type, which lacks it
+                J.MethodInvocation replaced = JavaTemplate.builder("#{any(" + XML_OPTIONS + ")}." + name + "()")
                         .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "xmlbeans-5"))
                         .build()
                         .apply(getCursor(), m.getCoordinates().replace(), m.getSelect());
+                // Keeps a call that stands on its own line in a chain there
+                return replaced.getPadding().withSelect(replaced.getPadding().getSelect().withAfter(m.getPadding().getSelect().getAfter()));
             }
         });
     }
