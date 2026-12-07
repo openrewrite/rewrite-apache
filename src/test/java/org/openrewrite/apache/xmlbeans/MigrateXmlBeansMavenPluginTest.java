@@ -1285,6 +1285,63 @@ class MigrateXmlBeansMavenPluginTest implements RewriteTest {
     }
 
     @Test
+    void classGenerationDirectoryFromUserProperty() {
+        rewriteRun(
+          //language=xml
+          pomXml(
+            """
+              <project>
+                  <modelVersion>4.0.0</modelVersion>
+                  <groupId>org.example</groupId>
+                  <artifactId>schemas</artifactId>
+                  <version>1.0.0</version>
+                  <properties>
+                      <xmlbeans.classGenerationDirectory>target/xmlbeans-classes</xmlbeans.classGenerationDirectory>
+                  </properties>
+                  <build>
+                      <plugins>
+                          <plugin>
+                              <groupId>org.codehaus.mojo</groupId>
+                              <artifactId>xmlbeans-maven-plugin</artifactId>
+                              <configuration>
+                                  <schemaDirectory>src/xsd</schemaDirectory>
+                                  <sourceSchemas>orders.xsd</sourceSchemas>
+                              </configuration>
+                          </plugin>
+                      </plugins>
+                  </build>
+              </project>
+              """,
+            """
+              <project>
+                  <modelVersion>4.0.0</modelVersion>
+                  <groupId>org.example</groupId>
+                  <artifactId>schemas</artifactId>
+                  <version>1.0.0</version>
+                  <properties>
+                      <xmlbeans.classGenerationDirectory>target/xmlbeans-classes</xmlbeans.classGenerationDirectory>
+                  </properties>
+                  <build>
+                      <plugins>
+                          <plugin>
+                              <groupId>org.apache.xmlbeans</groupId>
+                              <artifactId>xmlbeans</artifactId>
+                              <configuration>
+                                  <sourceDir>${project.basedir}/src/xsd</sourceDir>
+                                  <sourceSchemas>orders.xsd</sourceSchemas>
+                                  <javaTargetDir>${project.build.directory}/generated-sources/xmlbeans</javaTargetDir>
+                                  <classTargetDir>${project.basedir}/${xmlbeans.classGenerationDirectory}</classTargetDir>
+                              </configuration>
+                          </plugin>
+                      </plugins>
+                  </build>
+              </project>
+              """
+          )
+        );
+    }
+
+    @Test
     void xmlConfigDirOutsideModule() {
         rewriteRun(
           //language=xml

@@ -202,6 +202,9 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
                             "${project.build.directory}/generated-sources/xmlbeans" :
                             inProjectDirectory("${xmlbeans.sourceGenerationDirectory}")));
                 }
+                if (unset(plugin, "classTargetDir", "classGenerationDirectory") && userProperty("classGenerationDirectory") != null) {
+                    missing.add(parameterTag("classTargetDir", inProjectDirectory("${xmlbeans.classGenerationDirectory}")));
+                }
                 if (unset(plugin, "sourceSchemas", "sourceSchemas") && !configures(plugin, "recurseSourceSubdirs")) {
                     // The codehaus plugin compiles every **/*.xsd and **/*.wsdl, while the XMLBeans plugin only looks
                     // at the top of the source directory and also takes *.java there
