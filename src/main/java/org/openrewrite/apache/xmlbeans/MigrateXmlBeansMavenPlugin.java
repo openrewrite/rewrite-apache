@@ -51,7 +51,6 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
     private static final String CODEHAUS_ARTIFACT_ID = "xmlbeans-maven-plugin";
     private static final String XMLBEANS_GROUP_ID = "org.apache.xmlbeans";
     private static final String BASEDIR = "${project.basedir}/";
-    private static final String DEFAULT_XML_CONFIG_DIR = "src/main/xsdconfig";
     private static final String DEFAULT_CATALOG = "src/main/catalog/resolver-catalog.xml";
     private static final Pattern ABSOLUTE = Pattern.compile("^(/|[A-Za-z]:[\\\\/])");
 
@@ -193,37 +192,39 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
              */
             private List<Xml.Tag> missingParameters(Xml.Tag plugin) {
                 List<Xml.Tag> missing = new ArrayList<>();
-                if (unset(plugin, "sourceDir", "schemaDirectory")) {
+                if (unset(plugin, "schemaDirectory")) {
                     missing.add(parameterTag("sourceDir", BASEDIR + "src/main/xsd"));
                 }
-                if (unset(plugin, "javaTargetDir", "sourceGenerationDirectory")) {
-                    missing.add(parameterTag("javaTargetDir", userProperty("sourceGenerationDirectory") == null ?
-                            "${project.build.directory}/generated-sources/xmlbeans" :
-                            inProjectDirectory("${xmlbeans.sourceGenerationDirectory}")));
+                if (unset(plugin, "sourceGenerationDirectory")) {
+                    String property = userProperty("sourceGenerationDirectory");
+                    missing.add(parameterTag("javaTargetDir", property == null ?
+                            "${project.build.directory}/generated-sources/xmlbeans" : inProjectDirectory(property)));
                 }
-                if (unset(plugin, "classTargetDir", "classGenerationDirectory") && userProperty("classGenerationDirectory") != null) {
-                    missing.add(parameterTag("classTargetDir", inProjectDirectory("${xmlbeans.classGenerationDirectory}")));
+                String classProperty = userProperty("classGenerationDirectory");
+                if (unset(plugin, "classGenerationDirectory") && classProperty != null) {
+                    missing.add(parameterTag("classTargetDir", inProjectDirectory(classProperty)));
                 }
-                if (unset(plugin, "sourceSchemas", "sourceSchemas") && !configures(plugin, "recurseSourceSubdirs")) {
+                if (unset(plugin, "sourceSchemas") && !configures(plugin, "recurseSourceSubdirs")) {
                     // The codehaus plugin compiles every **/*.xsd and **/*.wsdl, while the XMLBeans plugin only looks
                     // at the top of the source directory and also takes *.java there
                     missing.add(parameterTag("sourceSchemas", "*.xsd,*.wsdl"));
                     missing.add(parameterTag("recurseSourceSubdirs", "true"));
                 }
                 String module = module();
-                if (unset(plugin, "xmlConfigs", "xmlConfigs")) {
+                if (unset(plugin, "xmlConfigs")) {
                     String xmlConfigDir = inherited("defaultXmlConfigDir");
-                    if (xmlConfigDir == null && userProperty("defaultXmlConfigDir") != null) {
-                        xmlConfigDir = "${xmlbeans.defaultXmlConfigDir}";
+                    if (xmlConfigDir == null) {
+                        xmlConfigDir = userProperty("defaultXmlConfigDir");
                     }
-                    String xmlConfigs = xmlConfigsIn(module, xmlConfigDir == null ? DEFAULT_XML_CONFIG_DIR : xmlConfigDir);
+                    String xmlConfigs = xmlConfigsIn(module, xmlConfigDir == null ? "src/main/xsdconfig" : xmlConfigDir);
                     if (!xmlConfigs.isEmpty()) {
                         missing.add(parameterTag("xmlConfigs", xmlConfigs));
                     }
                 }
-                if (unset(plugin, "catalogLocation", "catalogLocation")) {
-                    if (userProperty("catalogLocation") != null) {
-                        missing.add(parameterTag("catalogLocation", inProjectDirectory("${xmlbeans.catalogLocation}")));
+                if (unset(plugin, "catalogLocation")) {
+                    String property = userProperty("catalogLocation");
+                    if (property != null) {
+                        missing.add(parameterTag("catalogLocation", inProjectDirectory(property)));
                     } else if (acc.sourcePaths.contains(module + DEFAULT_CATALOG)) {
                         missing.add(parameterTag("catalogLocation", BASEDIR + DEFAULT_CATALOG));
                     }
@@ -242,11 +243,12 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
             }
 
             /**
-             * Whether neither the plugin sets the parameter, nor the configuration it inherits sets the codehaus
-             * parameter it replaces.
+             * Whether neither the plugin, or execution, sets the XMLBeans parameter that replaces a codehaus parameter,
+             * nor the configuration it inherits sets the codehaus parameter.
              */
-            private boolean unset(Xml.Tag plugin, String parameter, String codehausParameter) {
-                return !configures(plugin, parameter) && inherited(codehausParameter) == null;
+            private boolean unset(Xml.Tag plugin, String codehausParameter) {
+                return !configures(plugin, PATH_PARAMETERS.getOrDefault(codehausParameter, codehausParameter)) &&
+                       inherited(codehausParameter) == null;
             }
 
             /**
@@ -264,11 +266,12 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
             }
 
             /**
-             * The value of the user property the codehaus plugin reads a parameter from when no configuration sets it,
-             * such as {@code xmlbeans.sourceGenerationDirectory}.
+             * A reference to the user property the codehaus plugin reads a parameter from when no configuration sets
+             * it, such as {@code ${xmlbeans.sourceGenerationDirectory}}, where the POM defines that property.
              */
             private @Nullable String userProperty(String codehausParameter) {
-                return getResolutionResult().getPom().getProperties().get("xmlbeans." + codehausParameter);
+                String property = "xmlbeans." + codehausParameter;
+                return getResolutionResult().getPom().getProperties().containsKey(property) ? "${" + property + "}" : null;
             }
 
             /**
@@ -304,7 +307,7 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
                     // The codehaus plugin only falls back to this directory where no configuration, the execution's or
                     // the plugin's, gives xmlConfigs
                     if ("defaultXmlConfigDir".equals(name) && execution && !isManagedPluginTag() &&
-                        !configuration.getChild("xmlConfigs").isPresent() && inherited("xmlConfigs") == null) {
+                        unset((Xml.Tag) parent.getValue(), "xmlConfigs")) {
                         // The configuration of the plugin, which missingParameters reads, does not hold this one
                         String xmlConfigs = xmlConfigsIn(module(), parameter.getValue().orElse(""));
                         return xmlConfigs.isEmpty() ? null : parameterTag("xmlConfigs", xmlConfigs).withPrefix(parameter.getPrefix());
