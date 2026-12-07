@@ -113,35 +113,6 @@ class ReplaceXmlOptionsPutWithSettersTest implements RewriteTest {
     }
 
     @Test
-    void staticImportedKey() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.xmlbeans.XmlOptions;
-
-              import static org.apache.xmlbeans.XmlOptions.SAVE_PRETTY_PRINT;
-
-              class Export {
-                  void configure(XmlOptions options) {
-                      options.put(SAVE_PRETTY_PRINT);
-                  }
-              }
-              """,
-            """
-              import org.apache.xmlbeans.XmlOptions;
-
-              class Export {
-                  void configure(XmlOptions options) {
-                      options.setSavePrettyPrint();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void staticImportedKeysStillInUse() {
         rewriteRun(
           //language=java

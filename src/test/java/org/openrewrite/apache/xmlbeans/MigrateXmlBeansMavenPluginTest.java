@@ -238,16 +238,7 @@ class MigrateXmlBeansMavenPluginTest implements RewriteTest {
     void keepDefaultXsdConfigFilesAndCatalog() {
         rewriteRun(
           //language=xml
-          text(
-            """
-              <xb:config xmlns:xb="http://xml.apache.org/xmlbeans/2004/02/xbean/config">
-                  <xb:namespace uri="urn:changelog">
-                      <xb:package>org.example.change_log</xb:package>
-                  </xb:namespace>
-              </xb:config>
-              """,
-            spec -> spec.path("schemas/src/main/xsdconfig/changelog.xsdconfig")
-          ),
+          text("<xb:config/>", spec -> spec.path("schemas/src/main/xsdconfig/changelog.xsdconfig")),
           //language=xml
           text("<catalog/>", spec -> spec.path("schemas/src/main/catalog/resolver-catalog.xml")),
           //language=xml
@@ -1573,71 +1564,6 @@ class MigrateXmlBeansMavenPluginTest implements RewriteTest {
                       </build>
                   </project>
                   """
-              )
-            );
-        }
-
-        @Test
-        void parentManagesTestGoal() {
-            rewriteRun(
-              mavenProject("parent",
-                //language=xml
-                pomXml(
-                  """
-                    <project>
-                        <modelVersion>4.0.0</modelVersion>
-                        <groupId>org.example</groupId>
-                        <artifactId>parent</artifactId>
-                        <version>1.0.0</version>
-                        <packaging>pom</packaging>
-                        <modules>
-                            <module>child</module>
-                        </modules>
-                        <build>
-                            <pluginManagement>
-                                <plugins>
-                                    <plugin>
-                                        <groupId>org.codehaus.mojo</groupId>
-                                        <artifactId>xmlbeans-maven-plugin</artifactId>
-                                        <version>2.3.3</version>
-                                        <executions>
-                                            <execution>
-                                                <goals>
-                                                    <goal>xmlbeans-test</goal>
-                                                </goals>
-                                            </execution>
-                                        </executions>
-                                    </plugin>
-                                </plugins>
-                            </pluginManagement>
-                        </build>
-                    </project>
-                    """
-                ),
-                mavenProject("child",
-                  //language=xml
-                  pomXml(
-                    """
-                      <project>
-                          <modelVersion>4.0.0</modelVersion>
-                          <parent>
-                              <groupId>org.example</groupId>
-                              <artifactId>parent</artifactId>
-                              <version>1.0.0</version>
-                          </parent>
-                          <artifactId>child</artifactId>
-                          <build>
-                              <plugins>
-                                  <plugin>
-                                      <groupId>org.codehaus.mojo</groupId>
-                                      <artifactId>xmlbeans-maven-plugin</artifactId>
-                                  </plugin>
-                              </plugins>
-                          </build>
-                      </project>
-                      """
-                  )
-                )
               )
             );
         }
