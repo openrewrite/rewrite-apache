@@ -15,6 +15,7 @@
  */
 package org.openrewrite.apache.httpclient5;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.InMemoryExecutionContext;
@@ -190,4 +191,47 @@ class MigrateRenamedTypesTest implements RewriteTest {
         );
     }
 
+    @Nested
+    class NoChange {
+
+        @Test
+        void alreadyMigrated() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.apache.hc.client5.http.classic.methods.HttpGet;
+                  import org.apache.hc.client5.http.entity.mime.HttpMultipartMode;
+                  import org.apache.hc.client5.http.entity.mime.MultipartEntityBuilder;
+                  import org.apache.hc.client5.http.impl.DefaultRedirectStrategy;
+                  import org.apache.hc.client5.http.impl.classic.BasicHttpClientResponseHandler;
+                  import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+                  import org.apache.hc.client5.http.impl.classic.HttpClients;
+                  import org.apache.hc.core5.http.HttpEntity;
+                  import org.apache.hc.core5.http.ProtocolVersion;
+                  import org.apache.hc.core5.http.message.StatusLine;
+
+                  import java.io.File;
+                  import java.io.IOException;
+
+                  class A {
+                      private static final StatusLine DEFAULT_STATUS = new StatusLine(new ProtocolVersion("HTTP", 1, 1), 200, "OK");
+
+                      CloseableHttpClient create() {
+                          return HttpClients.custom().setRedirectStrategy(new DefaultRedirectStrategy()).build();
+                      }
+
+                      String get(CloseableHttpClient client, String url) throws IOException {
+                          return client.execute(new HttpGet(url), new BasicHttpClientResponseHandler());
+                      }
+
+                      HttpEntity upload(File file) {
+                          return MultipartEntityBuilder.create().addBinaryBody("media", file).setMode(HttpMultipartMode.EXTENDED).build();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+    }
 }
