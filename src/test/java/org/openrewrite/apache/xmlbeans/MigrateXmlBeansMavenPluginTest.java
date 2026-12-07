@@ -1576,6 +1576,7 @@ class MigrateXmlBeansMavenPluginTest implements RewriteTest {
               )
             );
         }
+
         @Test
         void parentManagesTestGoal() {
             rewriteRun(

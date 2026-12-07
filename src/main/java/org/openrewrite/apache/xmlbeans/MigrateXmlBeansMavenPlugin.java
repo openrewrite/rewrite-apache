@@ -75,7 +75,6 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
     private static final Set<String> DROPPED_PARAMETERS = new HashSet<>(asList(
             "javaSource", "noJavac", "jaxb", "staleFile", "defaultXmlConfigDir", "generatedSchemaDirectory"));
 
-
     @Getter
     final String displayName = "Migrate `xmlbeans-maven-plugin` to the XMLBeans 5 plugin";
 
@@ -86,7 +85,7 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
             "Keeps the codehaus defaults the XMLBeans plugin does not share: `src/main/xsd` as the schema directory, " +
             "the `.xsd` and `.wsdl` files in its subdirectories too, " +
             "`target/generated-sources/xmlbeans` for the generated sources, the " +
-            "`.xsdconfig` files in `src/main/xsdconfig`, and `src/main/catalog/resolver-catalog.xml` as the catalog. Where the artifact id is no Java identifier, " +
+            "`.xsdconfig` files in `src/main/xsdconfig`, and `src/main/catalog/resolver-catalog.xml` as the catalog. Where the group id and artifact id do not form a Java package name, " +
             "sets `name` and `repackage`, without which the generated sources do not compile. " +
             "Leaves the codehaus plugin alone where a module runs its `xmlbeans-test` goal or gives it `xsdJars`, which the XMLBeans " +
             "plugin has no equivalent for, or inherits it from a parent POM outside the repository, which cannot be changed here. " +
