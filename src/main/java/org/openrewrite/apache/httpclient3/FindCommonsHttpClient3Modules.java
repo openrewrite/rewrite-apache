@@ -51,8 +51,11 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
 
     // A 3.x class named in text, such as `class="org.apache.commons.httpclient.HttpClient"` in an XML configuration
     private static final Pattern CLASS_NAME = Pattern.compile("org\\.apache\\.commons\\.httpclient\\.(?:[a-z_$][\\w$]*\\.)*[A-Z]");
-    // A logger named for a 3.x class in a logging configuration, which needs nothing of 3.x
-    private static final Pattern LOGGING = Pattern.compile("(?i)logger|category|logging|log4j");
+    // What comes right before a logger named for a 3.x class in a logging configuration, which needs nothing of 3.x,
+    // such as `log4j.logger.`, `logging.level.`, `logger.http.name = ` or `<logger name="`
+    private static final Pattern LOGGER_NAME = Pattern.compile(
+            "(?i)(?:\\b(?:logger|category|logging\\.level)\\.(?:[\\w-]+\\.)*|\\blogger\\.[\\w-]+\\.name\\s*=\\s*|" +
+            "<(?:logger|category)\\b[^>]*\\bname\\s*=\\s*[\"'])$");
 
     @Option(displayName = "Dependency change",
             description = "Which modules to mark, by what the migration of their Commons HttpClient 3.x code to 4.5.x " +
@@ -248,9 +251,7 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
         Matcher className = CLASS_NAME.matcher(text);
         while (className.find()) {
             int lineStart = text.lastIndexOf('\n', className.start()) + 1;
-            int lineEnd = text.indexOf('\n', className.start());
-            String line = text.substring(lineStart, lineEnd < 0 ? text.length() : lineEnd);
-            if (!LOGGING.matcher(line).find()) {
+            if (!LOGGER_NAME.matcher(text.substring(lineStart, className.start())).find()) {
                 return true;
             }
         }

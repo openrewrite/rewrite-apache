@@ -496,6 +496,54 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
     }
 
     @Test
+    void keepsCommonsHttpClientNamedInConfigurationBesideWordLogger() {
+        rewriteRun(
+          mavenProject("proj",
+            srcMainJava(java(MIGRATABLE, MIGRATED)),
+            srcMainResources(
+              //language=xml
+              xml(
+                """
+                  <beans>
+                      <bean id="auditLoggerClient" class="org.apache.commons.httpclient.HttpClient"/>
+                  </beans>
+                  """,
+                spec -> spec.path("applicationContext.xml")
+              )
+            ),
+            pomXml(POM, spec -> spec.after(pom -> assertThat(pom)
+              .contains("<artifactId>commons-httpclient</artifactId>")
+              .contains("<artifactId>httpclient</artifactId>")
+              .actual()))
+          )
+        );
+    }
+
+    @Test
+    void replacesDependencyBesideLogbackLoggerNamedForHttpClient3Class() {
+        rewriteRun(
+          mavenProject("proj",
+            srcMainJava(java(MIGRATABLE, MIGRATED)),
+            srcMainResources(
+              //language=xml
+              xml(
+                """
+                  <configuration>
+                      <logger name="org.apache.commons.httpclient.HttpMethodBase" level="ERROR"/>
+                  </configuration>
+                  """,
+                spec -> spec.path("logback.xml")
+              )
+            ),
+            pomXml(POM, spec -> spec.after(pom -> assertThat(pom)
+              .contains("<artifactId>httpclient</artifactId>")
+              .doesNotContain("<artifactId>commons-httpclient</artifactId>")
+              .actual()))
+          )
+        );
+    }
+
+    @Test
     void keepsCommonsHttpClientThatAnotherModuleGetsThroughThisOne() {
         rewriteRun(
           mavenProject("parent",
