@@ -354,6 +354,13 @@ recipeList:
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: org.apache.http.impl.client.ProxyAuthenticationStrategy
       newFullyQualifiedTypeName: org.apache.hc.client5.http.impl.DefaultAuthenticationStrategy
+  # 5.x's DefaultRedirectStrategy redirects every method, as LaxRedirectStrategy did in 4.x
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: org.apache.http.impl.client.LaxRedirectStrategy
+      newFullyQualifiedTypeName: org.apache.hc.client5.http.impl.DefaultRedirectStrategy
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: org.apache.http.impl.client.BasicResponseHandler
+      newFullyQualifiedTypeName: org.apache.hc.client5.http.impl.classic.BasicHttpClientResponseHandler
   - org.openrewrite.java.ChangePackage:
       oldPackageName: org.apache.http.impl.client
       newPackageName: org.apache.hc.client5.http.impl.classic
@@ -440,6 +447,9 @@ recipeList:
   - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
       existingFullyQualifiedConstantName: org.apache.http.entity.mime.HttpMultipartMode.BROWSER_COMPATIBLE
       fullyQualifiedConstantName: org.apache.hc.client5.http.entity.mime.HttpMultipartMode.LEGACY
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: org.apache.http.entity.mime.HttpMultipartMode.RFC6532
+      fullyQualifiedConstantName: org.apache.hc.client5.http.entity.mime.HttpMultipartMode.EXTENDED
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: org.apache.http.entity.mime.HttpMultipartMode
       newFullyQualifiedTypeName: org.apache.hc.client5.http.entity.mime.HttpMultipartMode
@@ -496,6 +506,9 @@ recipeList:
       oldPackageName: org.apache.http.io
       newPackageName: org.apache.hc.core5.http.io
 
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: org.apache.http.message.BasicStatusLine
+      newFullyQualifiedTypeName: org.apache.hc.core5.http.message.StatusLine
   - org.openrewrite.java.ChangePackage:
       oldPackageName: org.apache.http.message
       newPackageName: org.apache.hc.core5.http.message
