@@ -1340,6 +1340,86 @@ class MigrateXmlBeansMavenPluginTest implements RewriteTest {
         );
     }
 
+    @Test
+    void executionXmlConfigDirWithPluginXmlConfigs() {
+        rewriteRun(
+          //language=xml
+          text("<xb:config/>", spec -> spec.path("schemas/src/xsdconfig/orders.xsdconfig")),
+          //language=xml
+          text("<xb:config/>", spec -> spec.path("schemas/src/other/other.xsdconfig")),
+          //language=xml
+          pomXml(
+            """
+              <project>
+                  <modelVersion>4.0.0</modelVersion>
+                  <groupId>org.example</groupId>
+                  <artifactId>schemas</artifactId>
+                  <version>1.0.0</version>
+                  <build>
+                      <plugins>
+                          <plugin>
+                              <groupId>org.codehaus.mojo</groupId>
+                              <artifactId>xmlbeans-maven-plugin</artifactId>
+                              <executions>
+                                  <execution>
+                                      <goals>
+                                          <goal>xmlbeans</goal>
+                                      </goals>
+                                      <configuration>
+                                          <defaultXmlConfigDir>src/other</defaultXmlConfigDir>
+                                          <sourceSchemas>orders.xsd</sourceSchemas>
+                                      </configuration>
+                                  </execution>
+                              </executions>
+                              <configuration>
+                                  <xmlConfigs>
+                                      <xmlConfig>src/xsdconfig/orders.xsdconfig</xmlConfig>
+                                  </xmlConfigs>
+                              </configuration>
+                          </plugin>
+                      </plugins>
+                  </build>
+              </project>
+              """,
+            """
+              <project>
+                  <modelVersion>4.0.0</modelVersion>
+                  <groupId>org.example</groupId>
+                  <artifactId>schemas</artifactId>
+                  <version>1.0.0</version>
+                  <build>
+                      <plugins>
+                          <plugin>
+                              <groupId>org.apache.xmlbeans</groupId>
+                              <artifactId>xmlbeans</artifactId>
+                              <executions>
+                                  <execution>
+                                      <goals>
+                                          <goal>compile</goal>
+                                      </goals>
+                                      <configuration>
+                                          <sourceSchemas>orders.xsd</sourceSchemas>
+                                          <recurseSourceSubdirs>false</recurseSourceSubdirs>
+                                      </configuration>
+                                  </execution>
+                              </executions>
+                              <configuration>
+                                  <xmlConfigs>${project.basedir}/src/xsdconfig/orders.xsdconfig</xmlConfigs>
+                                  <sourceDir>${project.basedir}/src/main/xsd</sourceDir>
+                                  <javaTargetDir>${project.build.directory}/generated-sources/xmlbeans</javaTargetDir>
+                                  <sourceSchemas>*.xsd,*.wsdl</sourceSchemas>
+                                  <recurseSourceSubdirs>true</recurseSourceSubdirs>
+                              </configuration>
+                          </plugin>
+                      </plugins>
+                  </build>
+              </project>
+              """,
+            spec -> spec.path("schemas/pom.xml")
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 

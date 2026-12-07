@@ -299,8 +299,10 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
                 boolean[] schemasInSubdirectories = {false};
                 Xml.Tag mapped = mapTagChildren(configuration, parameter -> {
                     String name = parameter.getName();
+                    // The codehaus plugin only falls back to this directory where no configuration, the execution's or
+                    // the plugin's, gives xmlConfigs
                     if ("defaultXmlConfigDir".equals(name) && execution && !isManagedPluginTag() &&
-                        !configuration.getChild("xmlConfigs").isPresent()) {
+                        !configuration.getChild("xmlConfigs").isPresent() && inherited("xmlConfigs") == null) {
                         // The configuration of the plugin, which missingParameters reads, does not hold this one
                         String xmlConfigs = xmlConfigsIn(module(), parameter.getValue().orElse(""));
                         return xmlConfigs.isEmpty() ? null : parameterTag("xmlConfigs", xmlConfigs).withPrefix(parameter.getPrefix());
