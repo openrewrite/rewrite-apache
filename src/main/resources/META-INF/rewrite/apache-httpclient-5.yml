@@ -530,7 +530,6 @@ recipeList:
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: org.apache.http.Consts
       newFullyQualifiedTypeName: org.apache.hc.core5.http.Chars
-  # HTTP constants that HttpHeaders has under another name, or that live elsewhere in HttpClient 5
   - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
       existingFullyQualifiedConstantName: org.apache.http.protocol.HTTP.CR
       fullyQualifiedConstantName: org.apache.hc.core5.http.Chars.CR
@@ -570,7 +569,6 @@ recipeList:
   - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
       existingFullyQualifiedConstantName: org.apache.http.protocol.HTTP.DEF_PROTOCOL_CHARSET
       fullyQualifiedConstantName: java.nio.charset.StandardCharsets.US_ASCII
-  # HTTP String constants with no 5.x constant of the same value
   - org.openrewrite.java.ReplaceConstant:
       owningType: org.apache.http.protocol.HTTP
       constantName: CONN_CLOSE
