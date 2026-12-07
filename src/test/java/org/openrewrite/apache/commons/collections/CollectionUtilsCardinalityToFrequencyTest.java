@@ -15,6 +15,7 @@
  */
 package org.openrewrite.apache.commons.collections;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -143,11 +144,40 @@ class CollectionUtilsCardinalityToFrequencyTest implements RewriteTest {
         );
     }
 
+    @Test
+    void parenthesizedArguments() {
+        rewriteRun(
+          java(
+            """
+              import org.apache.commons.collections4.CollectionUtils;
+
+              class A {
+                  int count(String value, Iterable<String> values) {
+                      return CollectionUtils.cardinality((value), (values));
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.collections4.IterableUtils;
+
+              import java.util.Objects;
+
+              class A {
+                  int count(String value, Iterable<String> values) {
+                      return IterableUtils.frequency(Objects.requireNonNull(values), value);
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"java.util.List<Object>", "java.util.Set<Object>", "org.apache.commons.collections4.Bag<Object>",
       "Iterable<? super String>", "Iterable"})
     void iterableTypes(String iterableType) {
-        rewriteRun(java(
+        rewriteRun(
+          java(
           """
             import org.apache.commons.collections4.CollectionUtils;
 
@@ -256,71 +286,13 @@ class CollectionUtilsCardinalityToFrequencyTest implements RewriteTest {
           """.formatted(invocation)));
     }
 
-    @Test
-    void retainClassNameShadowedByLocalVariable() {
-        rewriteRun(java("""
-          import org.apache.commons.collections4.CollectionUtils;
-
-          class A {
-              int count(Object value, Iterable<Object> values) {
-                  CollectionUtils CollectionUtils = null;
-                  return CollectionUtils.cardinality(value, values);
-              }
-          }
-          """));
-    }
-
-    @Test
-    void retainMemberReferencesIncludingSameTypedParameters() {
-        rewriteRun(java("""
-          import org.apache.commons.collections4.CollectionUtils;
-
-          import java.util.function.ToIntBiFunction;
-
-          class A {
-              ToIntBiFunction<String, Iterable<? super String>> distinct = CollectionUtils::cardinality;
-              ToIntBiFunction<Iterable<Object>, Iterable<Object>> same = CollectionUtils::cardinality;
-          }
-          """));
-    }
-
-    @Test
-    void retainUnrelatedOverloadAndExistingFrequency() {
-        rewriteRun(java("""
-          import org.apache.commons.collections4.IterableUtils;
-
-          class A {
-              int cardinality(Object value, Iterable<Object> values) { return 42; }
-              int count(Object value, Iterable<Object> values) {
-                  return cardinality(value, values) + IterableUtils.frequency(values, value);
-              }
-          }
-          """));
-    }
-
-    @Test
-    void retainCommonsCollections3() {
-        rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "commons-collections-3")),
-          java("""
-            import org.apache.commons.collections.CollectionUtils;
-
-            class A {
-                int count(String value, java.util.Collection<String> values) {
-                    return CollectionUtils.cardinality(value, values);
-                }
-            }
-            """)
-        );
-    }
-
-    @ParameterizedTest
     @CsvSource({
       "nested, Objects", "nested, IterableUtils",
       "parameter, Objects", "parameter, IterableUtils",
       "local, Objects", "local, IterableUtils",
       "imported, Objects", "imported, IterableUtils"
     })
+    @ParameterizedTest
     void targetNamesRemainBoundToTheUtilityClasses(String scope, String name) {
         String importConflict = "imported".equals(scope) ? "import binding.Owner." + name + ";\n\n" : "";
         String nested = "nested".equals(scope) ? "    static class " + name + " {}\n\n" : "";
@@ -355,8 +327,8 @@ class CollectionUtilsCardinalityToFrequencyTest implements RewriteTest {
         rewriteRun(java(before, expected));
     }
 
-    @ParameterizedTest
     @CsvSource({"parameter, java", "parameter, org", "nested, java", "nested, org"})
+    @ParameterizedTest
     void retainShadowedPackageRoot(String scope, String name) {
         String nested = "nested".equals(scope) ? "    static class " + name + " {}\n\n" : "";
         String parameter = "parameter".equals(scope) ? ", Object " + name : "";
@@ -384,7 +356,7 @@ class CollectionUtilsCardinalityToFrequencyTest implements RewriteTest {
 
     @Test
     void migrateOnlyStableArgumentsWithClassQualifier() {
-        String before = """
+        var before = """
           import org.apache.commons.collections4.CollectionUtils;
 
           import java.util.Arrays;
@@ -449,5 +421,90 @@ class CollectionUtilsCardinalityToFrequencyTest implements RewriteTest {
           .replace("CollectionUtils.cardinality(null, values)", "IterableUtils.frequency(Objects.requireNonNull(values), null)")
           .replace("CollectionUtils.cardinality(\"x\", missing)", "IterableUtils.frequency(Objects.requireNonNull(missing), \"x\")");
         rewriteRun(java(before, expected));
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void iterableOfATypeVariableBoundedByAWildcardIsLeftAlone() {
+            rewriteRun(
+              // javac can't infer frequency's type arguments from W
+              java(
+                """
+                  import org.apache.commons.collections4.CollectionUtils;
+
+                  class A {
+                      <W extends Iterable<? super String>> int count(String value, W values) {
+                          return CollectionUtils.cardinality(value, values);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainClassNameShadowedByLocalVariable() {
+            rewriteRun(java(
+              """
+              import org.apache.commons.collections4.CollectionUtils;
+
+              class A {
+                  int count(Object value, Iterable<Object> values) {
+                      CollectionUtils CollectionUtils = null;
+                      return CollectionUtils.cardinality(value, values);
+                  }
+              }
+              """));
+        }
+
+        @Test
+        void retainMemberReferencesIncludingSameTypedParameters() {
+            rewriteRun(java(
+              """
+              import org.apache.commons.collections4.CollectionUtils;
+
+              import java.util.function.ToIntBiFunction;
+
+              class A {
+                  ToIntBiFunction<String, Iterable<? super String>> distinct = CollectionUtils::cardinality;
+                  ToIntBiFunction<Iterable<Object>, Iterable<Object>> same = CollectionUtils::cardinality;
+              }
+              """));
+        }
+
+        @Test
+        void retainUnrelatedOverloadAndExistingFrequency() {
+            rewriteRun(java(
+              """
+              import org.apache.commons.collections4.IterableUtils;
+
+              class A {
+                  int cardinality(Object value, Iterable<Object> values) { return 42; }
+                  int count(Object value, Iterable<Object> values) {
+                      return cardinality(value, values) + IterableUtils.frequency(values, value);
+                  }
+              }
+              """));
+        }
+
+        @Test
+        void retainCommonsCollections3() {
+            rewriteRun(
+              spec -> spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "commons-collections-3")),
+              java(
+                """
+                import org.apache.commons.collections.CollectionUtils;
+
+                class A {
+                    int count(String value, java.util.Collection<String> values) {
+                        return CollectionUtils.cardinality(value, values);
+                    }
+                }
+                """
+              )
+            );
+        }
     }
 }

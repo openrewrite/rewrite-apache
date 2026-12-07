@@ -61,14 +61,39 @@ packageName: org.openrewrite.apache.commons.collections
 description: Recipes for [Apache Commons Collections](https://commons.apache.org/proper/commons-collections/) migrations.
 ---
 type: specs.openrewrite.org/v1beta/category
+name: Commons Configuration
+packageName: org.openrewrite.apache.commons.configuration
+description: Recipes for [Apache Commons Configuration](https://commons.apache.org/proper/commons-configuration/) migrations.
+---
+type: specs.openrewrite.org/v1beta/category
+name: Commons DBCP
+packageName: org.openrewrite.apache.commons.dbcp
+description: Recipes for [Apache Commons DBCP](https://commons.apache.org/proper/commons-dbcp/) migrations.
+---
+type: specs.openrewrite.org/v1beta/category
 name: Commons Math
 packageName: org.openrewrite.apache.commons.math
 description: Recipes for [Apache Commons Math](https://commons.apache.org/proper/commons-math/) migrations.
 ---
 type: specs.openrewrite.org/v1beta/category
+name: Apache PDFBox
+packageName: org.openrewrite.apache.pdfbox
+description: Recipes for migrating [Apache PDFBox](https://pdfbox.apache.org/) PDF library code.
+---
+type: specs.openrewrite.org/v1beta/category
 name: Apache POI
 packageName: org.openrewrite.apache.poi
 description: Recipes for [Apache POI](https://poi.apache.org/) spreadsheet library.
+---
+type: specs.openrewrite.org/v1beta/category
+name: Apache Ignite
+packageName: org.openrewrite.apache.ignite
+description: Recipes for migrating from [Apache Ignite](https://ignite.apache.org/) 2.x to 3.x.
+---
+type: specs.openrewrite.org/v1beta/category
+name: Apache XMLBeans
+packageName: org.openrewrite.apache.xmlbeans
+description: Recipes for [Apache XMLBeans](https://xmlbeans.apache.org/) upgrades and migrations.
 ---
 type: specs.openrewrite.org/v1beta/category
 name: Maven Shared Utils
