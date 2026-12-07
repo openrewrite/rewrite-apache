@@ -36,6 +36,7 @@ import org.openrewrite.xml.tree.Xml;
 
 import javax.lang.model.SourceVersion;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.*;
 import java.util.regex.Pattern;
 
@@ -384,12 +385,18 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
                 if (dir.contains("${") || ABSOLUTE.matcher(dir).find()) {
                     return "";
                 }
-                String prefix = module + (dir.endsWith("/") ? dir : dir + "/");
+                // The directory may lie outside the module, such as `../common/xsdconfig`
+                Path moduleDir = Paths.get(module);
+                Path configDir = moduleDir.resolve(dir).normalize();
+                if (configDir.startsWith("..")) {
+                    return "";
+                }
                 List<String> files = new ArrayList<>();
                 for (String path : acc.sourcePaths) {
+                    Path file = Paths.get(path);
                     // Like the codehaus plugin, this also takes the files in the subdirectories
-                    if (path.startsWith(prefix) && path.endsWith(".xsdconfig")) {
-                        files.add(BASEDIR + path.substring(module.length()));
+                    if (path.endsWith(".xsdconfig") && file.startsWith(configDir) && !file.equals(configDir)) {
+                        files.add(BASEDIR + (module.isEmpty() ? path : PathUtils.toSlashPath(moduleDir.relativize(file))));
                     }
                 }
                 files.sort(null);

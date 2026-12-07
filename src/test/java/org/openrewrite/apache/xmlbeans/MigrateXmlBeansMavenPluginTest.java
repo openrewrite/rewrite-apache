@@ -1284,6 +1284,62 @@ class MigrateXmlBeansMavenPluginTest implements RewriteTest {
         );
     }
 
+    @Test
+    void xmlConfigDirOutsideModule() {
+        rewriteRun(
+          //language=xml
+          text("<xb:config/>", spec -> spec.path("common/xsdconfig/orders.xsdconfig")),
+          //language=xml
+          pomXml(
+            """
+              <project>
+                  <modelVersion>4.0.0</modelVersion>
+                  <groupId>org.example</groupId>
+                  <artifactId>schemas</artifactId>
+                  <version>1.0.0</version>
+                  <build>
+                      <plugins>
+                          <plugin>
+                              <groupId>org.codehaus.mojo</groupId>
+                              <artifactId>xmlbeans-maven-plugin</artifactId>
+                              <configuration>
+                                  <defaultXmlConfigDir>../common/xsdconfig</defaultXmlConfigDir>
+                                  <verbose>true</verbose>
+                              </configuration>
+                          </plugin>
+                      </plugins>
+                  </build>
+              </project>
+              """,
+            """
+              <project>
+                  <modelVersion>4.0.0</modelVersion>
+                  <groupId>org.example</groupId>
+                  <artifactId>schemas</artifactId>
+                  <version>1.0.0</version>
+                  <build>
+                      <plugins>
+                          <plugin>
+                              <groupId>org.apache.xmlbeans</groupId>
+                              <artifactId>xmlbeans</artifactId>
+                              <configuration>
+                                  <verbose>true</verbose>
+                                  <sourceDir>${project.basedir}/src/main/xsd</sourceDir>
+                                  <javaTargetDir>${project.build.directory}/generated-sources/xmlbeans</javaTargetDir>
+                                  <sourceSchemas>*.xsd,*.wsdl</sourceSchemas>
+                                  <recurseSourceSubdirs>true</recurseSourceSubdirs>
+                                  <xmlConfigs>${project.basedir}/../common/xsdconfig/orders.xsdconfig</xmlConfigs>
+                              </configuration>
+                          </plugin>
+                      </plugins>
+                  </build>
+              </project>
+              """,
+            spec -> spec.path("schemas/pom.xml")
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
