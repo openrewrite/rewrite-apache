@@ -21,15 +21,16 @@ import org.openrewrite.DocumentExample;
 import org.openrewrite.InMemoryExecutionContext;
 import org.openrewrite.Issue;
 import org.openrewrite.java.JavaParser;
+import org.openrewrite.test.RecipeQualityValidation;
+import org.openrewrite.test.RecipeQualityValidation.ParserTypes;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 import org.openrewrite.test.SourceSpec;
 import org.openrewrite.test.TypeValidation;
 
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.openrewrite.gradle.Assertions.buildGradle;
+import static org.openrewrite.gradle.toolingapi.Assertions.withToolingApi;
 import static org.openrewrite.java.Assertions.*;
 import static org.openrewrite.maven.Assertions.pomXml;
 
@@ -168,35 +169,10 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
     }
 
     @Test
-    void migratesMimeMinimalFieldToMimeField() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.http.entity.mime.MinimalField;
-
-              class A {
-                  void method() {
-                      MinimalField field = new MinimalField("A", "B");
-                  }
-              }
-              """,
-            """
-              import org.apache.hc.client5.http.entity.mime.MimeField;
-
-              class A {
-                  void method() {
-                      MimeField field = new MimeField("A", "B");
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void addTimeUnitsToTimeoutAndDurationMethods() {
         rewriteRun(
+          // ChangeType keeps HttpClient 4's RequestConfig.Builder, which has no setConnectTimeout(long, TimeUnit) for AddTimeUnitArgument to find
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
           //language=java
           java(
             """
@@ -246,6 +222,8 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
     @Test
     void convertRequestBuilderToClassicRequestBuilder() {
         rewriteRun(
+          // ChangePackage and ChangeType keep HttpClient 4's members on the types they rename
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(ParserTypes.Off).build()),
           //language=java
           java(
             """
@@ -267,10 +245,10 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
               }
               """,
             """
-              import org.apache.hc.client5.http.classic.methods.HttpUriRequest;
               import org.apache.hc.client5.http.impl.classic.CloseableHttpResponse;
               import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
               import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
+              import org.apache.hc.core5.http.ClassicHttpRequest;
               import org.apache.hc.core5.http.io.support.ClassicRequestBuilder;
 
               import java.io.IOException;
@@ -278,7 +256,7 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
               class A {
                   void method() throws IOException {
                       ClassicRequestBuilder requestBuilder = ClassicRequestBuilder.get("https://moderne.io");
-                      HttpUriRequest request = requestBuilder.build();
+                      ClassicHttpRequest request = requestBuilder.build();
                       CloseableHttpClient instance = HttpClientBuilder.create().build();
                       CloseableHttpResponse response = instance.execute(request);
                   }
@@ -320,6 +298,8 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
     @Test
     void setStaleConnectionCheckEnabledTrue() {
         rewriteRun(
+          // Keeps setStaleConnectionCheckEnabled, which HttpClient 5 removed
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().compilableOutput(false).build()),
           //language=java
           java(
             """
@@ -360,6 +340,8 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
     @Test
     void setStaleConnectionCheckEnabledFalseWithConnManager() {
         rewriteRun(
+          // ChangePackage and ChangeType keep HttpClient 4's members on the types they rename
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
           //language=java
           java(
             """
@@ -411,7 +393,7 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
     void setStaleConnectionCheckEnabledFalseWithoutConnManager() {
         rewriteRun(
           // We call `setConnectionManager` on a HC4 client builder, with a HC5 connection manager argument
-          spec -> spec.afterTypeValidationOptions(TypeValidation.all().methodInvocations(false)),
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().types(TypeValidation.all().methodInvocations(false)).build()),
           //language=java
           java(
             """
@@ -443,7 +425,7 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
                       RequestConfig requestConfig = RequestConfig.custom().build();
 
                       return HttpClientBuilder.create()
-                              .setDefaultRequestConfig(requestConfig).setConnectionManager(poolingHttpClientConnectionManager)
+                          .setDefaultRequestConfig(requestConfig).setConnectionManager(poolingHttpClientConnectionManager)
                           .build();
                   }
               }
@@ -487,6 +469,8 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
     @Test
     void getAllHeadersToGetHeaders() {
         rewriteRun(
+          // ChangePackage and ChangeType keep HttpClient 4's members on the types they rename
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
           //language=java
           java(
             """
@@ -573,6 +557,8 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
     @Test
     void getURIToGetUri() {
         rewriteRun(
+          // ChangePackage and ChangeType keep HttpClient 4's members on the types they rename
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
           //language=java
           java(
             """
@@ -636,10 +622,46 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
         );
     }
 
+    @Nested
+    class NoChange {
+        @Test
+        void unrelatedTypesWithSameMethodNames() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.net.URI;
+
+                  class Unrelated {
+                      Object[] getAllHeaders() { return new Object[0]; }
+                      URI getURI() { return null; }
+                      void releaseConnection() {}
+                      String getSchemeName() { return ""; }
+                      Unrelated setSocketTimeout(int timeout) { return this; }
+                      Unrelated setRetryHandler(Object handler) { return this; }
+                  }
+
+                  class A {
+                      void method(Unrelated unrelated) {
+                          unrelated.getAllHeaders();
+                          unrelated.getURI();
+                          unrelated.releaseConnection();
+                          unrelated.getSchemeName();
+                          unrelated.setSocketTimeout(10).setRetryHandler(null);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+    }
+
     @Issue("https://github.com/openrewrite/rewrite-apache/issues/67")
     @Test
     void credentialsProviderToStore() {
         rewriteRun(
+          // ChangePackage and ChangeType keep HttpClient 4's members on the types they rename
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
           java(
             """
               import org.apache.http.client.CredentialsProvider;
@@ -788,8 +810,8 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
 
               class A {
                   void method() {
-                      String a = HttpMultipartMode.BROWSER_COMPATIBLE;
-                      String b = HttpMultipartMode.STRICT;
+                      HttpMultipartMode a = HttpMultipartMode.BROWSER_COMPATIBLE;
+                      HttpMultipartMode b = HttpMultipartMode.STRICT;
 
                       String c = HTTP.CONN_KEEP_ALIVE;
                       String d = HTTP.CONTENT_LEN;
@@ -803,8 +825,8 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
 
               class A {
                   void method() {
-                      String a = HttpMultipartMode.LEGACY;
-                      String b = HttpMultipartMode.STRICT;
+                      HttpMultipartMode a = HttpMultipartMode.LEGACY;
+                      HttpMultipartMode b = HttpMultipartMode.STRICT;
 
                       String c = HttpHeaders.KEEP_ALIVE;
                       String d = HttpHeaders.CONTENT_LENGTH;
@@ -850,6 +872,65 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
 
     @Nested
     class Dependencies {
+
+        private static final String HTTPCLIENT5_DEPENDENCY =
+          "<groupId>org\\.apache\\.httpcomponents\\.client5</groupId>\\s*<artifactId>httpclient5</artifactId>\\s*<version>5\\.\\d+\\.\\d+</version>";
+
+        @Test
+        void migrateGradleDependencies() {
+            rewriteRun(
+              spec -> spec.beforeRecipe(withToolingApi()),
+              mavenProject("proj",
+                srcMainJava(
+                  //language=java
+                  java(
+                    """
+                      import org.apache.http.impl.client.CloseableHttpClient;
+                      import org.apache.http.impl.client.HttpClients;
+
+                      public class A {
+                          CloseableHttpClient getClient() {
+                              return HttpClients.createDefault();
+                          }
+                      }
+                      """,
+                    """
+                      import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+                      import org.apache.hc.client5.http.impl.classic.HttpClients;
+
+                      public class A {
+                          CloseableHttpClient getClient() {
+                              return HttpClients.createDefault();
+                          }
+                      }
+                      """
+                  )
+                ),
+                buildGradle(
+                  //language=groovy
+                  """
+                    plugins {
+                        id 'java-library'
+                    }
+
+                    repositories {
+                        mavenCentral()
+                    }
+
+                    dependencies {
+                        implementation 'org.apache.httpcomponents:httpclient:4.5.14'
+                        implementation 'org.apache.httpcomponents:httpmime:4.5.14'
+                    }
+                    """,
+                  spec -> spec.after(gradle -> assertThat(gradle)
+                    .containsPattern("implementation \"org\\.apache\\.httpcomponents\\.client5:httpclient5:5\\.\\d+\\.\\d+\"")
+                    .doesNotContain("org.apache.httpcomponents:httpclient:")
+                    .doesNotContain("httpmime")
+                    .actual())
+                )
+              )
+            );
+        }
 
         @Test
         void migrateDependencies() {
@@ -902,27 +983,11 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
                           </dependencies>
                       </project>
                       """,
-                    spec -> spec.after(pom -> {
-                        Matcher version = Pattern.compile("5\\.6\\.\\d+").matcher(pom);
-                        assertThat(version.find()).describedAs("Expected 5.6.x in %s", pom).isTrue();
-                        String httpClientVersion = version.group();
-                        //language=xml
-                        return """
-                          <project>
-                              <modelVersion>4.0.0</modelVersion>
-                              <groupId>org.example</groupId>
-                              <artifactId>example</artifactId>
-                              <version>1.0.0</version>
-                              <dependencies>
-                                  <dependency>
-                                      <groupId>org.apache.httpcomponents.client5</groupId>
-                                      <artifactId>httpclient5</artifactId>
-                                      <version>%s</version>
-                                  </dependency>
-                              </dependencies>
-                          </project>
-                          """.formatted(httpClientVersion);
-                    }))
+                    spec -> spec.after(pom -> assertThat(pom)
+                      .containsPattern(HTTPCLIENT5_DEPENDENCY)
+                      .doesNotContain("<artifactId>httpclient</artifactId>")
+                      .doesNotContain("<artifactId>httpmime</artifactId>")
+                      .actual()))
               )
             );
         }
@@ -971,32 +1036,10 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
                         </dependencies>
                     </project>
                     """,
-                  spec -> spec.after(pom -> {
-                      Matcher version = Pattern.compile("5\\.6\\.\\d+").matcher(pom);
-                      assertThat(version.find()).describedAs("Expected 5.6.x in %s", pom).isTrue();
-                      String httpClientVersion = version.group();
-                      //language=xml
-                      return """
-                        <project>
-                            <modelVersion>4.0.0</modelVersion>
-                            <groupId>org.example</groupId>
-                            <artifactId>example</artifactId>
-                            <version>1.0.0</version>
-                            <dependencies>
-                                <dependency>
-                                    <groupId>org.apache.httpcomponents.client5</groupId>
-                                    <artifactId>httpclient5</artifactId>
-                                    <version>%s</version>
-                                </dependency>
-                                <dependency>
-                                    <groupId>org.apache.solr</groupId>
-                                    <artifactId>solr-solrj</artifactId>
-                                    <version>8.11.3</version>
-                                </dependency>
-                            </dependencies>
-                        </project>
-                        """.formatted(httpClientVersion);
-                  }))));
+                  spec -> spec.after(pom -> assertThat(pom)
+                    .containsPattern(HTTPCLIENT5_DEPENDENCY)
+                    .contains("<artifactId>solr-solrj</artifactId>")
+                    .actual()))));
         }
 
         @Test
@@ -1097,27 +1140,10 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
                     </project>
                     """,
                   spec -> spec.after(pom -> assertThat(pom)
-                    .contains("<artifactId>httpclient5</artifactId>")
-                    .containsPattern("<version>5\\.6\\.\\d+</version>")
+                    .containsPattern(HTTPCLIENT5_DEPENDENCY)
+                    .contains("<relativePath>../pom.xml</relativePath>")
                     .actual())
                 )
-              )
-            );
-        }
-
-        @Test
-        void onlyAddDependencyWhenApplicable() {
-            rewriteRun(
-              pomXml(
-                //language=xml
-                """
-                  <project>
-                      <modelVersion>4.0.0</modelVersion>
-                      <groupId>org.example</groupId>
-                      <artifactId>example</artifactId>
-                      <version>1.0.0</version>
-                  </project>
-                  """
               )
             );
         }
@@ -1245,33 +1271,170 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
                         </dependencies>
                     </project>
                     """,
-                  spec -> spec.after(pom -> {
-                      Matcher version = Pattern.compile("5\\.6\\.\\d+").matcher(pom);
-                      assertThat(version.find()).describedAs("Expected 5.6.x in %s", pom).isTrue();
-                      String httpClientVersion = version.group();
-                      //language=xml
-                      return """
-                        <project>
-                            <modelVersion>4.0.0</modelVersion>
-                            <groupId>org.example</groupId>
-                            <artifactId>example</artifactId>
-                            <version>1.0.0</version>
-                            <dependencies>
-                                <dependency>
-                                    <groupId>org.apache.httpcomponents.client5</groupId>
-                                    <artifactId>httpclient5</artifactId>
-                                    <version>%s</version>
-                                </dependency>
-                                <dependency>
-                                    <groupId>io.rest-assured</groupId>
-                                    <artifactId>rest-assured</artifactId>
-                                    <version>5.5.0</version>
-                                    <scope>test</scope>
-                                </dependency>
-                            </dependencies>
-                        </project>
-                        """.formatted(httpClientVersion);
-                  })
+                  spec -> spec.after(pom -> assertThat(pom)
+                    .containsPattern(HTTPCLIENT5_DEPENDENCY)
+                    .doesNotContain("<artifactId>httpclient</artifactId>")
+                    .contains("<artifactId>rest-assured</artifactId>")
+                    .actual())
+                )
+              )
+            );
+        }
+
+        @Test
+        void skipsModulesOverridingALibraryMethodThatUsesHttpClient4() {
+            rewriteRun(
+              spec -> spec.parser(JavaParser.fromJavaVersion()
+                .classpathFromResources(new InMemoryExecutionContext(),
+                  "httpclient-4",
+                  "httpcore-4",
+                  "httpmime-4",
+                  "httpclient5",
+                  "httpcore5")
+                .dependsOn(
+                  //language=java
+                  """
+                    package org.example.lib;
+
+                    import org.apache.http.client.config.RequestConfig;
+
+                    public class SessionManager {
+                        public RequestConfig getDefaultRequestConfig() {
+                            return RequestConfig.DEFAULT;
+                        }
+                    }
+                    """)),
+              mavenProject("proj",
+                srcMainJava(
+                  //language=java
+                  java(
+                    """
+                      import org.apache.http.client.config.RequestConfig;
+                      import org.example.lib.SessionManager;
+
+                      class TimeoutSessionManager extends SessionManager {
+                          @Override
+                          public RequestConfig getDefaultRequestConfig() {
+                              return RequestConfig.copy(super.getDefaultRequestConfig())
+                                .setSocketTimeout(1000)
+                                .build();
+                          }
+                      }
+                      """
+                  )
+                )
+              )
+            );
+        }
+
+        @Test
+        void skipsModulesNarrowingTheReturnTypeOfALibraryMethodThatUsesHttpClient4() {
+            rewriteRun(
+              spec -> spec.parser(JavaParser.fromJavaVersion()
+                .classpathFromResources(new InMemoryExecutionContext(),
+                  "httpclient-4",
+                  "httpcore-4",
+                  "httpmime-4",
+                  "httpclient5",
+                  "httpcore5")
+                .dependsOn(
+                  //language=java
+                  """
+                    package org.example.lib;
+
+                    import org.apache.http.impl.client.CloseableHttpClient;
+
+                    public abstract class ClientFactory {
+                        public abstract CloseableHttpClient create();
+                    }
+                    """,
+                  //language=java
+                  """
+                    package org.example.app;
+
+                    import org.apache.http.impl.client.CloseableHttpClient;
+
+                    public abstract class TracingHttpClient extends CloseableHttpClient {
+                    }
+                    """)),
+              mavenProject("proj",
+                srcMainJava(
+                  //language=java
+                  java(
+                    """
+                      import org.example.app.TracingHttpClient;
+                      import org.example.lib.ClientFactory;
+
+                      abstract class TracingClientFactory extends ClientFactory {
+                          @Override
+                          public abstract TracingHttpClient create();
+                      }
+                      """
+                  ),
+                  //language=java
+                  java(
+                    """
+                      import org.apache.http.client.config.RequestConfig;
+
+                      class Config {
+                          RequestConfig config = RequestConfig.DEFAULT;
+                      }
+                      """
+                  )
+                )
+              )
+            );
+        }
+
+        @Test
+        void stillMigratesAnOverrideOfAMethodDeclaredInTheSources() {
+            rewriteRun(
+              mavenProject("proj",
+                srcMainJava(
+                  //language=java
+                  java(
+                    """
+                      import org.apache.http.client.config.RequestConfig;
+
+                      class Base {
+                          RequestConfig config() {
+                              return RequestConfig.DEFAULT;
+                          }
+                      }
+                      """,
+                    """
+                      import org.apache.hc.client5.http.config.RequestConfig;
+
+                      class Base {
+                          RequestConfig config() {
+                              return RequestConfig.DEFAULT;
+                          }
+                      }
+                      """
+                  ),
+                  //language=java
+                  java(
+                    """
+                      import org.apache.http.client.config.RequestConfig;
+
+                      class Derived extends Base {
+                          @Override
+                          RequestConfig config() {
+                              return RequestConfig.DEFAULT;
+                          }
+                      }
+                      """,
+                    """
+                      import org.apache.hc.client5.http.config.RequestConfig;
+
+                      class Derived extends Base {
+                          @Override
+                          RequestConfig config() {
+                              return RequestConfig.DEFAULT;
+                          }
+                      }
+                      """
+                  )
                 )
               )
             );

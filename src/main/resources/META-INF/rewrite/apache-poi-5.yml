@@ -47,3 +47,4 @@ recipeList:
       groupId: org.apache.poi
       artifactId: poi*
       newVersion: 5.x
+  - org.openrewrite.apache.xmlbeans.UpgradeXmlBeans_5

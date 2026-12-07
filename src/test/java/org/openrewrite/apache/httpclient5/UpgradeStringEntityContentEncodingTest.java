@@ -16,9 +16,12 @@
 package org.openrewrite.apache.httpclient5;
 
 import org.junit.jupiter.api.Test;
+import org.openrewrite.DocumentExample;
 import org.openrewrite.InMemoryExecutionContext;
 import org.openrewrite.Issue;
 import org.openrewrite.java.JavaParser;
+import org.openrewrite.test.RecipeQualityValidation;
+import org.openrewrite.test.RecipeQualityValidation.ParserTypes;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
@@ -38,37 +41,7 @@ class UpgradeStringEntityContentEncodingTest implements RewriteTest {
           .recipeFromResources("org.openrewrite.apache.httpclient5.UpgradeApacheHttpClient_5");
     }
 
-    @Test
-    @Issue("https://github.com/openrewrite/rewrite-apache/issues/54")
-    void movesAdjacentContentEncodingLiteralToStringEntityConstructor() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.http.entity.ContentType;
-              import org.apache.http.entity.StringEntity;
-
-              class A {
-                  void foo() {
-                      StringEntity se = new StringEntity("", ContentType.APPLICATION_JSON);
-                      se.setContentEncoding("utf-8");
-                  }
-              }
-              """,
-            """
-              import org.apache.hc.core5.http.ContentType;
-              import org.apache.hc.core5.http.io.entity.StringEntity;
-
-              class A {
-                  void foo() {
-                      StringEntity se = new StringEntity("", ContentType.APPLICATION_JSON, "utf-8", false);
-                  }
-              }
-              """
-          )
-        );
-    }
-
+    @DocumentExample
     @Test
     void movesIndependentPairsIncludingTypedNullEncoding() {
         rewriteRun(
@@ -102,9 +75,44 @@ class UpgradeStringEntityContentEncodingTest implements RewriteTest {
         );
     }
 
+    @Issue("https://github.com/openrewrite/rewrite-apache/issues/54")
+    @Test
+    void movesAdjacentContentEncodingLiteralToStringEntityConstructor() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.http.entity.ContentType;
+              import org.apache.http.entity.StringEntity;
+
+              class A {
+                  void foo() {
+                      StringEntity se = new StringEntity("", ContentType.APPLICATION_JSON);
+                      se.setContentEncoding("utf-8");
+                  }
+              }
+              """,
+            """
+              import org.apache.hc.core5.http.ContentType;
+              import org.apache.hc.core5.http.io.entity.StringEntity;
+
+              class A {
+                  void foo() {
+                      StringEntity se = new StringEntity("", ContentType.APPLICATION_JSON, "utf-8", false);
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Test
     void retainsUnsupportedLocalShapesWhileMigratingNamespaces() {
         rewriteRun(
+          // Keeps the setContentEncoding calls it can't move, which HttpCore 5 removed
+          // ChangeType keeps HttpCore 4's StringEntity constructor, which throws UnsupportedCharsetException
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder()
+            .parserTypedTrees(ParserTypes.Erasure).compilableOutput(false).build()),
           //language=java
           java(
             """
@@ -162,6 +170,10 @@ class UpgradeStringEntityContentEncodingTest implements RewriteTest {
     @Test
     void retainsNonlocalAndOtherEntityTargets() {
         rewriteRun(
+          // Keeps the setContentEncoding calls it can't move, which HttpCore 5 removed
+          // ChangeType keeps HttpCore 4's StringEntity constructor, which throws UnsupportedCharsetException
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder()
+            .parserTypedTrees(ParserTypes.Erasure).compilableOutput(false).build()),
           //language=java
           java(
             """
@@ -227,6 +239,10 @@ class UpgradeStringEntityContentEncodingTest implements RewriteTest {
     @Test
     void retainsCommentedPairAndStillMigratesIndependentPair() {
         rewriteRun(
+          // Keeps the setContentEncoding calls it can't move, which HttpCore 5 removed
+          // ChangeType keeps HttpCore 4's StringEntity constructor, which throws UnsupportedCharsetException
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder()
+            .parserTypedTrees(ParserTypes.Erasure).compilableOutput(false).build()),
           //language=java
           java(
             """
@@ -263,6 +279,8 @@ class UpgradeStringEntityContentEncodingTest implements RewriteTest {
     @Test
     void movesVariableEncodingAndKeepsLeadingComments() {
         rewriteRun(
+          // ChangePackage and ChangeType keep HttpClient 4's members on the types they rename
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
           //language=java
           java(
             """
@@ -318,6 +336,10 @@ class UpgradeStringEntityContentEncodingTest implements RewriteTest {
     @Test
     void retainsPairWithNonStringVariable() {
         rewriteRun(
+          // Keeps the setContentEncoding calls it can't move, which HttpCore 5 removed
+          // ChangeType keeps HttpCore 4's StringEntity constructor, which throws UnsupportedCharsetException
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder()
+            .parserTypedTrees(ParserTypes.Erasure).compilableOutput(false).build()),
           //language=java
           java(
             """
