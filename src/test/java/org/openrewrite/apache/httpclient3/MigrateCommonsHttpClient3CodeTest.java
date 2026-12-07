@@ -79,6 +79,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
               import org.apache.http.util.EntityUtils;
 
               import java.io.IOException;
+              import java.nio.charset.StandardCharsets;
 
               class A {
                   private final HttpClient client = HttpClients.custom().disableContentCompression().build();
@@ -92,7 +93,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
                           if (status != HttpStatus.SC_OK) {
                               throw new IOException("Unexpected status " + response.getStatusLine());
                           }
-                          return (response.getEntity() == null ? null : EntityUtils.toString(response.getEntity()));
+                          return (response.getEntity() == null ? null : EntityUtils.toString(response.getEntity(), StandardCharsets.ISO_8859_1));
                       } finally {
                           get.releaseConnection();
                       }
@@ -212,6 +213,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
               import org.apache.http.util.EntityUtils;
 
               import java.io.IOException;
+              import java.nio.charset.StandardCharsets;
 
               class A {
                   private String post(HttpClient client, String url, String json) throws IOException {
@@ -222,7 +224,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
                           HttpResponse response = client.execute(post);
                           Header location = response.getFirstHeader("Location");
                           System.out.println(location.getName() + location.getValue());
-                          return (response.getEntity() == null ? null : EntityUtils.toString(response.getEntity()));
+                          return (response.getEntity() == null ? null : EntityUtils.toString(response.getEntity(), StandardCharsets.ISO_8859_1));
                       } finally {
                           post.releaseConnection();
                       }
@@ -419,6 +421,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
               import org.apache.http.util.EntityUtils;
 
               import java.io.IOException;
+              import java.nio.charset.StandardCharsets;
 
               class A {
                   private final HttpClient client = HttpClients.custom().disableContentCompression().build();
@@ -430,7 +433,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
                   private String execute(HttpRequestBase method) throws IOException {
                       try {
                           HttpResponse response = client.execute(method);
-                          return (response.getEntity() == null ? null : EntityUtils.toString(response.getEntity()));
+                          return (response.getEntity() == null ? null : EntityUtils.toString(response.getEntity(), StandardCharsets.ISO_8859_1));
                       } finally {
                           method.releaseConnection();
                       }
@@ -483,6 +486,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
               import org.apache.http.util.EntityUtils;
 
               import java.io.IOException;
+              import java.nio.charset.StandardCharsets;
 
               class A {
                   private String get(HttpClient client, String u1, String u2, boolean f) throws IOException {
@@ -491,12 +495,12 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
                       HttpGet c = new HttpGet(u2);
                       try {
                           HttpResponse response2 = client.execute(a);
-                          String x = (response2.getEntity() == null ? null : EntityUtils.toString(response2.getEntity()));
+                          String x = (response2.getEntity() == null ? null : EntityUtils.toString(response2.getEntity(), StandardCharsets.ISO_8859_1));
                           HttpResponse response3 = client.execute(b);
-                          x += (response3.getEntity() == null ? null : EntityUtils.toString(response3.getEntity()));
+                          x += (response3.getEntity() == null ? null : EntityUtils.toString(response3.getEntity(), StandardCharsets.ISO_8859_1));
                           if (f) {
                               HttpResponse response1 = client.execute(c);
-                              String response = (response1.getEntity() == null ? null : EntityUtils.toString(response1.getEntity()));
+                              String response = (response1.getEntity() == null ? null : EntityUtils.toString(response1.getEntity(), StandardCharsets.ISO_8859_1));
                               x += response;
                           }
                           return x;
@@ -543,6 +547,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
               import org.apache.http.util.EntityUtils;
 
               import java.io.IOException;
+              import java.nio.charset.StandardCharsets;
 
               class A {
                   private String get(HttpClient client, String url) throws IOException {
@@ -550,7 +555,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
                       try {
                           // send the request
                           HttpResponse response = client.execute(get);
-                          return (response.getEntity() == null ? null : EntityUtils.toString(response.getEntity()));
+                          return (response.getEntity() == null ? null : EntityUtils.toString(response.getEntity(), StandardCharsets.ISO_8859_1));
                       } finally {
                           get.releaseConnection();
                       }
@@ -600,6 +605,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
               import org.apache.http.util.EntityUtils;
 
               import java.io.IOException;
+              import java.nio.charset.StandardCharsets;
 
               class A {
                   private String post(HttpClient client, String url, String json) throws IOException {
@@ -607,7 +613,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
                       post.setEntity(new StringEntity(json, ContentType.create("application/json", "UTF-8")));
                       try {
                           HttpResponse response = client.execute(post);
-                          return (response.getEntity() == null ? null : EntityUtils.toString(response.getEntity()));
+                          return (response.getEntity() == null ? null : EntityUtils.toString(response.getEntity(), StandardCharsets.ISO_8859_1));
                       } finally {
                           post.releaseConnection();
                       }
@@ -798,13 +804,15 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
           import org.apache.http.client.methods.HttpGet;
           import org.apache.http.util.EntityUtils;
 
+          import java.nio.charset.StandardCharsets;
+
           class A {
               private String get(HttpClient client, String url) throws Exception {
                   HttpGet get = new HttpGet(url);
                   try {
                       HttpResponse response = client.execute(get);
                       int status = response.getStatusLine().getStatusCode();
-                      return status + (response.getEntity() == null ? null : EntityUtils.toString(response.getEntity()));
+                      return status + (response.getEntity() == null ? null : EntityUtils.toString(response.getEntity(), StandardCharsets.ISO_8859_1));
                   } finally {
                       get.releaseConnection();
                   }
@@ -936,6 +944,8 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
               import org.apache.http.client.methods.HttpGet;
               import org.apache.http.util.EntityUtils;
 
+              import java.nio.charset.StandardCharsets;
+
               class A {
                   private String get(HttpClient client, String url) throws Exception {
                       HttpGet get = new HttpGet(url);
@@ -943,7 +953,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
                           HttpResponse response = client.execute(get);
                           switch (response.getStatusLine().getStatusCode()) {
                               case 200:
-                                  return (response.getEntity() == null ? null : EntityUtils.toString(response.getEntity()));
+                                  return (response.getEntity() == null ? null : EntityUtils.toString(response.getEntity(), StandardCharsets.ISO_8859_1));
                               default:
                                   return response.getFirstHeader("Location").getValue();
                           }

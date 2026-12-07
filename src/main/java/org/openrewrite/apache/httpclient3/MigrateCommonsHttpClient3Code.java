@@ -130,7 +130,8 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<@Nullable 
                 Set<String> added = new LinkedHashSet<>(TYPES.values());
                 added.addAll(Arrays.asList(HTTP_RESPONSE, "org.apache.http.util.EntityUtils",
                         "org.apache.http.impl.client.HttpClients", "org.apache.http.message.BasicNameValuePair",
-                        "org.apache.http.message.BasicHeader", "org.apache.http.entity.ContentType"));
+                        "org.apache.http.message.BasicHeader", "org.apache.http.entity.ContentType",
+                        "java.nio.charset.StandardCharsets"));
                 for (String type : added) {
                     maybeAddImport(type);
                 }
@@ -299,7 +300,7 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<@Nullable 
             if (read == null || !method.equals(localVariable(m.getSelect()))) {
                 return m;
             }
-            return template(read, ctx, "org.apache.http.util.EntityUtils")
+            return template(read, ctx, "org.apache.http.util.EntityUtils", "java.nio.charset.StandardCharsets")
                     .apply(getCursor(), m.getCoordinates().replace(), ListUtils.concat(response, arguments(m.getArguments())).toArray());
         }
     }

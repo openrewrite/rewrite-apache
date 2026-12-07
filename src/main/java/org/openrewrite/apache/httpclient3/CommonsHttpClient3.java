@@ -81,7 +81,9 @@ final class CommonsHttpClient3 {
         RESPONSE_READS.put(GET_STATUS_TEXT, response + ".getStatusLine().getReasonPhrase()");
         RESPONSE_READS.put(GET_STATUS_LINE, response + ".getStatusLine()");
         String ifEntity = "(#{response:any(org.apache.http.HttpResponse)}.getEntity() == null ? null : ";
-        RESPONSE_READS.put(GET_RESPONSE_BODY_AS_STRING, ifEntity + "EntityUtils.toString(#{response}.getEntity()))");
+        // 3.x decodes a body whose content type names no charset, or one that is not supported, as ISO-8859-1, where
+        // 4.x would use the default of the MIME type, such as UTF-8 for `application/json`
+        RESPONSE_READS.put(GET_RESPONSE_BODY_AS_STRING, ifEntity + "EntityUtils.toString(#{response}.getEntity(), StandardCharsets.ISO_8859_1))");
         RESPONSE_READS.put(GET_RESPONSE_BODY_AS_STREAM, ifEntity + "#{response}.getEntity().getContent())");
         RESPONSE_READS.put(GET_RESPONSE_BODY, ifEntity + "EntityUtils.toByteArray(#{response}.getEntity()))");
         RESPONSE_READS.put(GET_RESPONSE_HEADER, response + ".getFirstHeader(#{any(String)})");

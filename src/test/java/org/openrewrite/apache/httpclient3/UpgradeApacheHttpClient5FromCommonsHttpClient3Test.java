@@ -80,6 +80,7 @@ class UpgradeApacheHttpClient5FromCommonsHttpClient3Test implements RewriteTest 
                   import org.apache.hc.client5.http.impl.classic.HttpClients;
 
                   import java.io.IOException;
+                  import java.nio.charset.StandardCharsets;
 
                   class A {
                       private final HttpClient client = HttpClients.custom().disableContentCompression().build();
@@ -89,7 +90,7 @@ class UpgradeApacheHttpClient5FromCommonsHttpClient3Test implements RewriteTest 
                           try {
                               ClassicHttpResponse response = client.executeOpen(null, get, null);
                               int status = response.getCode();
-                              return status + " " + (response.getEntity() == null ? null : EntityUtils.toString(response.getEntity()));
+                              return status + " " + (response.getEntity() == null ? null : EntityUtils.toString(response.getEntity(), StandardCharsets.ISO_8859_1));
                           } catch (IOException | ParseException e) {
                               return null;
                           } finally {
