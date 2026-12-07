@@ -397,6 +397,81 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
     }
 
     @Test
+    void keepsCommonsHttpClientWhereAFileImportsAnUnsupportedType() {
+        rewriteRun(
+          mavenProject("proj",
+            srcMainJava(
+              java(MIGRATABLE, MIGRATED),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.Cookie;
+
+                  class B {
+                  }
+                  """
+              )
+            ),
+            pomXml(POM, spec -> spec.after(pom -> assertThat(pom)
+              .contains("<artifactId>commons-httpclient</artifactId>")
+              .contains("<artifactId>httpclient</artifactId>")
+              .actual()))
+          )
+        );
+    }
+
+    @Test
+    void replacesTestDependencyWhereTestCodeMigrates() {
+        rewriteRun(
+          mavenProject("proj",
+            srcTestJava(
+              //language=java
+              java(
+                """
+                  import static org.apache.commons.httpclient.HttpStatus.SC_OK;
+
+                  class ATest {
+                      int ok = SC_OK;
+                  }
+                  """,
+                """
+                  import static org.apache.http.HttpStatus.SC_OK;
+
+                  class ATest {
+                      int ok = SC_OK;
+                  }
+                  """
+              )
+            ),
+            //language=xml
+            pomXml(
+              """
+                <project>
+                    <modelVersion>4.0.0</modelVersion>
+                    <groupId>org.example</groupId>
+                    <artifactId>example</artifactId>
+                    <version>1.0.0</version>
+                    <dependencies>
+                        <dependency>
+                            <groupId>commons-httpclient</groupId>
+                            <artifactId>commons-httpclient</artifactId>
+                            <version>3.1</version>
+                            <scope>test</scope>
+                        </dependency>
+                    </dependencies>
+                </project>
+                """,
+              spec -> spec.after(pom -> assertThat(pom)
+                .containsOnlyOnce("<artifactId>httpclient</artifactId>")
+                .contains("<scope>test</scope>")
+                .doesNotContain("commons-httpclient")
+                .actual())
+            )
+          )
+        );
+    }
+
+    @Test
     void keepsCommonsHttpClientNamedInConfiguration() {
         rewriteRun(
           mavenProject("proj",

@@ -113,6 +113,12 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<@Nullable 
 
             @Override
             public J.CompilationUnit visitCompilationUnit(J.CompilationUnit cu, ExecutionContext ctx) {
+                for (J.Import anImport : cu.getImports()) {
+                    if (importsHttpClient3(anImport)) {
+                        // Such as one that is not used, which retyping what the file uses leaves behind
+                        maybeRemoveImport(anImport.getTypeName());
+                    }
+                }
                 Cursor root = getCursor().getParentOrThrow();
                 // On the 3.x types, which tell what `StringRequestEntity` throws
                 J.CompilationUnit c = (J.CompilationUnit) new UnneededCatches().visitNonNull(cu, ctx, root);

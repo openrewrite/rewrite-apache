@@ -905,6 +905,107 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
         );
     }
 
+    @Test
+    void executeInSwitchSelector() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.httpclient.HttpClient;
+              import org.apache.commons.httpclient.methods.GetMethod;
+
+              class A {
+                  private String get(HttpClient client, String url) throws Exception {
+                      GetMethod get = new GetMethod(url);
+                      try {
+                          switch (client.executeMethod(get)) {
+                              case 200:
+                                  return get.getResponseBodyAsString();
+                              default:
+                                  return get.getResponseHeader("Location").getValue();
+                          }
+                      } finally {
+                          get.releaseConnection();
+                      }
+                  }
+              }
+              """,
+            """
+              import org.apache.http.HttpResponse;
+              import org.apache.http.client.HttpClient;
+              import org.apache.http.client.methods.HttpGet;
+              import org.apache.http.util.EntityUtils;
+
+              class A {
+                  private String get(HttpClient client, String url) throws Exception {
+                      HttpGet get = new HttpGet(url);
+                      try {
+                          HttpResponse response = client.execute(get);
+                          switch (response.getStatusLine().getStatusCode()) {
+                              case 200:
+                                  return (response.getEntity() == null ? null : EntityUtils.toString(response.getEntity()));
+                              default:
+                                  return response.getFirstHeader("Location").getValue();
+                          }
+                      } finally {
+                          get.releaseConnection();
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void staticImportsOfStatusConstants() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import static org.apache.commons.httpclient.HttpStatus.*;
+              import static org.apache.commons.httpclient.HttpStatus.SC_OK;
+
+              class A {
+                  boolean ok(int status) {
+                      return status == SC_OK || status == SC_NO_CONTENT;
+                  }
+              }
+              """,
+            """
+              import static org.apache.http.HttpStatus.*;
+              import static org.apache.http.HttpStatus.SC_OK;
+
+              class A {
+                  boolean ok(int status) {
+                      return status == SC_OK || status == SC_NO_CONTENT;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void removesUnusedImports() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.httpclient.*;
+              import org.apache.commons.httpclient.methods.GetMethod;
+
+              class A {
+              }
+              """,
+            """
+              class A {
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -936,6 +1037,22 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
                               get.releaseConnection();
                           }
                       }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unusedImportOfUnsupportedType() {
+            rewriteRun(
+              because("Uses `org.apache.commons.httpclient.Cookie`"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.Cookie;
+
+                  class A {
                   }
                   """
               )

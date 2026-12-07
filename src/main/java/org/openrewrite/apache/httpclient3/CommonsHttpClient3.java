@@ -637,6 +637,12 @@ final class CommonsHttpClient3 {
                 analysis.problems.add("Uses `" + fq.getFullyQualifiedName() + "`, which extends an HttpClient 3 type");
             }
         }
+        for (J.Import anImport : cu.getImports()) {
+            boolean onDemand = !anImport.isStatic() && "*".equals(anImport.getQualid().getSimpleName());
+            if (importsHttpClient3(anImport) && !onDemand && !TYPES.containsKey(anImport.getTypeName())) {
+                analysis.problems.add("Uses `" + anImport.getTypeName() + "`");
+            }
+        }
         if (analysis.declaresNameValuePair && analysis.usesHeader) {
             analysis.problems.add("Declares a `NameValuePair` beside a `Header`, which 4.x `Header` does not implement");
         }
@@ -1074,13 +1080,25 @@ final class CommonsHttpClient3 {
     }
 
     static boolean usesHttpClient3(@Nullable Tree tree) {
-        if (tree instanceof JavaSourceFile) {
-            for (JavaType type : ((JavaSourceFile) tree).getTypesInUse().getTypesInUse()) {
-                if (isHttpClient3(type)) {
-                    return true;
-                }
+        if (!(tree instanceof JavaSourceFile)) {
+            return false;
+        }
+        JavaSourceFile source = (JavaSourceFile) tree;
+        // The types in use leave out imports, such as a static import of a constant or one that is not used
+        for (J.Import anImport : source.getImports()) {
+            if (importsHttpClient3(anImport)) {
+                return true;
+            }
+        }
+        for (JavaType type : source.getTypesInUse().getTypesInUse()) {
+            if (isHttpClient3(type)) {
+                return true;
             }
         }
         return false;
+    }
+
+    static boolean importsHttpClient3(J.Import anImport) {
+        return (anImport.getPackageName() + ".").startsWith(PACKAGE + ".");
     }
 }
