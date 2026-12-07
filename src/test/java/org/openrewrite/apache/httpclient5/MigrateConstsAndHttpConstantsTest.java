@@ -103,10 +103,9 @@ class MigrateConstsAndHttpConstantsTest implements RewriteTest {
 
               class A {
                   void headers(HttpPost post) {
-                      post.setHeader(HTTP.CONN_DIRECTIVE, HTTP.CONN_CLOSE);
+                      post.setHeader(HTTP.CONN_DIRECTIVE, "close");
                       post.setHeader(HTTP.EXPECT_DIRECTIVE, HTTP.EXPECT_CONTINUE);
                       post.setHeader(HTTP.TRANSFER_ENCODING, HTTP.CHUNK_CODING);
-                      post.setHeader(HTTP.CONTENT_TYPE, HTTP.PLAIN_TEXT_TYPE + HTTP.CHARSET_PARAM + HTTP.UTF_8);
                       post.setHeader(HTTP.TARGET_HOST, "example.com");
                   }
               }
@@ -118,12 +117,34 @@ class MigrateConstsAndHttpConstantsTest implements RewriteTest {
 
               class A {
                   void headers(HttpPost post) {
-                      post.setHeader(HttpHeaders.CONNECTION, "Close");
+                      post.setHeader(HttpHeaders.CONNECTION, "close");
                       post.setHeader(HttpHeaders.EXPECT, HeaderElements.CONTINUE);
                       post.setHeader(HttpHeaders.TRANSFER_ENCODING, HeaderElements.CHUNKED_ENCODING);
-                      post.setHeader(HttpHeaders.CONTENT_TYPE, "text/plain" + "; charset=" + "UTF-8");
                       post.setHeader(HttpHeaders.HOST, "example.com");
                   }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void httpStringConstantsWithoutCounterpartToLiterals() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.http.protocol.HTTP;
+
+              class A {
+                  String connection = HTTP.CONN_CLOSE;
+                  String contentType = HTTP.PLAIN_TEXT_TYPE + HTTP.CHARSET_PARAM + HTTP.UTF_8;
+              }
+              """,
+            """
+              class A {
+                  String connection = "Close";
+                  String contentType = "text/plain" + "; charset=" + "UTF-8";
               }
               """
           )
