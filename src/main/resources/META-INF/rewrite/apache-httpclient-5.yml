@@ -34,9 +34,16 @@ preconditions:
       artifactIdPattern: rest-assured
       scope: compile
       invertMarking: true
+  # Skip modules that override a method of a library that is itself still on HttpClient 4, such as RDF4J's
+  # `SharedHttpClientSessionManager.getDefaultRequestConfig()`, as the override has to keep the 4.x signature.
+  - org.openrewrite.apache.httpclient5.ModuleOverridesHttpClient4Library:
+      invertMarking: true
 recipeList:
   - org.openrewrite.apache.httpclient4.UpgradeApacheHttpClient_4_5
   - org.openrewrite.apache.httpclient5.RemoveSettingsIgnoredWithConnectionManager
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: org.apache.http.conn.ssl.SSLConnectionSocketFactory.ALLOW_ALL_HOSTNAME_VERIFIER
+      fullyQualifiedConstantName: org.apache.http.conn.ssl.NoopHostnameVerifier.INSTANCE
   - org.openrewrite.apache.httpclient5.UpgradeApacheHttpClientDependencies
   - org.openrewrite.apache.httpclient5.UpgradeApacheHttpClient_5_AsyncClientClassMapping
   - org.openrewrite.apache.httpclient5.UpgradeApacheHttpCore_5_NioClassMapping
@@ -44,7 +51,20 @@ recipeList:
   - org.openrewrite.apache.httpclient5.MigrateRequestConfig
   - org.openrewrite.apache.httpclient5.UsernamePasswordCredentials
   - org.openrewrite.apache.httpclient5.StatusLine
+  # HttpClient 5's HttpEntity returns the content type and encoding as a String rather than a Header
+  - org.openrewrite.java.SimplifyMethodChain:
+      methodPatternChain: ['org.apache.http.HttpEntity getContentType()', 'org.apache.http.NameValuePair getValue()']
+      newMethodName: getContentType
+      matchOverrides: true
+  - org.openrewrite.java.SimplifyMethodChain:
+      methodPatternChain: ['org.apache.http.HttpEntity getContentEncoding()', 'org.apache.http.NameValuePair getValue()']
+      newMethodName: getContentEncoding
+      matchOverrides: true
   - org.openrewrite.apache.httpclient5.UpgradeApacheHttpClient_5_ClassMapping
+  - org.openrewrite.apache.httpclient5.MovePoolSettingsToConnectionManager
+  - org.openrewrite.apache.httpclient5.AddHttpExceptionToResponseHandlers
+  - org.openrewrite.apache.httpclient5.RetypeClassicRequestBuilderResults
+  - org.openrewrite.apache.httpclient5.MigrateHttpClientExecuteToExecuteOpen
   - org.openrewrite.apache.httpclient5.MigrateStringEntityContentEncoding
   - org.openrewrite.apache.httpclient5.MigrateAuthState
   - org.openrewrite.apache.httpclient5.UpgradeApacheHttpClient_5_DeprecatedMethods
@@ -64,6 +84,7 @@ recipeList:
   - org.openrewrite.java.DeleteMethodArgument:
       methodPattern: org.apache.hc.client5.http.impl.auth.DigestSchemeFactory <constructor>(java.nio.charset.Charset)
       argumentIndex: 0
+  - org.openrewrite.apache.httpclient5.HandleEntityUtilsParseException
 
 ---
 type: specs.openrewrite.org/v1beta/recipe
@@ -250,6 +271,10 @@ recipeList:
       methodPattern: org.apache.hc.core5.reactor.IOReactorConfig.Builder setSoLinger(int)
   - org.openrewrite.java.RemoveMethodInvocations:
       methodPattern: org.apache.hc.core5.reactor.IOReactorConfig.Builder setConnectTimeout(int)
+  - org.openrewrite.apache.httpclient5.RemoveUnusedDefaultConnectingIOReactors
+  - org.openrewrite.java.AddCommentToMethodInvocations:
+      comment: "TODO: HttpCore 5's `DefaultConnectingIOReactor` has no constructor without arguments. Let `HttpAsyncClients` create the reactor, or pass the constructor an `IOEventHandlerFactory`."
+      methodPattern: org.apache.http.impl.nio.reactor.DefaultConnectingIOReactor <constructor>()
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: org.apache.http.nio.reactor.ConnectingIOReactor
       newFullyQualifiedTypeName: org.apache.hc.core5.reactor.ConnectionInitiator
@@ -259,6 +284,12 @@ recipeList:
   - org.openrewrite.apache.httpclient5.MigrateHttpAsyncMethods
   - org.openrewrite.apache.httpclient5.InlineBasicAsyncRequestProducerLocals
   - org.openrewrite.apache.httpclient5.MigrateBasicAsyncRequestProducer
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: org.apache.http.nio.protocol.HttpAsyncRequestProducer
+      newFullyQualifiedTypeName: org.apache.hc.core5.http.nio.AsyncRequestProducer
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: org.apache.http.nio.protocol.HttpAsyncResponseConsumer
+      newFullyQualifiedTypeName: org.apache.hc.core5.http.nio.AsyncResponseConsumer
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: org.apache.http.nio.entity.NStringEntity
       newFullyQualifiedTypeName: org.apache.hc.core5.http.io.entity.StringEntity
@@ -777,6 +808,14 @@ recipeList:
       methodPattern: org.apache.hc.client5.http.impl.classic.HttpClientBuilder setRetryHandler(..)
       newMethodName: setRetryStrategy
   - org.openrewrite.java.ChangeMethodName:
+      methodPattern: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager closeExpiredConnections()
+      newMethodName: closeExpired
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager closeIdleConnections(long, java.util.concurrent.TimeUnit)
+      newMethodName: closeIdle
+  - org.openrewrite.apache.httpclient5.ChangeArgumentToTimeValue:
+      methodPattern: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager closeIdle(long, java.util.concurrent.TimeUnit)
+  - org.openrewrite.java.ChangeMethodName:
       methodPattern: org.apache.http.HttpMessage getAllHeaders()
       newMethodName: getHeaders
   - org.openrewrite.java.ChangeMethodName:
@@ -788,6 +827,37 @@ recipeList:
   - org.openrewrite.java.ChangeMethodName:
       methodPattern: org.apache.hc.client5.http.auth.AuthScheme getSchemeName()
       newMethodName: getName
+  # HttpClient 5's entities take a ContentType; 4.x's constructors without one left it null
+  - org.openrewrite.java.AddNullMethodArgument:
+      methodPattern: org.apache.hc.core5.http.io.entity.ByteArrayEntity <constructor>(byte[])
+      argumentIndex: 1
+      parameterType: org.apache.hc.core5.http.ContentType
+      parameterName: contentType
+      explicitCast: false
+  - org.openrewrite.java.AddNullMethodArgument:
+      methodPattern: org.apache.hc.core5.http.io.entity.ByteArrayEntity <constructor>(byte[], int, int)
+      argumentIndex: 3
+      parameterType: org.apache.hc.core5.http.ContentType
+      parameterName: contentType
+      explicitCast: false
+  - org.openrewrite.java.AddNullMethodArgument:
+      methodPattern: org.apache.hc.core5.http.io.entity.InputStreamEntity <constructor>(java.io.InputStream)
+      argumentIndex: 1
+      parameterType: org.apache.hc.core5.http.ContentType
+      parameterName: contentType
+      explicitCast: false
+  - org.openrewrite.java.AddNullMethodArgument:
+      methodPattern: org.apache.hc.core5.http.io.entity.InputStreamEntity <constructor>(java.io.InputStream, long)
+      argumentIndex: 2
+      parameterType: org.apache.hc.core5.http.ContentType
+      parameterName: contentType
+      explicitCast: false
+  - org.openrewrite.java.AddNullMethodArgument:
+      methodPattern: org.apache.hc.core5.http.io.entity.FileEntity <constructor>(java.io.File)
+      argumentIndex: 1
+      parameterType: org.apache.hc.core5.http.ContentType
+      parameterName: contentType
+      explicitCast: false
 
 ---
 type: specs.openrewrite.org/v1beta/recipe
