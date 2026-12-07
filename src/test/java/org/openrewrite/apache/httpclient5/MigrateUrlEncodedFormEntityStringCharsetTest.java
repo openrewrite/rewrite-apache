@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.InMemoryExecutionContext;
 import org.openrewrite.java.JavaParser;
+import org.openrewrite.test.RecipeQualityValidation;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
@@ -30,7 +31,10 @@ class MigrateUrlEncodedFormEntityStringCharsetTest implements RewriteTest {
     public void defaults(RecipeSpec spec) {
         spec
           .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
-            "httpclient-4", "httpcore-4", "httpclient5", "httpcore5"))
+            "httpclient-4",
+            "httpcore-4",
+            "httpclient5",
+            "httpcore5"))
           .recipeFromResources("org.openrewrite.apache.httpclient5.UpgradeApacheHttpClient_5");
     }
 
@@ -38,6 +42,8 @@ class MigrateUrlEncodedFormEntityStringCharsetTest implements RewriteTest {
     @Test
     void literalAndConstantCharsetNames() {
         rewriteRun(
+          // ChangePackage and ChangeType keep HttpClient 4's members on the types they rename, such as UrlEncodedFormEntity(List, String)
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
           //language=java
           java(
             """
