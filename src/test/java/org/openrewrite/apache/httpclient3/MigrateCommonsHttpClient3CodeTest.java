@@ -1006,6 +1006,51 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
         );
     }
 
+    @Test
+    void importsCounterpartOfTypeImportedOnDemand() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.httpclient.HttpClient;
+              import org.apache.commons.httpclient.HttpMethod;
+              import org.apache.commons.httpclient.methods.*;
+
+              import java.io.IOException;
+
+              class A {
+                  private void put(HttpClient client, String url) throws IOException {
+                      HttpMethod put = new PutMethod(url);
+                      try {
+                          client.executeMethod(put);
+                      } finally {
+                          put.releaseConnection();
+                      }
+                  }
+              }
+              """,
+            """
+              import org.apache.http.client.HttpClient;
+              import org.apache.http.client.methods.HttpPut;
+              import org.apache.http.client.methods.HttpRequestBase;
+
+              import java.io.IOException;
+
+              class A {
+                  private void put(HttpClient client, String url) throws IOException {
+                      HttpRequestBase put = new HttpPut(url);
+                      try {
+                          client.execute(put);
+                      } finally {
+                          put.releaseConnection();
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 

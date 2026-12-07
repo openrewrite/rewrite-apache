@@ -125,10 +125,14 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<@Nullable 
                 for (Map.Entry<String, String> type : TYPES.entrySet()) {
                     c = (J.CompilationUnit) new ChangeType(type.getKey(), type.getValue(), true).getVisitor().visitNonNull(c, ctx, root);
                 }
-                for (String added : Arrays.asList(HTTP_RESPONSE, "org.apache.http.util.EntityUtils",
+                // The 4.x types too, as a constructor call that is templated leaves no 3.x type for `ChangeType` to
+                // import its counterpart for where the 3.x type was imported on demand
+                Set<String> added = new LinkedHashSet<>(TYPES.values());
+                added.addAll(Arrays.asList(HTTP_RESPONSE, "org.apache.http.util.EntityUtils",
                         "org.apache.http.impl.client.HttpClients", "org.apache.http.message.BasicNameValuePair",
-                        "org.apache.http.message.BasicHeader", "org.apache.http.entity.ContentType")) {
-                    maybeAddImport(added);
+                        "org.apache.http.message.BasicHeader", "org.apache.http.entity.ContentType"));
+                for (String type : added) {
+                    maybeAddImport(type);
                 }
                 return c;
             }
