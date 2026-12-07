@@ -131,6 +131,33 @@ class MigrateConstsAndHttpConstantsTest implements RewriteTest {
     }
 
     @Test
+    void httpIsWhitespaceToTokenizer() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.http.protocol.HTTP;
+
+              class A {
+                  boolean blank(char c) {
+                      return HTTP.isWhitespace(c);
+                  }
+              }
+              """,
+            """
+              import org.apache.hc.core5.util.Tokenizer;
+
+              class A {
+                  boolean blank(char c) {
+                      return Tokenizer.isWhitespace(c);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void httpCharsetsAndCharacters() {
         rewriteRun(
           //language=java

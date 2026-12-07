@@ -629,6 +629,9 @@ recipeList:
   - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
       existingFullyQualifiedConstantName: org.apache.http.protocol.HTTP.CONTENT_LEN
       fullyQualifiedConstantName: org.apache.hc.core5.http.HttpHeaders.CONTENT_LENGTH
+  - org.openrewrite.java.ChangeMethodTargetToStatic:
+      methodPattern: org.apache.http.protocol.HTTP isWhitespace(char)
+      fullyQualifiedTargetTypeName: org.apache.hc.core5.util.Tokenizer
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: org.apache.http.protocol.HTTP
       newFullyQualifiedTypeName: org.apache.hc.core5.http.HttpHeaders
