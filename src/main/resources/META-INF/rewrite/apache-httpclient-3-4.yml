@@ -41,8 +41,8 @@ name: org.openrewrite.apache.httpclient3.ReplaceCommonsHttpClient3Dependency
 displayName: Replace `commons-httpclient` with `httpclient` 4.5.x where nothing needs it any more
 description: >-
   Changes the `commons-httpclient:commons-httpclient` dependency to `org.apache.httpcomponents:httpclient` 4.5.x in
-  modules that do not declare `httpclient` already, where `MigrateCommonsHttpClient3Code` migrates all of the
-  repository's Commons HttpClient 3.x code and nothing else in the repository names 3.x.
+  modules that do not declare `httpclient` already, where all of the repository's Commons HttpClient 3.x code is
+  migrated and nothing else in the repository names 3.x.
 preconditions:
   - org.openrewrite.apache.httpclient3.FindCommonsHttpClient3Modules:
       change: replace
@@ -61,8 +61,8 @@ name: org.openrewrite.apache.httpclient3.RemoveCommonsHttpClient3DependencyBesid
 displayName: Remove `commons-httpclient` beside `httpclient` where nothing needs it any more
 description: >-
   Removes the `commons-httpclient:commons-httpclient` dependency from modules that declare
-  `org.apache.httpcomponents:httpclient` on their compile classpath already, where `MigrateCommonsHttpClient3Code`
-  migrates all of the repository's Commons HttpClient 3.x code and nothing else in the repository names 3.x.
+  `org.apache.httpcomponents:httpclient` on their compile classpath already, where all of the repository's
+  Commons HttpClient 3.x code is migrated and nothing else in the repository names 3.x.
   Their `httpclient` keeps the version it has.
 preconditions:
   - org.openrewrite.apache.httpclient3.FindCommonsHttpClient3Modules:
@@ -76,8 +76,8 @@ type: specs.openrewrite.org/v1beta/recipe
 name: org.openrewrite.apache.httpclient3.AddHttpClient4DependencyForMigratedCommonsHttpClient3
 displayName: Add `httpclient` 4.5.x where Commons HttpClient 3.x code is migrated
 description: >-
-  Adds `org.apache.httpcomponents:httpclient` 4.5.x to modules where `MigrateCommonsHttpClient3Code` migrates at least
-  one source file, and which do not declare it on their compile classpath already: those that keep
+  Adds `org.apache.httpcomponents:httpclient` 4.5.x to modules where at least one source file is migrated from
+  Commons HttpClient 3.x, and which do not declare it on their compile classpath already: those that keep
   `commons-httpclient`, and those that get it only through another dependency. Where `httpclient` is declared in a
   narrower scope, such as `test`, its scope is widened.
 preconditions:
@@ -94,11 +94,9 @@ type: specs.openrewrite.org/v1beta/recipe
 name: org.openrewrite.apache.httpclient3.AddHttpClient5DependencyForMigratedCommonsHttpClient3
 displayName: Add `httpclient5` where Commons HttpClient 3.x code is migrated
 description: >-
-  Part of `UpgradeApacheHttpClient_5`, which migrates Commons HttpClient 3.x code to 4.5.x before going on to 5.x.
-  Its `UpgradeApacheHttpClientDependencies` adds `httpclient5` only to modules that use HttpClient 4.x before the
-  recipe run starts, which modules still on Commons HttpClient 3.x do not, and removes the `httpclient` 4.5.x
-  dependency that `MigrateCommonsHttpClient3To4` gives them. This adds `httpclient5` to the modules where
-  `MigrateCommonsHttpClient3Code` migrates at least one source file.
+  Adds `org.apache.httpcomponents.client5:httpclient5` to modules where at least one source file is migrated from
+  Commons HttpClient 3.x on its way to 5.x. They did not use HttpClient 4.x before, so the dependency changes for
+  modules that did leave them without `httpclient5`.
 preconditions:
   - org.openrewrite.apache.httpclient3.FindCommonsHttpClient3Modules:
       change: migrated
