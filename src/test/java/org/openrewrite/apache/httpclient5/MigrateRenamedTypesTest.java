@@ -35,7 +35,11 @@ class MigrateRenamedTypesTest implements RewriteTest {
     public void defaults(RecipeSpec spec) {
         spec
           .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
-            "httpclient-4", "httpcore-4", "httpmime-4", "httpclient5", "httpcore5"))
+            "httpclient-4",
+            "httpcore-4",
+            "httpmime-4",
+            "httpclient5",
+            "httpcore5"))
           .recipeFromResources("org.openrewrite.apache.httpclient5.UpgradeApacheHttpClient_5");
     }
 
