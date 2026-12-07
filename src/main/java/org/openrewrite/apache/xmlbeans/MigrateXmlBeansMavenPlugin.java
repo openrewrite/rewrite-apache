@@ -433,11 +433,15 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
      */
     private static boolean keepsCodehausPlugin(MavenResolutionResult pom) {
         // The effective plugins hold only the active profiles' ones
-        for (Profile profile : pom.getPom().getRequested().getProfiles()) {
-            for (Plugin inProfile : asList(codehausPlugin(profile.getPlugins()), codehausPlugin(profile.getPluginManagement()))) {
-                if (inProfile != null && hasUnsupportedUse(inProfile)) {
-                    return true;
-                }
+        Pom requested = pom.getPom().getRequested();
+        for (Plugin declared : declaredCodehausPlugins(requested, false)) {
+            if (hasUnsupportedUse(declared)) {
+                return true;
+            }
+        }
+        for (Plugin declared : declaredCodehausPlugins(requested, true)) {
+            if (hasUnsupportedUse(declared)) {
+                return true;
             }
         }
         Plugin plugin = codehausPlugin(pom.getPom().getPlugins());
@@ -461,15 +465,25 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
      * Whether the POM itself declares the codehaus plugin, or manages it, in its build or in one of its profiles.
      */
     private static boolean declaresCodehausPlugin(Pom pom, boolean managed) {
-        if (codehausPlugin(managed ? pom.getPluginManagement() : pom.getPlugins()) != null) {
-            return true;
+        return !declaredCodehausPlugins(pom, managed).isEmpty();
+    }
+
+    /**
+     * The codehaus plugins the POM itself declares, or manages, in its build and in its profiles, active or not.
+     */
+    private static List<Plugin> declaredCodehausPlugins(Pom pom, boolean managed) {
+        List<Plugin> plugins = new ArrayList<>();
+        Plugin inBuild = codehausPlugin(managed ? pom.getPluginManagement() : pom.getPlugins());
+        if (inBuild != null) {
+            plugins.add(inBuild);
         }
         for (Profile profile : pom.getProfiles()) {
-            if (codehausPlugin(managed ? profile.getPluginManagement() : profile.getPlugins()) != null) {
-                return true;
+            Plugin inProfile = codehausPlugin(managed ? profile.getPluginManagement() : profile.getPlugins());
+            if (inProfile != null) {
+                plugins.add(inProfile);
             }
         }
-        return false;
+        return plugins;
     }
 
     private static String pathOf(MavenResolutionResult pom) {
