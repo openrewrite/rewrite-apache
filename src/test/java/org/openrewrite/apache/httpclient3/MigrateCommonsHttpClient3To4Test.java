@@ -573,6 +573,30 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
     }
 
     @Test
+    void keepsDependencyForClassLoadedByNameInJava() {
+        rewriteRun(
+          mavenProject("proj",
+            srcMainJava(
+              java(MIGRATABLE, MIGRATED),
+              java(
+                """
+                  class Plugin {
+                      Class<?> load() throws ClassNotFoundException {
+                          return Class.forName("org.apache.commons.httpclient.HttpClient");
+                      }
+                  }
+                  """
+              )
+            ),
+            pomXml(POM, spec -> spec.after(pom -> assertThat(pom)
+              .contains("<artifactId>httpclient</artifactId>")
+              .contains("<artifactId>commons-httpclient</artifactId>")
+              .actual()))
+          )
+        );
+    }
+
+    @Test
     void replacesDependencyBesideLoggerNamedForHttpClient3Class() {
         rewriteRun(
           mavenProject("proj",

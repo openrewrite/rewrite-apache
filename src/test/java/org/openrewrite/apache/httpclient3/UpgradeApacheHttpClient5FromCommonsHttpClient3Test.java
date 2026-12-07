@@ -89,7 +89,7 @@ class UpgradeApacheHttpClient5FromCommonsHttpClient3Test implements RewriteTest 
                           try {
                               ClassicHttpResponse response = client.executeOpen(null, get, null);
                               int status = response.getCode();
-                              return status + " " + EntityUtils.toString(response.getEntity());
+                              return status + " " + (response.getEntity() == null ? null : EntityUtils.toString(response.getEntity()));
                           } catch (IOException | ParseException e) {
                               return null;
                           } finally {

@@ -80,9 +80,10 @@ final class CommonsHttpClient3 {
         RESPONSE_READS.put(GET_STATUS_CODE, response + ".getStatusLine().getStatusCode()");
         RESPONSE_READS.put(GET_STATUS_TEXT, response + ".getStatusLine().getReasonPhrase()");
         RESPONSE_READS.put(GET_STATUS_LINE, response + ".getStatusLine()");
-        RESPONSE_READS.put(GET_RESPONSE_BODY_AS_STRING, "EntityUtils.toString(" + response + ".getEntity())");
-        RESPONSE_READS.put(GET_RESPONSE_BODY_AS_STREAM, response + ".getEntity().getContent()");
-        RESPONSE_READS.put(GET_RESPONSE_BODY, "EntityUtils.toByteArray(" + response + ".getEntity())");
+        String ifEntity = "(#{response:any(org.apache.http.HttpResponse)}.getEntity() == null ? null : ";
+        RESPONSE_READS.put(GET_RESPONSE_BODY_AS_STRING, ifEntity + "EntityUtils.toString(#{response}.getEntity()))");
+        RESPONSE_READS.put(GET_RESPONSE_BODY_AS_STREAM, ifEntity + "#{response}.getEntity().getContent())");
+        RESPONSE_READS.put(GET_RESPONSE_BODY, ifEntity + "EntityUtils.toByteArray(#{response}.getEntity()))");
         RESPONSE_READS.put(GET_RESPONSE_HEADER, response + ".getFirstHeader(#{any(String)})");
         RESPONSE_READS.put(GET_RESPONSE_HEADERS, response + ".getAllHeaders()");
         RESPONSE_READS.put(GET_RESPONSE_HEADERS_NAMED, response + ".getHeaders(#{any(String)})");
@@ -333,7 +334,8 @@ final class CommonsHttpClient3 {
                     return null;
                 }
             } else if (parent instanceof J.Assignment) {
-                if (((J.Assignment) parent).getAssignment() != child) {
+                J.Assignment assignment = (J.Assignment) parent;
+                if (assignment.getAssignment() != child || localVariable(assignment.getVariable()) == null) {
                     return null;
                 }
             } else if (parent instanceof J.Binary) {
@@ -385,8 +387,7 @@ final class CommonsHttpClient3 {
     }
 
     private static boolean hasNoSideEffects(Expression e) {
-        return e instanceof J.Literal || e instanceof J.Identifier ||
-               e instanceof J.FieldAccess && hasNoSideEffects(((J.FieldAccess) e).getTarget());
+        return e instanceof J.Literal || localVariable(e) != null && e.getType() instanceof JavaType.Primitive;
     }
 
     // Lombok annotations that generate no member whose signature has a field's type

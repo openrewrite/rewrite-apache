@@ -22,6 +22,7 @@ import org.openrewrite.*;
 import org.openrewrite.apache.httpclient5.ModuleOverridesHttpClient4Library;
 import org.openrewrite.gradle.marker.GradleDependencyConfiguration;
 import org.openrewrite.gradle.marker.GradleProject;
+import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.marker.JavaProject;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.marker.SearchResult;
@@ -34,6 +35,7 @@ import org.openrewrite.remote.Remote;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -78,7 +80,7 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
         boolean migrated;
         // A source file that uses 3.x stays on it
         boolean left;
-        // A file other than Java code names a 3.x class, such as an XML configuration or a JSP
+        // A string literal or a non-Java file names a 3.x class
         boolean named;
         // Compiles 3.x from its own sources
         boolean declaring;
@@ -156,7 +158,7 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
                         module.left = true;
                     }
                 }
-                if (!(tree instanceof J.CompilationUnit) && tree instanceof SourceFile && namesHttpClient3Class((SourceFile) tree)) {
+                if (!module.named && tree instanceof SourceFile && namesHttpClient3Class((SourceFile) tree)) {
                     module.named = true;
                 }
                 tree.getMarkers().findFirst(MavenResolutionResult.class).ifPresent(maven -> maven(maven, module));
@@ -219,12 +221,25 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
     }
 
     /**
-     * Whether a file other than Java code names a 3.x class, as a Spring XML configuration or a JSP does, so that
-     * 3.x has to stay on the runtime classpath.
+     * Whether a string literal or a non-Java file names a 3.x class that may be loaded at runtime.
      */
     static boolean namesHttpClient3Class(SourceFile sourceFile) {
         if (sourceFile instanceof Quark || sourceFile instanceof Remote || sourceFile instanceof org.openrewrite.binary.Binary) {
             return false;
+        }
+        if (sourceFile instanceof J.CompilationUnit) {
+            AtomicBoolean named = new AtomicBoolean();
+            new JavaIsoVisitor<AtomicBoolean>() {
+                @Override
+                public J.Literal visitLiteral(J.Literal literal, AtomicBoolean found) {
+                    Object value = literal.getValue();
+                    if (value instanceof String && CLASS_NAME.matcher((String) value).find()) {
+                        found.set(true);
+                    }
+                    return literal;
+                }
+            }.visit(sourceFile, named);
+            return named.get();
         }
         String text = sourceFile.printAll();
         if (!text.contains(PACKAGE + ".")) {

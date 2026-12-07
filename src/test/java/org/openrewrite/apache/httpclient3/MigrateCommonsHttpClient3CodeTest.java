@@ -92,7 +92,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
                           if (status != HttpStatus.SC_OK) {
                               throw new IOException("Unexpected status " + response.getStatusLine());
                           }
-                          return EntityUtils.toString(response.getEntity());
+                          return (response.getEntity() == null ? null : EntityUtils.toString(response.getEntity()));
                       } finally {
                           get.releaseConnection();
                       }
@@ -153,7 +153,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
                           HttpResponse response = client.execute(post);
                           Header location = response.getFirstHeader("Location");
                           System.out.println(location.getName() + location.getValue());
-                          return EntityUtils.toString(response.getEntity());
+                          return (response.getEntity() == null ? null : EntityUtils.toString(response.getEntity()));
                       } finally {
                           post.releaseConnection();
                       }
@@ -361,7 +361,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
                   private String execute(HttpRequestBase method) throws IOException {
                       try {
                           HttpResponse response = client.execute(method);
-                          return EntityUtils.toString(response.getEntity());
+                          return (response.getEntity() == null ? null : EntityUtils.toString(response.getEntity()));
                       } finally {
                           method.releaseConnection();
                       }
@@ -422,12 +422,12 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
                       HttpGet c = new HttpGet(u2);
                       try {
                           HttpResponse response2 = client.execute(a);
-                          String x = EntityUtils.toString(response2.getEntity());
+                          String x = (response2.getEntity() == null ? null : EntityUtils.toString(response2.getEntity()));
                           HttpResponse response3 = client.execute(b);
-                          x += EntityUtils.toString(response3.getEntity());
+                          x += (response3.getEntity() == null ? null : EntityUtils.toString(response3.getEntity()));
                           if (f) {
                               HttpResponse response1 = client.execute(c);
-                              String response = EntityUtils.toString(response1.getEntity());
+                              String response = (response1.getEntity() == null ? null : EntityUtils.toString(response1.getEntity()));
                               x += response;
                           }
                           return x;
@@ -481,7 +481,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
                       try {
                           // send the request
                           HttpResponse response = client.execute(get);
-                          return EntityUtils.toString(response.getEntity());
+                          return (response.getEntity() == null ? null : EntityUtils.toString(response.getEntity()));
                       } finally {
                           get.releaseConnection();
                       }
@@ -538,7 +538,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
                       post.setEntity(new StringEntity(json, ContentType.create("application/json", "UTF-8")));
                       try {
                           HttpResponse response = client.execute(post);
-                          return EntityUtils.toString(response.getEntity());
+                          return (response.getEntity() == null ? null : EntityUtils.toString(response.getEntity()));
                       } finally {
                           post.releaseConnection();
                       }
@@ -735,7 +735,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
                   try {
                       HttpResponse response = client.execute(get);
                       int status = response.getStatusLine().getStatusCode();
-                      return status + EntityUtils.toString(response.getEntity());
+                      return status + (response.getEntity() == null ? null : EntityUtils.toString(response.getEntity()));
                   } finally {
                       get.releaseConnection();
                   }
@@ -996,6 +996,35 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
                   class A {
                       Object get(String url) {
                           return new HttpGet(url);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void preservesAssignmentTargetEvaluationOrder() {
+            rewriteRun(
+              because("Executes a method in an expression that cannot be split into statements"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.HttpClient;
+                  import org.apache.commons.httpclient.methods.PostMethod;
+
+                  import java.io.IOException;
+                  import java.util.function.IntSupplier;
+
+                  class A {
+                      void send(String url, int[] statuses, IntSupplier index) throws IOException {
+                          HttpClient client = new HttpClient();
+                          PostMethod post = new PostMethod(url);
+                          try {
+                              statuses[index.getAsInt()] = client.executeMethod(post);
+                          } finally {
+                              post.releaseConnection();
+                          }
                       }
                   }
                   """
