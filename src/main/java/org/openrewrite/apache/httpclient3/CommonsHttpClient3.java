@@ -234,7 +234,6 @@ final class CommonsHttpClient3 {
         return !found;
     }
 
-    // Whether the method takes, returns or throws a 3.x type
     private static boolean signatureUsesHttpClient3(JavaType.Method type) {
         if (isHttpClient3(type.getReturnType())) {
             return true;
@@ -321,9 +320,7 @@ final class CommonsHttpClient3 {
             if (parent instanceof J.Block) {
                 return child instanceof Statement ? (Statement) child : null;
             }
-            if (parent instanceof J.Parentheses || parent instanceof J.ControlParentheses || parent instanceof J.Return) {
-                // passes through
-            } else if (parent instanceof J.VariableDeclarations) {
+            if (parent instanceof J.VariableDeclarations) {
                 // Hoisting a later declarator would run it before the initializers in front of it, and only one
                 // call is hoisted for each statement
                 if (((J.VariableDeclarations) parent).getVariables().get(0) != child) {
@@ -352,7 +349,7 @@ final class CommonsHttpClient3 {
                 if (((J.Switch) parent).getSelector() != child) {
                     return null;
                 }
-            } else {
+            } else if (!(parent instanceof J.Parentheses || parent instanceof J.ControlParentheses || parent instanceof J.Return)) {
                 return null;
             }
             child = (J) parent;
