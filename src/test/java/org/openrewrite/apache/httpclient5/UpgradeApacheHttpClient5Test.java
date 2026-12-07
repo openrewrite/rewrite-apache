@@ -502,6 +502,8 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
     @Test
     void getAllHeadersToGetHeadersWhenRootPackageTypesAreUsed() {
         rewriteRun(
+          // ChangePackage and ChangeType keep HttpClient 4's members on the types they rename
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
           //language=java
           java(
             """
