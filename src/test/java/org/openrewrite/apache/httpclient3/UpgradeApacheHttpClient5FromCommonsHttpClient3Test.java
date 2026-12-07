@@ -165,6 +165,72 @@ class UpgradeApacheHttpClient5FromCommonsHttpClient3Test implements RewriteTest 
     }
 
     @Test
+    void keepsCommonsCodecThatCommonsHttpClient3BroughtAlong() {
+        rewriteRun(
+          spec -> spec
+            .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
+              "commons-httpclient-3", "commons-codec"))
+            .afterParser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
+              "httpclient5", "httpcore5", "commons-codec"))
+            .recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
+          mavenProject("proj",
+            srcMainJava(
+              //language=java
+              java(
+                """
+                  import org.apache.commons.codec.binary.Base64;
+                  import org.apache.commons.httpclient.methods.GetMethod;
+
+                  class A {
+                      private GetMethod get(String url) {
+                          GetMethod get = new GetMethod(url);
+                          get.setRequestHeader("Authorization", "Basic " + Base64.encodeBase64String("u:p".getBytes()));
+                          return get;
+                      }
+                  }
+                  """,
+                """
+                  import org.apache.commons.codec.binary.Base64;
+                  import org.apache.hc.client5.http.classic.methods.HttpGet;
+
+                  class A {
+                      private HttpGet get(String url) {
+                          HttpGet get = new HttpGet(url);
+                          get.setHeader("Authorization", "Basic " + Base64.encodeBase64String("u:p".getBytes()));
+                          return get;
+                      }
+                  }
+                  """
+              )
+            ),
+            //language=xml
+            pomXml(
+              """
+                <project>
+                    <modelVersion>4.0.0</modelVersion>
+                    <groupId>org.example</groupId>
+                    <artifactId>example</artifactId>
+                    <version>1.0.0</version>
+                    <dependencies>
+                        <dependency>
+                            <groupId>commons-httpclient</groupId>
+                            <artifactId>commons-httpclient</artifactId>
+                            <version>3.1</version>
+                        </dependency>
+                    </dependencies>
+                </project>
+                """,
+              spec -> spec.after(pom -> assertThat(pom)
+                .contains("<artifactId>httpclient5</artifactId>")
+                .containsPattern("<groupId>commons-codec</groupId>\\s*<artifactId>commons-codec</artifactId>\\s*<version>1\\.\\d+(\\.\\d+)?</version>")
+                .doesNotContain("<artifactId>commons-httpclient</artifactId>")
+                .actual())
+            )
+          )
+        );
+    }
+
+    @Test
     void skipsModulesThatDependOnRestAssured() {
         rewriteRun(
           mavenProject("proj",
