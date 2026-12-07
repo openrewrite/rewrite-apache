@@ -403,7 +403,7 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
                     Path file = Paths.get(path);
                     // Like the codehaus plugin, this also takes the files in the subdirectories
                     if (path.endsWith(".xsdconfig") && file.startsWith(configDir) && !file.equals(configDir)) {
-                        files.add(BASEDIR + (module.isEmpty() ? path : PathUtils.toSlashPath(moduleDir.relativize(file))));
+                        files.add(BASEDIR + PathUtils.toSlashPath(moduleDir.relativize(file)));
                     }
                 }
                 files.sort(null);

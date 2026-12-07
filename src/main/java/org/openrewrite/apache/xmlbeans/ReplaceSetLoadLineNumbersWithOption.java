@@ -53,9 +53,6 @@ public class ReplaceSetLoadLineNumbersWithOption extends Recipe {
                     return m;
                 }
                 String key = xmlOptionsConstant(m.getArguments().get(0));
-                if (key == null) {
-                    return m;
-                }
                 String name;
                 if ("LOAD_LINE_NUMBERS_END_ELEMENT".equals(key)) {
                     name = "setLoadLineNumbersEndElement";
