@@ -67,7 +67,8 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<@Nullable 
             "A file is migrated only when everything it does with 3.x is covered, so that it never ends up half migrated; " +
             "the data table lists the files left on 3.x and why. " +
             "A new client asks for no compressed responses, as 3.x did not. " +
-            "Unlike 3.x, `getResponseHeader` returns the first header of a name, where 3.x joined the values of all of them, " +
+            "Unlike 3.x, `getResponseHeader` returns the first header of a name, where 3.x joined the values of all of them; " +
+            "a `Header` turns into text without the line break that ends it in 3.x; " +
             "and 4.x follows a `303 See Other` redirect of any request with a `GET`, where 3.x followed none for a `POST`, " +
             "`PUT` or `DELETE`.";
 
