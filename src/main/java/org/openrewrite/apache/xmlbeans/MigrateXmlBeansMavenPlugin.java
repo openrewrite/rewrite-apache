@@ -418,6 +418,14 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
      * the repository, which cannot be changed here.
      */
     private static boolean keepsCodehausPlugin(MavenResolutionResult pom) {
+        // The effective plugins hold only the active profiles' ones
+        for (Profile profile : pom.getPom().getRequested().getProfiles()) {
+            for (Plugin inProfile : asList(codehausPlugin(profile.getPlugins()), codehausPlugin(profile.getPluginManagement()))) {
+                if (inProfile != null && hasUnsupportedUse(inProfile)) {
+                    return true;
+                }
+            }
+        }
         Plugin plugin = codehausPlugin(pom.getPom().getPlugins());
         Plugin managed = codehausPlugin(pom.getPom().getPluginManagement());
         if (plugin == null && managed == null) {

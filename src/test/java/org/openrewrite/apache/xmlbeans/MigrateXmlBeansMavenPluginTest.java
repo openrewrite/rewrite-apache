@@ -1605,6 +1605,54 @@ class MigrateXmlBeansMavenPluginTest implements RewriteTest {
         }
 
         @Test
+        void testGoalInInactiveProfile() {
+            rewriteRun(
+              //language=xml
+              pomXml(
+                """
+                  <project>
+                      <modelVersion>4.0.0</modelVersion>
+                      <groupId>org.example</groupId>
+                      <artifactId>schemas</artifactId>
+                      <version>1.0.0</version>
+                      <build>
+                          <pluginManagement>
+                              <plugins>
+                                  <plugin>
+                                      <groupId>org.codehaus.mojo</groupId>
+                                      <artifactId>xmlbeans-maven-plugin</artifactId>
+                                      <version>2.3.3</version>
+                                  </plugin>
+                              </plugins>
+                          </pluginManagement>
+                      </build>
+                      <profiles>
+                          <profile>
+                              <id>schema-tests</id>
+                              <build>
+                                  <plugins>
+                                      <plugin>
+                                          <groupId>org.codehaus.mojo</groupId>
+                                          <artifactId>xmlbeans-maven-plugin</artifactId>
+                                          <executions>
+                                              <execution>
+                                                  <goals>
+                                                      <goal>xmlbeans-test</goal>
+                                                  </goals>
+                                              </execution>
+                                          </executions>
+                                      </plugin>
+                                  </plugins>
+                              </build>
+                          </profile>
+                      </profiles>
+                  </project>
+                  """
+              )
+            );
+        }
+
+        @Test
         void parentOutsideRepository() {
             //language=xml
             withLocalRepository(
