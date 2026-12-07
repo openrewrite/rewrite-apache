@@ -1194,6 +1194,25 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
         }
 
         @Test
+        void blankContentType() {
+            rewriteRun(
+              because("Creates a `StringRequestEntity` whose content type is not a literal MIME type"),
+              //language=java
+              java(
+                """
+                  import org.apache.commons.httpclient.methods.StringRequestEntity;
+
+                  class A {
+                      Object entity(String xml) throws Exception {
+                          return new StringRequestEntity(xml, "", "UTF-8");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void executeInLoopCondition() {
             rewriteRun(
               because("Executes a method in an expression that cannot be split into statements"),

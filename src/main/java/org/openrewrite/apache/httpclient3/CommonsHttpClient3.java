@@ -386,6 +386,16 @@ final class CommonsHttpClient3 {
         return field != null && field.hasFlags(Flag.Static, Flag.Final) && TypeUtils.isString(field.getType());
     }
 
+    // One that 4.x's `ContentType.create` accepts rather than throwing an `IllegalArgumentException`
+    private static boolean isMimeTypeLiteral(Expression e) {
+        if (!(e instanceof J.Literal) || !(((J.Literal) e).getValue() instanceof String)) {
+            return false;
+        }
+        String mimeType = (String) ((J.Literal) e).getValue();
+        return !mimeType.trim().isEmpty() && mimeType.indexOf(';') < 0 && mimeType.indexOf(',') < 0 &&
+               mimeType.indexOf('"') < 0;
+    }
+
     private static boolean hasNoSideEffects(Expression e) {
         return e instanceof J.Literal || localVariable(e) != null && e.getType() instanceof JavaType.Primitive;
     }
@@ -873,9 +883,7 @@ final class CommonsHttpClient3 {
                     // A null charset encodes with the platform's default in 3.x, but with ISO-8859-1 in 4.x
                     problems.add("Creates a `StringRequestEntity` whose charset is not a literal or a constant");
                 }
-                Expression contentType = newClass.getArguments().get(1);
-                if (!(contentType instanceof J.Literal) || !(((J.Literal) contentType).getValue() instanceof String) ||
-                    ((String) ((J.Literal) contentType).getValue()).contains(";")) {
+                if (!isMimeTypeLiteral(newClass.getArguments().get(1))) {
                     problems.add("Creates a `StringRequestEntity` whose content type is not a literal MIME type without parameters");
                 }
             }
