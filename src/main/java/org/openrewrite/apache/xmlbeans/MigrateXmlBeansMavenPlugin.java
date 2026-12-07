@@ -395,9 +395,6 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
                 // The directory may lie outside the module, such as `../common/xsdconfig`
                 Path moduleDir = Paths.get(module);
                 Path configDir = moduleDir.resolve(dir).normalize();
-                if (configDir.startsWith("..")) {
-                    return "";
-                }
                 List<String> files = new ArrayList<>();
                 for (String path : acc.sourcePaths) {
                     Path file = Paths.get(path);
