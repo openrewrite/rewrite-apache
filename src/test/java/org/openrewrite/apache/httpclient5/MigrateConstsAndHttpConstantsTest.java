@@ -15,6 +15,7 @@
  */
 package org.openrewrite.apache.httpclient5;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.InMemoryExecutionContext;
@@ -176,4 +177,40 @@ class MigrateConstsAndHttpConstantsTest implements RewriteTest {
         );
     }
 
+    @Nested
+    class NoChange {
+
+        @Test
+        void alreadyMigrated() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.apache.hc.client5.http.classic.methods.HttpPost;
+                  import org.apache.hc.core5.http.Chars;
+                  import org.apache.hc.core5.http.HeaderElements;
+                  import org.apache.hc.core5.http.HttpHeaders;
+                  import org.apache.hc.core5.http.io.entity.StringEntity;
+
+                  import java.nio.charset.StandardCharsets;
+
+                  class A {
+                      StringEntity entity(String body) {
+                          return new StringEntity(body, StandardCharsets.UTF_8);
+                      }
+
+                      void headers(HttpPost post) {
+                          post.setHeader(HttpHeaders.CONNECTION, "Close");
+                          post.setHeader(HttpHeaders.EXPECT, HeaderElements.CONTINUE);
+                      }
+
+                      boolean lineEnd(int b) {
+                          return b == Chars.CR || b == Chars.LF;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+    }
 }
