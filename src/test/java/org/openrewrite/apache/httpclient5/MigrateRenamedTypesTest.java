@@ -26,9 +26,6 @@ import org.openrewrite.test.RewriteTest;
 
 import static org.openrewrite.java.Assertions.java;
 
-/**
- * Types and constants that HttpClient 5 kept under another name.
- */
 class MigrateRenamedTypesTest implements RewriteTest {
 
     @Override
