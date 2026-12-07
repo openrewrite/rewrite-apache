@@ -42,15 +42,13 @@ class MigrateConstsAndHttpConstantsTest implements RewriteTest {
           java(
             """
               import org.apache.http.Consts;
-              import org.apache.http.HttpEntity;
-              import org.apache.http.util.EntityUtils;
+              import org.apache.http.entity.StringEntity;
 
-              import java.io.IOException;
               import java.nio.charset.Charset;
 
               class A {
-                  String body(HttpEntity entity) throws IOException {
-                      return EntityUtils.toString(entity, Consts.UTF_8);
+                  StringEntity entity(String body) {
+                      return new StringEntity(body, Consts.UTF_8);
                   }
 
                   Charset[] all() {
@@ -64,16 +62,14 @@ class MigrateConstsAndHttpConstantsTest implements RewriteTest {
               """,
             """
               import org.apache.hc.core5.http.Chars;
-              import org.apache.hc.core5.http.io.entity.EntityUtils;
-              import org.apache.hc.core5.http.HttpEntity;
+              import org.apache.hc.core5.http.io.entity.StringEntity;
 
-              import java.io.IOException;
               import java.nio.charset.Charset;
               import java.nio.charset.StandardCharsets;
 
               class A {
-                  String body(HttpEntity entity) throws IOException {
-                      return EntityUtils.toString(entity, StandardCharsets.UTF_8);
+                  StringEntity entity(String body) {
+                      return new StringEntity(body, StandardCharsets.UTF_8);
                   }
 
                   Charset[] all() {
@@ -176,4 +172,5 @@ class MigrateConstsAndHttpConstantsTest implements RewriteTest {
           )
         );
     }
+
 }
