@@ -995,6 +995,288 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
         }
 
         @Test
+        void keepCommonsCodecThatHttpClient4BroughtAlong() {
+            rewriteRun(
+              spec -> spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
+                "httpclient-4",
+                "httpcore-4",
+                "httpclient5",
+                "httpcore5",
+                "commons-codec")),
+              mavenProject("proj",
+                srcMainJava(
+                  //language=java
+                  java(
+                    """
+                    import org.apache.commons.codec.binary.Base64;
+                    import org.apache.http.client.methods.HttpGet;
+
+                    public class A {
+                        String encode(byte[] bytes) {
+                            return Base64.encodeBase64String(bytes);
+                        }
+
+                        HttpGet get(String url) {
+                            return new HttpGet(url);
+                        }
+                    }
+                    """,
+                    """
+                    import org.apache.commons.codec.binary.Base64;
+                    import org.apache.hc.client5.http.classic.methods.HttpGet;
+
+                    public class A {
+                        String encode(byte[] bytes) {
+                            return Base64.encodeBase64String(bytes);
+                        }
+
+                        HttpGet get(String url) {
+                            return new HttpGet(url);
+                        }
+                    }
+                    """
+                  )
+                ),
+                pomXml(
+                  //language=xml
+                  """
+                    <project>
+                        <modelVersion>4.0.0</modelVersion>
+                        <groupId>org.example</groupId>
+                        <artifactId>example</artifactId>
+                        <version>1.0.0</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.httpcomponents</groupId>
+                                <artifactId>httpclient</artifactId>
+                                <version>4.5.14</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """,
+                  spec -> spec.after(pom -> assertThat(pom)
+                    .containsPattern(HTTPCLIENT5_DEPENDENCY)
+                    .containsPattern("<groupId>commons-codec</groupId>\\s*<artifactId>commons-codec</artifactId>\\s*<version>1\\.\\d+(\\.\\d+)?</version>")
+                    .doesNotContain("<artifactId>httpclient</artifactId>")
+                    .actual())
+                )
+              )
+            );
+        }
+
+        @Test
+        void keepTheCommonsCodecVersionAMavenProjectDeclares() {
+            rewriteRun(
+              spec -> spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
+                "httpclient-4",
+                "httpcore-4",
+                "httpclient5",
+                "httpcore5",
+                "commons-codec")),
+              mavenProject("proj",
+                srcMainJava(
+                  //language=java
+                  java(
+                    """
+                    import org.apache.commons.codec.binary.Base64;
+                    import org.apache.http.client.methods.HttpGet;
+
+                    public class A {
+                        String encode(byte[] bytes) {
+                            return Base64.encodeBase64String(bytes);
+                        }
+
+                        HttpGet get(String url) {
+                            return new HttpGet(url);
+                        }
+                    }
+                    """,
+                    """
+                    import org.apache.commons.codec.binary.Base64;
+                    import org.apache.hc.client5.http.classic.methods.HttpGet;
+
+                    public class A {
+                        String encode(byte[] bytes) {
+                            return Base64.encodeBase64String(bytes);
+                        }
+
+                        HttpGet get(String url) {
+                            return new HttpGet(url);
+                        }
+                    }
+                    """
+                  )
+                ),
+                pomXml(
+                  //language=xml
+                  """
+                    <project>
+                        <modelVersion>4.0.0</modelVersion>
+                        <groupId>org.example</groupId>
+                        <artifactId>example</artifactId>
+                        <version>1.0.0</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.httpcomponents</groupId>
+                                <artifactId>httpclient</artifactId>
+                                <version>4.5.14</version>
+                            </dependency>
+                            <dependency>
+                                <groupId>commons-codec</groupId>
+                                <artifactId>commons-codec</artifactId>
+                                <version>1.15</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """,
+                  spec -> spec.after(pom -> assertThat(pom)
+                    .containsPattern(HTTPCLIENT5_DEPENDENCY)
+                    .containsPattern("<groupId>commons-codec</groupId>\\s*<artifactId>commons-codec</artifactId>\\s*<version>1\\.15</version>")
+                    .actual())
+                )
+              )
+            );
+        }
+
+        @Test
+        void keepTheCommonsCodecVersionAGradleProjectDeclares() {
+            rewriteRun(
+              spec -> spec.beforeRecipe(withToolingApi())
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
+                  "httpclient-4",
+                  "httpcore-4",
+                  "httpclient5",
+                  "httpcore5",
+                  "commons-codec")),
+              mavenProject("proj",
+                srcMainJava(
+                  //language=java
+                  java(
+                    """
+                    import org.apache.commons.codec.binary.Base64;
+                    import org.apache.http.client.methods.HttpGet;
+
+                    public class A {
+                        String encode(byte[] bytes) {
+                            return Base64.encodeBase64String(bytes);
+                        }
+
+                        HttpGet get(String url) {
+                            return new HttpGet(url);
+                        }
+                    }
+                    """,
+                    """
+                    import org.apache.commons.codec.binary.Base64;
+                    import org.apache.hc.client5.http.classic.methods.HttpGet;
+
+                    public class A {
+                        String encode(byte[] bytes) {
+                            return Base64.encodeBase64String(bytes);
+                        }
+
+                        HttpGet get(String url) {
+                            return new HttpGet(url);
+                        }
+                    }
+                    """
+                  )
+                ),
+                buildGradle(
+                  //language=groovy
+                  """
+                    plugins {
+                        id 'java-library'
+                    }
+
+                    repositories {
+                        mavenCentral()
+                    }
+
+                    dependencies {
+                        implementation 'org.apache.httpcomponents:httpclient:4.5.14'
+                        implementation 'commons-codec:commons-codec:1.15'
+                    }
+                    """,
+                  spec -> spec.after(gradle -> assertThat(gradle)
+                    .containsPattern("implementation \"org\\.apache\\.httpcomponents\\.client5:httpclient5:5\\.\\d+\\.\\d+\"")
+                    .contains("implementation 'commons-codec:commons-codec:1.15'")
+                    .actual())
+                )
+              )
+            );
+        }
+
+        @Test
+        void keepCommonsCodecThatHttpClient4BroughtAlongInGradle() {
+            rewriteRun(
+              spec -> spec.beforeRecipe(withToolingApi())
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
+                  "httpclient-4",
+                  "httpcore-4",
+                  "httpclient5",
+                  "httpcore5",
+                  "commons-codec")),
+              mavenProject("proj",
+                srcMainJava(
+                  //language=java
+                  java(
+                    """
+                    import org.apache.commons.codec.binary.Base64;
+                    import org.apache.http.client.methods.HttpGet;
+
+                    public class A {
+                        String encode(byte[] bytes) {
+                            return Base64.encodeBase64String(bytes);
+                        }
+
+                        HttpGet get(String url) {
+                            return new HttpGet(url);
+                        }
+                    }
+                    """,
+                    """
+                    import org.apache.commons.codec.binary.Base64;
+                    import org.apache.hc.client5.http.classic.methods.HttpGet;
+
+                    public class A {
+                        String encode(byte[] bytes) {
+                            return Base64.encodeBase64String(bytes);
+                        }
+
+                        HttpGet get(String url) {
+                            return new HttpGet(url);
+                        }
+                    }
+                    """
+                  )
+                ),
+                buildGradle(
+                  //language=groovy
+                  """
+                    plugins {
+                        id 'java-library'
+                    }
+
+                    repositories {
+                        mavenCentral()
+                    }
+
+                    dependencies {
+                        implementation 'org.apache.httpcomponents:httpclient:4.5.14'
+                    }
+                    """,
+                  spec -> spec.after(gradle -> assertThat(gradle)
+                    .containsPattern("implementation \"org\\.apache\\.httpcomponents\\.client5:httpclient5:5\\.\\d+\\.\\d+\"")
+                    .containsPattern("implementation \"commons-codec:commons-codec:1\\.\\d+(\\.\\d+)?\"")
+                    .doesNotContain("org.apache.httpcomponents:httpclient:")
+                    .actual())
+                )
+              )
+            );
+        }
+
+        @Test
         void migrateDependenciesForTransitive() {
             rewriteRun(
               mavenProject("project",

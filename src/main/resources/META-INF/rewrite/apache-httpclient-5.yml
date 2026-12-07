@@ -92,7 +92,8 @@ type: specs.openrewrite.org/v1beta/recipe
 name: org.openrewrite.apache.httpclient5.UpgradeApacheHttpClientDependencies
 displayName: Migrate from org.apache.httpcomponents to ApacheHttpClient 5.x dependencies
 description: >-
-  Adopt `org.apache.httpcomponents.client5:httpclient5` from `org.apache.httpcomponents`.
+  Adopt `org.apache.httpcomponents.client5:httpclient5` from `org.apache.httpcomponents`, and add `commons-codec`
+  where the code uses it, since HttpClient 4 brought it along and HttpClient 5 does not.
 tags:
   - apache
   - httpclient
@@ -115,6 +116,30 @@ recipeList:
   - org.openrewrite.java.dependencies.RemoveDependency:
       groupId: org.apache.httpcomponents
       artifactId: httpasyncclient
+  - org.openrewrite.apache.httpclient5.AddCommonsCodecDependency
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.httpclient5.AddCommonsCodecDependency
+displayName: Add `commons-codec` where HttpClient 4 brought it along
+description: >-
+  HttpClient 4 depends on `commons-codec` and HttpClient 5 does not, so add `commons-codec` where the code uses it and
+  nothing else provides it. A module that declares `commons-codec` itself keeps the version it declares.
+tags:
+  - apache
+  - httpclient
+preconditions:
+  - org.openrewrite.java.dependencies.search.DoesNotIncludeDependency:
+      groupId: commons-codec
+      artifactId: commons-codec
+      onlyDirect: true
+recipeList:
+  - org.openrewrite.java.dependencies.AddDependency:
+      groupId: commons-codec
+      artifactId: commons-codec
+      version: 1.x
+      onlyIfUsing: org.apache.commons.codec..*
+      acceptTransitive: true
 
 ---
 type: specs.openrewrite.org/v1beta/recipe
