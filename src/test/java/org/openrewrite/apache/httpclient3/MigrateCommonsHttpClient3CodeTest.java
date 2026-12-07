@@ -104,6 +104,75 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
     }
 
     @Test
+    void preservesMissingBodiesForBytesAndStreams() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.httpclient.HttpClient;
+              import org.apache.commons.httpclient.methods.GetMethod;
+
+              import java.io.IOException;
+              import java.io.InputStream;
+
+              class A {
+                  private byte[] bytes(HttpClient client, String url) throws IOException {
+                      GetMethod get = new GetMethod(url);
+                      try {
+                          client.executeMethod(get);
+                          return get.getResponseBody();
+                      } finally {
+                          get.releaseConnection();
+                      }
+                  }
+
+                  private InputStream stream(HttpClient client, String url) throws IOException {
+                      GetMethod get = new GetMethod(url);
+                      try {
+                          client.executeMethod(get);
+                          return get.getResponseBodyAsStream();
+                      } finally {
+                          get.releaseConnection();
+                      }
+                  }
+              }
+              """,
+            """
+              import org.apache.http.HttpResponse;
+              import org.apache.http.client.HttpClient;
+              import org.apache.http.client.methods.HttpGet;
+              import org.apache.http.util.EntityUtils;
+
+              import java.io.IOException;
+              import java.io.InputStream;
+
+              class A {
+                  private byte[] bytes(HttpClient client, String url) throws IOException {
+                      HttpGet get = new HttpGet(url);
+                      try {
+                          HttpResponse response = client.execute(get);
+                          return (response.getEntity() == null ? null : EntityUtils.toByteArray(response.getEntity()));
+                      } finally {
+                          get.releaseConnection();
+                      }
+                  }
+
+                  private InputStream stream(HttpClient client, String url) throws IOException {
+                      HttpGet get = new HttpGet(url);
+                      try {
+                          HttpResponse response = client.execute(get);
+                          return (response.getEntity() == null ? null : response.getEntity().getContent());
+                      } finally {
+                          get.releaseConnection();
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void postWithStringEntityAndHeaders() {
         rewriteRun(
           //language=java
