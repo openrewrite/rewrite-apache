@@ -33,7 +33,11 @@ recipeDependencies {
 
     parserClasspath("org.apache.poi:poi:3.16")
 
+    parserClasspath("org.apache.xmlbeans:xmlbeans:5.+")
+
     parserClasspath("org.codehaus.plexus:plexus-utils:4.+")
+
+    testParserClasspath("org.apache.xmlbeans:xmlbeans:2.+")
 
     testParserClasspath("commons-codec:commons-codec:1.+")
     testParserClasspath("commons-httpclient:commons-httpclient:3.1")

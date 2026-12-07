@@ -162,6 +162,40 @@ class UpgradeApachePoi_5Test implements RewriteTest {
     }
 
     @Test
+    void upgradePinnedXmlBeans() {
+        rewriteRun(
+          //language=xml
+          pomXml(
+            """
+              <project>
+                  <modelVersion>4.0.0</modelVersion>
+                  <groupId>org.example</groupId>
+                  <artifactId>example</artifactId>
+                  <version>1.0.0</version>
+                  <dependencies>
+                      <dependency>
+                          <groupId>org.apache.poi</groupId>
+                          <artifactId>poi-ooxml</artifactId>
+                          <version>3.17</version>
+                      </dependency>
+                      <dependency>
+                          <groupId>org.apache.xmlbeans</groupId>
+                          <artifactId>xmlbeans</artifactId>
+                          <version>2.6.0</version>
+                      </dependency>
+                  </dependencies>
+              </project>
+              """,
+            spec -> spec.after(pom -> assertThat(pom)
+              .doesNotContain("3.17")
+              .doesNotContain("2.6.0")
+              .containsPattern("<artifactId>xmlbeans</artifactId>\\s+<version>5\\.\\d+\\.\\d+</version>")
+              .actual())
+          )
+        );
+    }
+
+    @Test
     void upgradeOoxmlSchemasDependency() {
         rewriteRun(
           //language=xml
