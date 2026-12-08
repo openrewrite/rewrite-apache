@@ -109,19 +109,15 @@ public class MigrateDefaultHttpRequestRetryHandler extends Recipe {
                     }
 
                     private J newStrategy(Expression retryCount, ExecutionContext ctx) {
-                        updateImports();
+                        maybeRemoveImport(DEFAULT_HANDLER);
+                        maybeRemoveImport(STANDARD_HANDLER);
+                        maybeAddImport(STRATEGY);
+                        maybeAddImport(TIME_VALUE);
                         return JavaTemplate.builder("new DefaultHttpRequestRetryStrategy(#{any(int)}, TimeValue.ofSeconds(1L))")
                                 .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "httpclient5", "httpcore5"))
                                 .imports(STRATEGY, TIME_VALUE)
                                 .build()
                                 .apply(getCursor(), ((Expression) getCursor().getValue()).getCoordinates().replace(), retryCount);
-                    }
-
-                    private void updateImports() {
-                        maybeRemoveImport(DEFAULT_HANDLER);
-                        maybeRemoveImport(STANDARD_HANDLER);
-                        maybeAddImport(STRATEGY);
-                        maybeAddImport(TIME_VALUE);
                     }
                 });
     }
