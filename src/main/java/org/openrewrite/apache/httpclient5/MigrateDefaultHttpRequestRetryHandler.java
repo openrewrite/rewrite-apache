@@ -27,6 +27,7 @@ import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesType;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.TypeUtils;
 
 public class MigrateDefaultHttpRequestRetryHandler extends Recipe {
@@ -85,10 +86,10 @@ public class MigrateDefaultHttpRequestRetryHandler extends Recipe {
                     public J visitFieldAccess(J.FieldAccess fieldAccess, ExecutionContext ctx) {
                         J j = super.visitFieldAccess(fieldAccess, ctx);
                         if (j instanceof J.FieldAccess) {
-                            J.FieldAccess fa = (J.FieldAccess) j;
-                            if ("INSTANCE".equals(fa.getSimpleName()) &&
-                                TypeUtils.isOfClassType(fa.getTarget().getType(), DEFAULT_HANDLER)) {
-                                return newStrategy(String.valueOf(DEFAULT_RETRY_COUNT), fa, ctx);
+                            JavaType.Variable field = ((J.FieldAccess) j).getName().getFieldType();
+                            if (field != null && "INSTANCE".equals(field.getName()) &&
+                                TypeUtils.isOfClassType(field.getOwner(), DEFAULT_HANDLER)) {
+                                return newStrategy(String.valueOf(DEFAULT_RETRY_COUNT), (J.FieldAccess) j, ctx);
                             }
                         }
                         return j;
