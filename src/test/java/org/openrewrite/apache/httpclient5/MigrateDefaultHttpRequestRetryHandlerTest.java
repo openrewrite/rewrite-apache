@@ -210,13 +210,44 @@ class MigrateDefaultHttpRequestRetryHandlerTest implements RewriteTest {
               }
               """,
             """
+              import org.apache.hc.client5.http.impl.DefaultHttpRequestRetryStrategy;
               import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
-
-              import static org.apache.hc.client5.http.impl.DefaultHttpRequestRetryStrategy.INSTANCE;
+              import org.apache.hc.core5.util.TimeValue;
 
               class A {
                   void configure(HttpClientBuilder builder) {
-                      builder.setRetryStrategy(INSTANCE);
+                      builder.setRetryStrategy(new DefaultHttpRequestRetryStrategy(3, TimeValue.ofSeconds(1L)));
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void staticImportOfInstanceInheritedByStandardHandler() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.http.impl.client.HttpClientBuilder;
+
+              import static org.apache.http.impl.client.StandardHttpRequestRetryHandler.INSTANCE;
+
+              class A {
+                  void configure(HttpClientBuilder builder) {
+                      builder.setRetryHandler(INSTANCE);
+                  }
+              }
+              """,
+            """
+              import org.apache.hc.client5.http.impl.DefaultHttpRequestRetryStrategy;
+              import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
+              import org.apache.hc.core5.util.TimeValue;
+
+              class A {
+                  void configure(HttpClientBuilder builder) {
+                      builder.setRetryStrategy(new DefaultHttpRequestRetryStrategy(3, TimeValue.ofSeconds(1L)));
                   }
               }
               """

@@ -16,9 +16,11 @@
 package org.openrewrite.apache.httpclient5;
 
 import lombok.Getter;
+import org.jspecify.annotations.Nullable;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
+import org.openrewrite.Tree;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
@@ -28,7 +30,9 @@ import org.openrewrite.java.search.UsesType;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JavaType;
+import org.openrewrite.java.tree.Space;
 import org.openrewrite.java.tree.TypeUtils;
+import org.openrewrite.marker.Markers;
 
 public class MigrateDefaultHttpRequestRetryHandler extends Recipe {
 
@@ -56,6 +60,17 @@ public class MigrateDefaultHttpRequestRetryHandler extends Recipe {
             "HttpClient 5 has no counterpart of `requestSentRetryEnabled`, so that argument is dropped. " +
             "Anonymous subclasses that override `retryRequest` keep their body for the compiler to point out.";
 
+    private static boolean isHandlerInstance(JavaType.@Nullable Variable field) {
+        // A statically imported `StandardHttpRequestRetryHandler.INSTANCE` is owned by the importing type
+        return field != null && "INSTANCE".equals(field.getName()) &&
+               (TypeUtils.isOfClassType(field.getOwner(), DEFAULT_HANDLER) || TypeUtils.isOfClassType(field.getOwner(), STANDARD_HANDLER));
+    }
+
+    private static J.Literal defaultRetryCount() {
+        return new J.Literal(Tree.randomId(), Space.EMPTY, Markers.EMPTY, DEFAULT_RETRY_COUNT,
+                String.valueOf(DEFAULT_RETRY_COUNT), null, JavaType.Primitive.Int);
+    }
+
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
         return Preconditions.check(
@@ -69,42 +84,44 @@ public class MigrateDefaultHttpRequestRetryHandler extends Recipe {
                         }
                         J.NewClass nc = (J.NewClass) j;
                         if (NO_ARGS.matches(nc)) {
-                            return newStrategy(String.valueOf(DEFAULT_RETRY_COUNT), nc, ctx);
+                            return newStrategy(defaultRetryCount(), ctx);
                         }
                         if (WITH_COUNT.matches(nc)) {
-                            return newStrategy("#{any(int)}", nc, ctx, nc.getArguments().get(0));
+                            return newStrategy(nc.getArguments().get(0), ctx);
                         }
                         return nc;
                     }
 
                     @Override
-                    public J visitImport(J.Import _import, ExecutionContext ctx) {
-                        return _import;
+                    public J visitFieldAccess(J.FieldAccess fieldAccess, ExecutionContext ctx) {
+                        if (isHandlerInstance(fieldAccess.getName().getFieldType())) {
+                            return newStrategy(defaultRetryCount(), ctx);
+                        }
+                        return super.visitFieldAccess(fieldAccess, ctx);
                     }
 
                     @Override
-                    public J visitFieldAccess(J.FieldAccess fieldAccess, ExecutionContext ctx) {
-                        J j = super.visitFieldAccess(fieldAccess, ctx);
-                        if (j instanceof J.FieldAccess) {
-                            JavaType.Variable field = ((J.FieldAccess) j).getName().getFieldType();
-                            if (field != null && "INSTANCE".equals(field.getName()) &&
-                                TypeUtils.isOfClassType(field.getOwner(), DEFAULT_HANDLER)) {
-                                return newStrategy(String.valueOf(DEFAULT_RETRY_COUNT), (J.FieldAccess) j, ctx);
-                            }
+                    public J visitIdentifier(J.Identifier identifier, ExecutionContext ctx) {
+                        if (isHandlerInstance(identifier.getFieldType())) {
+                            return newStrategy(defaultRetryCount(), ctx);
                         }
-                        return j;
+                        return super.visitIdentifier(identifier, ctx);
                     }
 
-                    private J newStrategy(String retryCount, Expression replaced, ExecutionContext ctx, Object... parameters) {
+                    private J newStrategy(Expression retryCount, ExecutionContext ctx) {
+                        updateImports();
+                        return JavaTemplate.builder("new DefaultHttpRequestRetryStrategy(#{any(int)}, TimeValue.ofSeconds(1L))")
+                                .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "httpclient5", "httpcore5"))
+                                .imports(STRATEGY, TIME_VALUE)
+                                .build()
+                                .apply(getCursor(), ((Expression) getCursor().getValue()).getCoordinates().replace(), retryCount);
+                    }
+
+                    private void updateImports() {
                         maybeRemoveImport(DEFAULT_HANDLER);
                         maybeRemoveImport(STANDARD_HANDLER);
                         maybeAddImport(STRATEGY);
                         maybeAddImport(TIME_VALUE);
-                        return JavaTemplate.builder("new DefaultHttpRequestRetryStrategy(" + retryCount + ", TimeValue.ofSeconds(1L))")
-                                .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "httpclient5", "httpcore5"))
-                                .imports(STRATEGY, TIME_VALUE)
-                                .build()
-                                .apply(getCursor(), replaced.getCoordinates().replace(), parameters);
                     }
                 });
     }
