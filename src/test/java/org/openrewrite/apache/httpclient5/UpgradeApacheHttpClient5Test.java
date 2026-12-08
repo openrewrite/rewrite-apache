@@ -467,6 +467,44 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
     }
 
     @Test
+    void evictIdleConnectionsWithTimeUnit() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.http.impl.client.CloseableHttpClient;
+              import org.apache.http.impl.client.HttpClients;
+
+              import java.util.concurrent.TimeUnit;
+
+              class A {
+                  CloseableHttpClient open(long idleSeconds) {
+                      return HttpClients.custom()
+                          .evictIdleConnections(idleSeconds, TimeUnit.SECONDS)
+                          .build();
+                  }
+              }
+              """,
+            """
+              import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+              import org.apache.hc.client5.http.impl.classic.HttpClients;
+              import org.apache.hc.core5.util.TimeValue;
+
+              import java.util.concurrent.TimeUnit;
+
+              class A {
+                  CloseableHttpClient open(long idleSeconds) {
+                      return HttpClients.custom()
+                          .evictIdleConnections(TimeValue.of(idleSeconds, TimeUnit.SECONDS))
+                          .build();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void getAllHeadersToGetHeaders() {
         rewriteRun(
           // ChangePackage and ChangeType keep HttpClient 4's members on the types they rename

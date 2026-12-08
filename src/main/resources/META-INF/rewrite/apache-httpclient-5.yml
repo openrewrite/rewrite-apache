@@ -62,6 +62,13 @@ recipeList:
       matchOverrides: true
   - org.openrewrite.apache.httpclient5.UpgradeApacheHttpClient_5_ClassMapping
   - org.openrewrite.apache.httpclient5.MovePoolSettingsToConnectionManager
+  - org.openrewrite.apache.httpclient5.MigrateDefaultHttpRequestRetryHandler
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: org.apache.hc.client5.http.impl.classic.DefaultHttpRequestRetryHandler
+      newFullyQualifiedTypeName: org.apache.hc.client5.http.impl.DefaultHttpRequestRetryStrategy
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: org.apache.hc.client5.http.impl.classic.StandardHttpRequestRetryHandler
+      newFullyQualifiedTypeName: org.apache.hc.client5.http.impl.DefaultHttpRequestRetryStrategy
   - org.openrewrite.apache.httpclient5.AddHttpExceptionToResponseHandlers
   - org.openrewrite.apache.httpclient5.RetypeClassicRequestBuilderResults
   - org.openrewrite.apache.httpclient5.MigrateHttpClientExecuteToExecuteOpen
@@ -946,6 +953,8 @@ recipeList:
       newMethodName: closeIdle
   - org.openrewrite.apache.httpclient5.ChangeArgumentToTimeValue:
       methodPattern: org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager closeIdle(long, java.util.concurrent.TimeUnit)
+  - org.openrewrite.apache.httpclient5.ChangeArgumentToTimeValue:
+      methodPattern: org.apache.hc.client5.http.impl.classic.HttpClientBuilder evictIdleConnections(long, java.util.concurrent.TimeUnit)
   - org.openrewrite.java.ChangeMethodName:
       methodPattern: org.apache.http.HttpMessage getAllHeaders()
       newMethodName: getHeaders
