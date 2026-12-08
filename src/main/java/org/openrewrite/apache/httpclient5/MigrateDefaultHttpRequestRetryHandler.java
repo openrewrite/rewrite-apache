@@ -77,6 +77,11 @@ public class MigrateDefaultHttpRequestRetryHandler extends Recipe {
                     }
 
                     @Override
+                    public J visitImport(J.Import _import, ExecutionContext ctx) {
+                        return _import;
+                    }
+
+                    @Override
                     public J visitFieldAccess(J.FieldAccess fieldAccess, ExecutionContext ctx) {
                         J j = super.visitFieldAccess(fieldAccess, ctx);
                         if (j instanceof J.FieldAccess) {

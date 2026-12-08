@@ -192,4 +192,35 @@ class MigrateDefaultHttpRequestRetryHandlerTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void staticImportOfInstance() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.http.impl.client.HttpClientBuilder;
+
+              import static org.apache.http.impl.client.DefaultHttpRequestRetryHandler.INSTANCE;
+
+              class A {
+                  void configure(HttpClientBuilder builder) {
+                      builder.setRetryHandler(INSTANCE);
+                  }
+              }
+              """,
+            """
+              import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
+
+              import static org.apache.hc.client5.http.impl.DefaultHttpRequestRetryStrategy.INSTANCE;
+
+              class A {
+                  void configure(HttpClientBuilder builder) {
+                      builder.setRetryStrategy(INSTANCE);
+                  }
+              }
+              """
+          )
+        );
+    }
 }
