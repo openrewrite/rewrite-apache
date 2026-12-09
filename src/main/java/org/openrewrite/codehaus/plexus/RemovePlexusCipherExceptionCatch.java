@@ -123,9 +123,9 @@ public class RemovePlexusCipherExceptionCatch extends Recipe {
                 if (typeExpression instanceof J.MultiCatch) {
                     J.MultiCatch multiCatch = (J.MultiCatch) typeExpression;
                     List<JRightPadded<NameTree>> padded = multiCatch.getPadding().getAlternatives();
-                    List<JRightPadded<NameTree>> kept = ListUtils.map(padded, alternative ->
-                            isPlexusCipherException(alternative.getElement().getType()) &&
-                            !mayThrow(tryBody, alternative.getElement().getType()) ? null : alternative);
+                    List<JRightPadded<NameTree>> kept = ListUtils.filter(padded, alternative ->
+                            !(isPlexusCipherException(alternative.getElement().getType()) &&
+                            !mayThrow(tryBody, alternative.getElement().getType())));
                     if (kept.size() == padded.size()) {
                         return aCatch;
                     }

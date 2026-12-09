@@ -111,9 +111,9 @@ public class MigrateDefaultSecDispatcherConstructor extends Recipe {
                         newBody = newBody.withStatements(ListUtils.map(newBody.getStatements(), (i, s) ->
                                 i == a.initializerIndex ? a.removeFrom((J.Block) s) : s));
                         // an initializer left empty goes, and so does a body left empty
-                        newBody = newBody.withStatements(ListUtils.map(newBody.getStatements(), s ->
-                                s instanceof J.Block && ((J.Block) s).getStatements().isEmpty() &&
-                                ((J.Block) s).getEnd().getComments().isEmpty() ? null : s));
+                        newBody = newBody.withStatements(ListUtils.filter(newBody.getStatements(), s ->
+                                !(s instanceof J.Block && ((J.Block) s).getStatements().isEmpty() &&
+                                ((J.Block) s).getEnd().getComments().isEmpty())));
                         doAfterVisit(new RemovePlexusCipherExceptionCatch().getVisitor());
                     }
                     if (!newBody.getStatements().isEmpty() || !newBody.getEnd().getComments().isEmpty()) {
@@ -159,7 +159,7 @@ public class MigrateDefaultSecDispatcherConstructor extends Recipe {
                 if (superCall != null) {
                     J.MethodInvocation sc = superCall;
                     updated = updated.withBody(updated.getBody().withStatements(
-                            ListUtils.map(updated.getBody().getStatements(), s -> s == sc ? null : s)));
+                            ListUtils.filter(updated.getBody().getStatements(), s -> s != sc)));
                 }
                 updateCursor(updated);
                 JavaCoordinates coordinates = updated.getBody().getCoordinates().firstStatement();
@@ -344,11 +344,11 @@ public class MigrateDefaultSecDispatcherConstructor extends Recipe {
 
         J.Block removeFrom(J.Block block) {
             if (inTry == null) {
-                return block.withStatements(ListUtils.map(block.getStatements(), s -> s == assignment ? null : s));
+                return block.withStatements(ListUtils.filter(block.getStatements(), s -> s != assignment));
             }
             return block.withStatements(ListUtils.map(block.getStatements(), s -> s != inTry ? s :
-                    inTry.withBody(inTry.getBody().withStatements(ListUtils.map(inTry.getBody().getStatements(),
-                            inner -> inner == assignment ? null : inner)))));
+                    inTry.withBody(inTry.getBody().withStatements(ListUtils.filter(inTry.getBody().getStatements(),
+                            inner -> inner != assignment)))));
         }
     }
 }
