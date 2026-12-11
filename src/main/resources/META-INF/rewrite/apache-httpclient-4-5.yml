@@ -23,11 +23,12 @@ displayName: Migrates to ApacheHttpClient 4.5.x
 description: >-
   Migrate applications to the latest Apache HttpClient 4.5.x release. This recipe modifies
   application's build files, make changes to deprecated/preferred APIs, and migrates configuration settings that have
-  changes between versions.
+  changes between versions. Code on Commons HttpClient 3.x is migrated to 4.5.x first.
 tags:
   - apache
   - httpclient
 recipeList:
+  - org.openrewrite.apache.httpclient3.MigrateCommonsHttpClient3To4
   - org.openrewrite.java.dependencies.UpgradeDependencyVersion:
       groupId: org.apache.httpcomponents
       artifactId: httpclient

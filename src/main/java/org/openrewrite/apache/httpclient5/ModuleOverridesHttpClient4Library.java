@@ -68,7 +68,10 @@ public class ModuleOverridesHttpClient4Library extends ScanningRecipe<ModuleOver
         @Nullable
         Set<JavaProject> tied;
 
-        Set<JavaProject> tied() {
+        /**
+         * The modules that override such a method, which {@code UpgradeApacheHttpClient_5} leaves alone.
+         */
+        public Set<JavaProject> tied() {
             if (tied == null) {
                 tied = new HashSet<>();
                 overriddenLibraryTypes.forEach((project, declaringTypes) -> {

@@ -40,6 +40,7 @@ recipeDependencies {
     testParserClasspath("org.apache.xmlbeans:xmlbeans:2.+")
 
     testParserClasspath("commons-codec:commons-codec:1.+")
+    testParserClasspath("commons-httpclient:commons-httpclient:3.1")
     testParserClasspath("commons-collections:commons-collections:3.2.2")
     testParserClasspath("commons-dbcp:commons-dbcp:1.4")
     testParserClasspath("commons-pool:commons-pool:1.6")
