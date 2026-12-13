@@ -1399,6 +1399,7 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
                         <groupId>org.example</groupId>
                         <artifactId>parent</artifactId>
                         <version>1.0.0</version>
+                        <packaging>pom</packaging>
                         <dependencies>
                             <dependency>
                                 <groupId>org.apache.httpcomponents</groupId>
