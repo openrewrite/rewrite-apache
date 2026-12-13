@@ -25,6 +25,7 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.gradle.marker.GradleDependencyConfiguration;
 import org.openrewrite.gradle.marker.GradleProject;
 import org.openrewrite.marker.SearchResult;
+import org.openrewrite.maven.MavenExecutionContextView;
 import org.openrewrite.maven.tree.MavenResolutionResult;
 import org.openrewrite.maven.tree.ResolvedDependency;
 
@@ -66,7 +67,7 @@ public class RepositoryUsesPdfBox2 extends ScanningRecipe<RepositoryUsesPdfBox2.
                 if (tree == null) {
                     return null;
                 }
-                tree.getMarkers().findFirst(MavenResolutionResult.class).ifPresent(maven -> {
+                tree.getMarkers().findFirst(MavenResolutionResult.class).map(currentMrr -> MavenExecutionContextView.view(ctx).getResolutionResult(currentMrr)).ifPresent(maven -> {
                     acc.modules.add(maven.getPom().getGroupId() + ":" + maven.getPom().getArtifactId());
                     for (List<ResolvedDependency> dependencies : maven.getDependencies().values()) {
                         for (ResolvedDependency dependency : dependencies) {
