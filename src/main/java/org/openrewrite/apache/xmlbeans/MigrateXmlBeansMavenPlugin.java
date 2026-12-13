@@ -25,6 +25,7 @@ import org.openrewrite.SourceFile;
 import org.openrewrite.Tree;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.internal.StringUtils;
+import org.openrewrite.maven.MavenExecutionContextView;
 import org.openrewrite.maven.MavenIsoVisitor;
 import org.openrewrite.maven.tree.MavenResolutionResult;
 import org.openrewrite.maven.tree.Plugin;
@@ -112,7 +113,7 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
                     if (path.endsWith(".xsdconfig") || path.endsWith(DEFAULT_CATALOG)) {
                         acc.sourcePaths.add(path);
                     }
-                    tree.getMarkers().findFirst(MavenResolutionResult.class).ifPresent(pom -> {
+                    tree.getMarkers().findFirst(MavenResolutionResult.class).map(currentMrr -> MavenExecutionContextView.view(ctx).getResolutionResult(currentMrr)).ifPresent(pom -> {
                         if (keepsCodehausPlugin(pom)) {
                             acc.keep.add(path);
                             for (MavenResolutionResult parent = pom.getParent(); parent != null; parent = parent.getParent()) {

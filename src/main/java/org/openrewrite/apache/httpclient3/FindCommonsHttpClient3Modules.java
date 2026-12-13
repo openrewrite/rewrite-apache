@@ -26,6 +26,7 @@ import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.marker.JavaProject;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.marker.SearchResult;
+import org.openrewrite.maven.MavenExecutionContextView;
 import org.openrewrite.maven.tree.MavenResolutionResult;
 import org.openrewrite.maven.tree.ResolvedDependency;
 import org.openrewrite.maven.tree.Scope;
@@ -164,7 +165,7 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
                 if (!module.named && tree instanceof SourceFile && namesHttpClient3Class((SourceFile) tree)) {
                     module.named = true;
                 }
-                tree.getMarkers().findFirst(MavenResolutionResult.class).ifPresent(maven -> maven(maven, module));
+                tree.getMarkers().findFirst(MavenResolutionResult.class).map(currentMrr -> MavenExecutionContextView.view(ctx).getResolutionResult(currentMrr)).ifPresent(maven -> maven(maven, module));
                 tree.getMarkers().findFirst(GradleProject.class).ifPresent(gradle -> gradle(gradle, module));
                 return tree;
             }

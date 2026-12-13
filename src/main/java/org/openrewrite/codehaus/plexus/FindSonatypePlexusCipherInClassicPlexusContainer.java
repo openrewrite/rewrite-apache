@@ -22,6 +22,7 @@ import org.openrewrite.*;
 import org.openrewrite.gradle.marker.GradleDependencyConfiguration;
 import org.openrewrite.gradle.marker.GradleProject;
 import org.openrewrite.marker.SearchResult;
+import org.openrewrite.maven.MavenExecutionContextView;
 import org.openrewrite.maven.MavenIsoVisitor;
 import org.openrewrite.maven.tree.Dependency;
 import org.openrewrite.maven.tree.MavenResolutionResult;
@@ -72,7 +73,7 @@ public class FindSonatypePlexusCipherInClassicPlexusContainer extends ScanningRe
                 if (!(tree instanceof SourceFile)) {
                     return tree;
                 }
-                MavenResolutionResult maven = tree.getMarkers().findFirst(MavenResolutionResult.class).orElse(null);
+                MavenResolutionResult maven = tree.getMarkers().findFirst(MavenResolutionResult.class).map(currentMrr -> MavenExecutionContextView.view(ctx).getResolutionResult(currentMrr)).orElse(null);
                 if (maven != null) {
                     if (maven.findDependencies(CLASSIC_CONTAINER[0], CLASSIC_CONTAINER[1], null).isEmpty() ||
                         Arrays.stream(SISU_PLEXUS).anyMatch(ga -> !maven.findDependencies(ga[0], ga[1], null).isEmpty())) {
