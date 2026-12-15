@@ -9,6 +9,7 @@ description = "Apache Migration"
 recipeDependencies {
     parserClasspath("commons-io:commons-io:2.+")
     parserClasspath("org.apache.commons:commons-configuration2:2.+")
+    parserClasspath("org.apache.commons:commons-csv:1.14.1")
     parserClasspath("org.apache.commons:commons-collections4:4.4")
     parserClasspath("org.apache.commons:commons-lang3:3.+")
     parserClasspath("org.apache.commons:commons-text:1.+")
@@ -52,6 +53,8 @@ recipeDependencies {
     testParserClasspath("commons-lang:commons-lang:2.6")
     testParserClasspath("javax.cache:cache-api:1.1.1")
     testParserClasspath("org.apache.ignite:ignite-core:2.17.0")
+    testParserClasspath("org.apache.commons:commons-csv:1.14.1")
+    testParserClasspath("commons-io:commons-io:2.+")
     testParserClasspath("org.apache.commons:commons-math:2.2")
     testParserClasspath("org.apache.commons:commons-math3:3.+")
     testParserClasspath("org.apache.poi:poi:3.15")
