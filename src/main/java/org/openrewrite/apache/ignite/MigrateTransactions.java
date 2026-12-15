@@ -223,8 +223,7 @@ public class MigrateTransactions extends Recipe {
             methodType = methodType.withName(name).withParameterTypes(emptyList()).withParameterNames(emptyList());
         }
         return mi.withName(mi.getName().withSimpleName(name).withType(methodType))
-                .withArguments(singletonList(new J.Empty(randomId(), Space.EMPTY, Markers.EMPTY)))
-                .withMethodType(methodType);
+                .withArguments(singletonList(new J.Empty(randomId(), Space.EMPTY, Markers.EMPTY)));
     }
 
     /**

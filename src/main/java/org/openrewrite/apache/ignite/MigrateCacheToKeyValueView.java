@@ -637,8 +637,7 @@ public class MigrateCacheToKeyValueView extends Recipe {
         }
 
         return mi.withName(mi.getName().withSimpleName(newName).withType(methodType))
-                .withArguments(arguments)
-                .withMethodType(methodType);
+                .withArguments(arguments);
     }
 
     private static JavaType asCollection(JavaType setType) {

@@ -148,7 +148,7 @@ public class MigrateAbstractConfigurationSubclasses extends Recipe {
                     return m;
                 }
                 JavaType.Method renamed = type.withName(rename);
-                return m.withName(m.getName().withSimpleName(rename).withType(renamed)).withMethodType(renamed);
+                return m.withName(m.getName().withSimpleName(rename).withType(renamed));
             }
 
             private boolean declares(J.ClassDeclaration classDecl, JavaType.Method method) {
