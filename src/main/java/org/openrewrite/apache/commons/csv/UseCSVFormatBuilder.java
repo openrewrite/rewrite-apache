@@ -51,8 +51,8 @@ public class UseCSVFormatBuilder extends Recipe {
 
     String description = "Since Commons CSV 1.9.0 the `CSVFormat.withXxx(..)` methods are deprecated in favor of `CSVFormat.Builder`. " +
             "A chain such as `CSVFormat.DEFAULT.withDelimiter(';').withTrim()` becomes " +
-            "`CSVFormat.DEFAULT.builder().setDelimiter(';').setTrim(true).get()`. " +
-            "`withAllowDuplicateHeaderNames` is left alone because its replacement is itself deprecated.";
+            "`CSVFormat.DEFAULT.builder().setDelimiter(';').setTrim(true).get()`, " +
+            "and `withAllowDuplicateHeaderNames` becomes `setDuplicateHeaderMode`.";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
