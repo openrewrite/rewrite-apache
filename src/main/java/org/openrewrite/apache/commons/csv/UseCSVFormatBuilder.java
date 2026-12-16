@@ -43,11 +43,11 @@ public class UseCSVFormatBuilder extends Recipe {
 
     private static final String DUPLICATE_HEADER_MODE = "org.apache.commons.csv.DuplicateHeaderMode";
 
-    private static final Set<String> SIMPLE_WITH_METHODS = new HashSet<>(Arrays.asList(
+    private static final Set<String> WITH_METHODS = new HashSet<>(Arrays.asList(
             "withAllowDuplicateHeaderNames", "withAllowMissingColumnNames", "withAutoFlush", "withCommentMarker", "withDelimiter", "withEscape",
-            "withHeader", "withHeaderComments", "withIgnoreEmptyLines", "withIgnoreHeaderCase",
+            "withFirstRecordAsHeader", "withHeader", "withHeaderComments", "withIgnoreEmptyLines", "withIgnoreHeaderCase",
             "withIgnoreSurroundingSpaces", "withNullString", "withQuote", "withQuoteMode", "withRecordSeparator",
-            "withSkipHeaderRecord", "withTrailingDelimiter", "withTrim"));
+            "withSkipHeaderRecord", "withSystemRecordSeparator", "withTrailingDelimiter", "withTrim"));
 
     String displayName = "Use `CSVFormat.Builder` instead of deprecated `CSVFormat.withXxx` methods";
 
@@ -89,9 +89,7 @@ public class UseCSVFormatBuilder extends Recipe {
                 }
                 code.append(".get()");
 
-                if (code.indexOf("DuplicateHeaderMode") >= 0) {
-                    maybeAddImport(DUPLICATE_HEADER_MODE);
-                }
+                maybeAddImport(DUPLICATE_HEADER_MODE);
                 J.MethodInvocation get = JavaTemplate.builder(code.toString())
                         .imports(DUPLICATE_HEADER_MODE)
                         .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "commons-csv-1"))
@@ -126,13 +124,9 @@ public class UseCSVFormatBuilder extends Recipe {
 
     private static boolean isDeprecatedWith(J.MethodInvocation m) {
         JavaType.Method type = m.getMethodType();
-        if (type == null || m.getSelect() == null || !(m.getSelect().getType() instanceof JavaType.FullyQualified) ||
-            !CSV_FORMAT.equals(type.getDeclaringType().getFullyQualifiedName())) {
-            return false;
-        }
-        String name = m.getSimpleName();
-        return SIMPLE_WITH_METHODS.contains(name) || "withFirstRecordAsHeader".equals(name) ||
-               "withSystemRecordSeparator".equals(name);
+        return WITH_METHODS.contains(m.getSimpleName()) &&
+               type != null && m.getSelect() != null && m.getSelect().getType() instanceof JavaType.FullyQualified &&
+               CSV_FORMAT.equals(type.getDeclaringType().getFullyQualifiedName());
     }
 
     private static void appendBuilderCall(J.MethodInvocation call, StringBuilder code, List<Object> params) {
@@ -176,11 +170,9 @@ public class UseCSVFormatBuilder extends Recipe {
     private static void appendDuplicateHeaderMode(J.MethodInvocation call, StringBuilder code, List<Object> params) {
         code.append(".setDuplicateHeaderMode(");
         Expression arg = call.getArguments().get(0);
-        if (arg instanceof J.Empty) {
+        if (arg instanceof J.Empty || J.Literal.isLiteralValue(arg, true)) {
             code.append("DuplicateHeaderMode.ALLOW_ALL");
-        } else if (arg instanceof J.Literal && Boolean.TRUE.equals(((J.Literal) arg).getValue())) {
-            code.append("DuplicateHeaderMode.ALLOW_ALL");
-        } else if (arg instanceof J.Literal && Boolean.FALSE.equals(((J.Literal) arg).getValue())) {
+        } else if (J.Literal.isLiteralValue(arg, false)) {
             code.append("DuplicateHeaderMode.ALLOW_EMPTY");
         } else {
             code.append("#{any(boolean)} ? DuplicateHeaderMode.ALLOW_ALL : DuplicateHeaderMode.ALLOW_EMPTY");
@@ -195,9 +187,6 @@ public class UseCSVFormatBuilder extends Recipe {
         }
         if (type instanceof JavaType.Array) {
             return typeName(((JavaType.Array) type).getElemType()) + "[]";
-        }
-        if (type instanceof JavaType.Parameterized) {
-            return ((JavaType.Parameterized) type).getType().getFullyQualifiedName();
         }
         if (type instanceof JavaType.FullyQualified) {
             return ((JavaType.FullyQualified) type).getFullyQualifiedName();
