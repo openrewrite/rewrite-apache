@@ -29,12 +29,9 @@ import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JavaType;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
+
+import static java.util.Collections.reverse;
 
 @EqualsAndHashCode(callSuper = false)
 @Value
@@ -80,7 +77,7 @@ public class UseCSVFormatBuilder extends Recipe {
                     chain.add((J.MethodInvocation) current);
                     current = ((J.MethodInvocation) current).getSelect();
                 }
-                Collections.reverse(chain);
+                reverse(chain);
 
                 StringBuilder code = new StringBuilder("#{any(" + CSV_FORMAT + ")}.builder()");
                 List<Object> params = new ArrayList<>();
