@@ -113,6 +113,31 @@ class UpgradeApacheCommonsCsv_1_14Test implements RewriteTest {
     }
 
     @Test
+    void emptyVarargs() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.csv.CSVFormat;
+
+              class Test {
+                  CSVFormat a = CSVFormat.DEFAULT.withHeader();
+                  CSVFormat b = CSVFormat.DEFAULT.withHeaderComments();
+              }
+              """,
+            """
+              import org.apache.commons.csv.CSVFormat;
+
+              class Test {
+                  CSVFormat a = CSVFormat.DEFAULT.builder().setHeader().get();
+                  CSVFormat b = CSVFormat.DEFAULT.builder().setHeaderComments().get();
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void nullableCharacterArguments() {
         rewriteRun(
           //language=java

@@ -126,14 +126,13 @@ public class UseCSVFormatBuilder extends Recipe {
         }
         code.append(".set").append(name.substring("with".length())).append('(');
         List<Expression> args = call.getArguments();
-        if (args.size() == 1 && args.get(0) instanceof J.Empty) {
+        List<JavaType> paramTypes = call.getMethodType().getParameterTypes();
+        if (paramTypes.isEmpty()) {
             // no-arg flag variants, e.g. withTrim(), mean true
             code.append("true");
-        } else {
-            JavaType.Method type = call.getMethodType();
-            List<JavaType> paramTypes = type.getParameterTypes();
-            boolean varargs = !paramTypes.isEmpty() && paramTypes.get(paramTypes.size() - 1) instanceof JavaType.Array &&
-                              args.size() >= 1 && !(args.size() == 1 && args.get(0).getType() instanceof JavaType.Array);
+        } else if (!(args.get(0) instanceof J.Empty)) {
+            boolean varargs = paramTypes.get(paramTypes.size() - 1) instanceof JavaType.Array &&
+                              !(args.size() == 1 && args.get(0).getType() instanceof JavaType.Array);
             for (int i = 0; i < args.size(); i++) {
                 JavaType expected = varargs ?
                         ((JavaType.Array) paramTypes.get(paramTypes.size() - 1)).getElemType() :
