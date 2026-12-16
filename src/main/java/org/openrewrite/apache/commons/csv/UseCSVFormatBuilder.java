@@ -25,11 +25,13 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
+import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.tree.*;
 import org.openrewrite.marker.Markers;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 
 import static java.util.Collections.reverse;
 import static java.util.Collections.singletonList;
@@ -43,11 +45,7 @@ public class UseCSVFormatBuilder extends Recipe {
 
     private static final String BUILDER = CSV_FORMAT + ".Builder";
 
-    private static final Set<String> WITH_METHODS = new HashSet<>(Arrays.asList(
-            "withAllowDuplicateHeaderNames", "withAllowMissingColumnNames", "withAutoFlush", "withCommentMarker", "withDelimiter", "withEscape",
-            "withFirstRecordAsHeader", "withHeader", "withHeaderComments", "withIgnoreEmptyLines", "withIgnoreHeaderCase",
-            "withIgnoreSurroundingSpaces", "withNullString", "withQuote", "withQuoteMode", "withRecordSeparator",
-            "withSkipHeaderRecord", "withSystemRecordSeparator", "withTrailingDelimiter", "withTrim"));
+    private static final MethodMatcher WITH = new MethodMatcher(CSV_FORMAT + " with*(..)");
 
     String displayName = "Use `CSVFormat.Builder` instead of deprecated `CSVFormat.withXxx` methods";
 
@@ -57,7 +55,7 @@ public class UseCSVFormatBuilder extends Recipe {
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
-        return Preconditions.check(new UsesMethod<>(CSV_FORMAT + " with*(..)"), new JavaVisitor<ExecutionContext>() {
+        return Preconditions.check(new UsesMethod<>(WITH), new JavaVisitor<ExecutionContext>() {
             @Override
             public J visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 J.MethodInvocation m = (J.MethodInvocation) super.visitMethodInvocation(method, ctx);
@@ -186,9 +184,6 @@ public class UseCSVFormatBuilder extends Recipe {
     }
 
     private static boolean isDeprecatedWith(J.MethodInvocation m) {
-        JavaType.Method type = m.getMethodType();
-        return WITH_METHODS.contains(m.getSimpleName()) &&
-               type != null && m.getSelect() != null && m.getSelect().getType() instanceof JavaType.FullyQualified &&
-               CSV_FORMAT.equals(type.getDeclaringType().getFullyQualifiedName());
+        return WITH.matches(m) && m.getSelect() != null;
     }
 }
