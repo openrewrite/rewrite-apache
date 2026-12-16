@@ -181,14 +181,16 @@ class UpgradeApacheCommonsCsv_1_14Test implements RewriteTest {
               """,
             """
               import org.apache.commons.csv.CSVFormat;
-              import org.apache.commons.csv.DuplicateHeaderMode;
+
+              import static org.apache.commons.csv.DuplicateHeaderMode.ALLOW_ALL;
+              import static org.apache.commons.csv.DuplicateHeaderMode.ALLOW_EMPTY;
 
               class Test {
-                  CSVFormat a = CSVFormat.DEFAULT.builder().setTrim(true).setDuplicateHeaderMode(DuplicateHeaderMode.ALLOW_ALL).setIgnoreHeaderCase(true).get();
-                  CSVFormat b = CSVFormat.DEFAULT.builder().setDuplicateHeaderMode(DuplicateHeaderMode.ALLOW_EMPTY).get();
-                  CSVFormat c = CSVFormat.DEFAULT.builder().setDuplicateHeaderMode(DuplicateHeaderMode.ALLOW_ALL).get();
+                  CSVFormat a = CSVFormat.DEFAULT.builder().setTrim(true).setDuplicateHeaderMode(ALLOW_ALL).setIgnoreHeaderCase(true).get();
+                  CSVFormat b = CSVFormat.DEFAULT.builder().setDuplicateHeaderMode(ALLOW_EMPTY).get();
+                  CSVFormat c = CSVFormat.DEFAULT.builder().setDuplicateHeaderMode(ALLOW_ALL).get();
                   CSVFormat d(boolean allow) {
-                      return CSVFormat.DEFAULT.builder().setDuplicateHeaderMode(allow ? DuplicateHeaderMode.ALLOW_ALL : DuplicateHeaderMode.ALLOW_EMPTY).get();
+                      return CSVFormat.DEFAULT.builder().setDuplicateHeaderMode(allow ? ALLOW_ALL : ALLOW_EMPTY).get();
                   }
               }
               """
@@ -215,13 +217,15 @@ class UpgradeApacheCommonsCsv_1_14Test implements RewriteTest {
               """,
             """
               import org.apache.commons.csv.CSVFormat;
-              import org.apache.commons.csv.DuplicateHeaderMode;
+
+              import static org.apache.commons.csv.DuplicateHeaderMode.ALLOW_ALL;
+              import static org.apache.commons.csv.DuplicateHeaderMode.ALLOW_EMPTY;
 
               class Test {
-                  CSVFormat a = CSVFormat.DEFAULT.builder().setDuplicateHeaderMode(DuplicateHeaderMode.ALLOW_EMPTY).get();
+                  CSVFormat a = CSVFormat.DEFAULT.builder().setDuplicateHeaderMode(ALLOW_EMPTY).get();
                   CSVFormat b(boolean allow) {
                       return CSVFormat.DEFAULT.builder()
-                              .setDuplicateHeaderMode(allow ? DuplicateHeaderMode.ALLOW_ALL : DuplicateHeaderMode.ALLOW_EMPTY)
+                              .setDuplicateHeaderMode(allow ? ALLOW_ALL : ALLOW_EMPTY)
                               .get();
                   }
               }

@@ -57,18 +57,19 @@ public class UseDuplicateHeaderMode extends Recipe {
                 String mode;
                 Object[] parameters;
                 if (J.Literal.isLiteralValue(allow, true)) {
-                    mode = "DuplicateHeaderMode.ALLOW_ALL";
+                    mode = "ALLOW_ALL";
                     parameters = new Object[]{m.getSelect()};
                 } else if (J.Literal.isLiteralValue(allow, false)) {
-                    mode = "DuplicateHeaderMode.ALLOW_EMPTY";
+                    mode = "ALLOW_EMPTY";
                     parameters = new Object[]{m.getSelect()};
                 } else {
-                    mode = "#{any(boolean)} ? DuplicateHeaderMode.ALLOW_ALL : DuplicateHeaderMode.ALLOW_EMPTY";
+                    mode = "#{any(boolean)} ? ALLOW_ALL : ALLOW_EMPTY";
                     parameters = new Object[]{m.getSelect(), allow};
                 }
-                maybeAddImport(DUPLICATE_HEADER_MODE);
+                maybeAddImport(DUPLICATE_HEADER_MODE, "ALLOW_ALL");
+                maybeAddImport(DUPLICATE_HEADER_MODE, "ALLOW_EMPTY");
                 J.MethodInvocation replaced = JavaTemplate.builder("#{any(org.apache.commons.csv.CSVFormat.Builder)}.setDuplicateHeaderMode(" + mode + ")")
-                        .imports(DUPLICATE_HEADER_MODE)
+                        .staticImports(DUPLICATE_HEADER_MODE + ".ALLOW_ALL", DUPLICATE_HEADER_MODE + ".ALLOW_EMPTY")
                         .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "commons-csv-1"))
                         .build()
                         .apply(getCursor(), m.getCoordinates().replace(), parameters);
