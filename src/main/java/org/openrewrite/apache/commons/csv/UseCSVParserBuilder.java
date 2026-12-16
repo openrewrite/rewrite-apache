@@ -50,9 +50,6 @@ public class UseCSVParserBuilder extends Recipe {
             @Override
             public J visitNewClass(J.NewClass newClass, ExecutionContext ctx) {
                 J.NewClass n = (J.NewClass) super.visitNewClass(newClass, ctx);
-                if (n.getBody() != null) {
-                    return n;
-                }
                 String code;
                 if (TWO_ARG_CONSTRUCTOR.matches(n)) {
                     code = "CSVParser.builder().setReader(#{any(java.io.Reader)}).setFormat(#{any(org.apache.commons.csv.CSVFormat)}).get()";
