@@ -27,7 +27,9 @@ import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.JRightPadded;
 import org.openrewrite.java.tree.JavaType;
+import org.openrewrite.java.tree.Space;
 
 import java.util.*;
 
@@ -90,13 +92,36 @@ public class UseCSVFormatBuilder extends Recipe {
                 if (code.indexOf("DuplicateHeaderMode") >= 0) {
                     maybeAddImport(DUPLICATE_HEADER_MODE);
                 }
-                return JavaTemplate.builder(code.toString())
+                J.MethodInvocation get = JavaTemplate.builder(code.toString())
                         .imports(DUPLICATE_HEADER_MODE)
                         .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "commons-csv-1"))
                         .build()
                         .apply(getCursor(), m.getCoordinates().replace(), params.toArray());
+                return keepWhitespaceBeforeDots(get, chain);
             }
         });
+    }
+
+    private static J.MethodInvocation keepWhitespaceBeforeDots(J.MethodInvocation get, List<J.MethodInvocation> chain) {
+        List<Space> beforeDots = new ArrayList<>();
+        for (J.MethodInvocation call : chain) {
+            beforeDots.add(call.getPadding().getSelect().getAfter());
+            if ("withFirstRecordAsHeader".equals(call.getSimpleName())) {
+                beforeDots.add(Space.EMPTY);
+            }
+        }
+        return withWhitespaceBeforeDots(get, beforeDots, beforeDots.size());
+    }
+
+    private static J.MethodInvocation withWhitespaceBeforeDots(J.MethodInvocation call, List<Space> beforeDots, int setters) {
+        if (setters == 0) {
+            return call;
+        }
+        JRightPadded<Expression> select = call.getPadding().getSelect();
+        J.MethodInvocation setter = (J.MethodInvocation) select.getElement();
+        JRightPadded<Expression> setterSelect = setter.getPadding().getSelect().withAfter(beforeDots.get(setters - 1));
+        return call.getPadding().withSelect(select.withElement(
+                withWhitespaceBeforeDots(setter.getPadding().withSelect(setterSelect), beforeDots, setters - 1)));
     }
 
     private static boolean isDeprecatedWith(J.MethodInvocation m) {

@@ -273,4 +273,33 @@ class UpgradeApacheCommonsCsv_1_14Test implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void multiLineChain() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.csv.CSVFormat;
+
+              class Test {
+                  CSVFormat format = CSVFormat.DEFAULT
+                          // semicolon separated
+                          .withDelimiter(';')
+                          .withTrim();
+              }
+              """,
+            """
+              import org.apache.commons.csv.CSVFormat;
+
+              class Test {
+                  CSVFormat format = CSVFormat.DEFAULT.builder()
+                          // semicolon separated
+                          .setDelimiter(';')
+                          .setTrim(true).get();
+              }
+              """
+          )
+        );
+    }
 }
