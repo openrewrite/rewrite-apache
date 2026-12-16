@@ -15,57 +15,49 @@
  */
 package org.openrewrite.apache.commons.csv;
 
-import lombok.EqualsAndHashCode;
-import lombok.Value;
-import org.openrewrite.ExecutionContext;
-import org.openrewrite.Preconditions;
-import org.openrewrite.Recipe;
-import org.openrewrite.TreeVisitor;
-import org.openrewrite.java.JavaParser;
-import org.openrewrite.java.JavaTemplate;
-import org.openrewrite.java.JavaVisitor;
-import org.openrewrite.java.MethodMatcher;
-import org.openrewrite.java.search.UsesMethod;
-import org.openrewrite.java.tree.J;
+import com.google.errorprone.refaster.annotation.AfterTemplate;
+import com.google.errorprone.refaster.annotation.BeforeTemplate;
+import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVParser;
+import org.openrewrite.java.template.RecipeDescriptor;
 
-@EqualsAndHashCode(callSuper = false)
-@Value
-public class UseCSVParserBuilder extends Recipe {
+import java.io.IOException;
+import java.io.Reader;
 
-    private static final String CSV_PARSER = "org.apache.commons.csv.CSVParser";
-    private static final MethodMatcher TWO_ARG_CONSTRUCTOR =
-            new MethodMatcher(CSV_PARSER + " <constructor>(java.io.Reader, org.apache.commons.csv.CSVFormat)");
-    private static final MethodMatcher FOUR_ARG_CONSTRUCTOR =
-            new MethodMatcher(CSV_PARSER + " <constructor>(java.io.Reader, org.apache.commons.csv.CSVFormat, long, long)");
+@RecipeDescriptor(
+        name = "Use `CSVParser.builder()` instead of deprecated `CSVParser` constructors",
+        description = "The public `CSVParser` constructors are deprecated since Commons CSV 1.13.0 in favor of `CSVParser.builder()`.")
+@SuppressWarnings("deprecation")
+public class UseCSVParserBuilder {
 
-    String displayName = "Use `CSVParser.builder()` instead of deprecated `CSVParser` constructors";
+    @RecipeDescriptor(
+            name = "Replace `new CSVParser(Reader, CSVFormat)` with `CSVParser.builder()`",
+            description = "`new CSVParser(reader, format)` becomes `CSVParser.builder().setReader(reader).setFormat(format).get()`.")
+    public static class ReaderAndFormat {
+        @BeforeTemplate
+        CSVParser before(Reader reader, CSVFormat format) throws IOException {
+            return new CSVParser(reader, format);
+        }
 
-    String description = "The public `CSVParser` constructors are deprecated since Commons CSV 1.13.0. " +
-            "`new CSVParser(reader, format)` becomes `CSVParser.builder().setReader(reader).setFormat(format).get()`, " +
-            "and the `characterOffset` and `recordNumber` arguments map to `setCharacterOffset` and `setRecordNumber`.";
+        @AfterTemplate
+        CSVParser after(Reader reader, CSVFormat format) throws IOException {
+            return CSVParser.builder().setReader(reader).setFormat(format).get();
+        }
+    }
 
-    @Override
-    public TreeVisitor<?, ExecutionContext> getVisitor() {
-        return Preconditions.check(Preconditions.or(new UsesMethod<>(TWO_ARG_CONSTRUCTOR), new UsesMethod<>(FOUR_ARG_CONSTRUCTOR)), new JavaVisitor<ExecutionContext>() {
-            @Override
-            public J visitNewClass(J.NewClass newClass, ExecutionContext ctx) {
-                J.NewClass n = (J.NewClass) super.visitNewClass(newClass, ctx);
-                String code;
-                if (TWO_ARG_CONSTRUCTOR.matches(n)) {
-                    code = "CSVParser.builder().setReader(#{any(java.io.Reader)}).setFormat(#{any(org.apache.commons.csv.CSVFormat)}).get()";
-                } else if (FOUR_ARG_CONSTRUCTOR.matches(n)) {
-                    code = "CSVParser.builder().setReader(#{any(java.io.Reader)}).setFormat(#{any(org.apache.commons.csv.CSVFormat)})" +
-                           ".setCharacterOffset(#{any(long)}).setRecordNumber(#{any(long)}).get()";
-                } else {
-                    return n;
-                }
-                maybeAddImport(CSV_PARSER);
-                return JavaTemplate.builder(code)
-                        .imports(CSV_PARSER)
-                        .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "commons-csv-1", "commons-io-2"))
-                        .build()
-                        .apply(getCursor(), n.getCoordinates().replace(), n.getArguments().toArray());
-            }
-        });
+    @RecipeDescriptor(
+            name = "Replace `new CSVParser(Reader, CSVFormat, long, long)` with `CSVParser.builder()`",
+            description = "`new CSVParser(reader, format, characterOffset, recordNumber)` becomes `CSVParser.builder()` " +
+                    "with `setCharacterOffset(characterOffset)` and `setRecordNumber(recordNumber)`.")
+    public static class ReaderFormatOffsetAndRecordNumber {
+        @BeforeTemplate
+        CSVParser before(Reader reader, CSVFormat format, long characterOffset, long recordNumber) throws IOException {
+            return new CSVParser(reader, format, characterOffset, recordNumber);
+        }
+
+        @AfterTemplate
+        CSVParser after(Reader reader, CSVFormat format, long characterOffset, long recordNumber) throws IOException {
+            return CSVParser.builder().setReader(reader).setFormat(format).setCharacterOffset(characterOffset).setRecordNumber(recordNumber).get();
+        }
     }
 }

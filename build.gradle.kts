@@ -83,6 +83,7 @@ dependencies {
     }
 
     compileOnly("commons-io:commons-io:2.+")
+    compileOnly("org.apache.commons:commons-csv:1.14.1")
     compileOnly("org.apache.commons:commons-lang3:3.+")
     compileOnly("org.apache.maven.shared:maven-shared-utils:3.+")
     compileOnly("org.codehaus.plexus:plexus-utils:4.+")

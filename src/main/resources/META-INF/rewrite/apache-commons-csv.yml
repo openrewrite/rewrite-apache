@@ -22,7 +22,8 @@ name: org.openrewrite.apache.commons.csv.UpgradeApacheCommonsCsv_1_14
 displayName: Migrate to Apache Commons CSV 1.14
 description: >-
   Upgrade Apache Commons CSV to 1.14 and replace APIs deprecated along the way. `CSVFormat.withXxx(..)` chains
-  (deprecated in 1.9.0) move to `CSVFormat.Builder`, `CSVFormat.Builder.build()` and the `CSVParser` constructors (deprecated in 1.13.0) move to `get()` and `CSVParser.builder()`.
+  (deprecated in 1.9.0) move to `CSVFormat.Builder`, `CSVFormat.Builder.setAllowDuplicateHeaderNames(boolean)` (deprecated in 1.10.0)
+  moves to `setDuplicateHeaderMode`, and `CSVFormat.Builder.build()` and the `CSVParser` constructors (deprecated in 1.13.0) move to `get()` and `CSVParser.builder()`.
 tags:
   - apache
   - commons
@@ -33,7 +34,8 @@ recipeList:
       artifactId: commons-csv
       newVersion: 1.14.x
   - org.openrewrite.apache.commons.csv.UseCSVFormatBuilder
-  - org.openrewrite.apache.commons.csv.UseCSVParserBuilder
+  - org.openrewrite.apache.commons.csv.UseDuplicateHeaderMode
+  - org.openrewrite.apache.commons.csv.UseCSVParserBuilderRecipes
   - org.openrewrite.java.ChangeMethodName:
       methodPattern: org.apache.commons.csv.CSVFormat.Builder build()
       newMethodName: get

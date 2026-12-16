@@ -123,6 +123,7 @@ class UpgradeApacheCommonsCsv_1_14Test implements RewriteTest {
               class Test {
                   CSVFormat a = CSVFormat.DEFAULT.withHeader();
                   CSVFormat b = CSVFormat.DEFAULT.withHeaderComments();
+                  CSVFormat c = CSVFormat.DEFAULT.withHeaderComments("generated", 1);
               }
               """,
             """
@@ -131,6 +132,7 @@ class UpgradeApacheCommonsCsv_1_14Test implements RewriteTest {
               class Test {
                   CSVFormat a = CSVFormat.DEFAULT.builder().setHeader().get();
                   CSVFormat b = CSVFormat.DEFAULT.builder().setHeaderComments().get();
+                  CSVFormat c = CSVFormat.DEFAULT.builder().setHeaderComments("generated", 1).get();
               }
               """
           )
@@ -188,6 +190,89 @@ class UpgradeApacheCommonsCsv_1_14Test implements RewriteTest {
                   CSVFormat d(boolean allow) {
                       return CSVFormat.DEFAULT.builder().setDuplicateHeaderMode(allow ? DuplicateHeaderMode.ALLOW_ALL : DuplicateHeaderMode.ALLOW_EMPTY).get();
                   }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void builderAllowDuplicateHeaderNames() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.csv.CSVFormat;
+
+              class Test {
+                  CSVFormat a = CSVFormat.DEFAULT.builder().setAllowDuplicateHeaderNames(false).get();
+                  CSVFormat b(boolean allow) {
+                      return CSVFormat.DEFAULT.builder()
+                              .setAllowDuplicateHeaderNames(allow)
+                              .get();
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.csv.CSVFormat;
+              import org.apache.commons.csv.DuplicateHeaderMode;
+
+              class Test {
+                  CSVFormat a = CSVFormat.DEFAULT.builder().setDuplicateHeaderMode(DuplicateHeaderMode.ALLOW_EMPTY).get();
+                  CSVFormat b(boolean allow) {
+                      return CSVFormat.DEFAULT.builder()
+                              .setDuplicateHeaderMode(allow ? DuplicateHeaderMode.ALLOW_ALL : DuplicateHeaderMode.ALLOW_EMPTY)
+                              .get();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void enumHeader() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.csv.CSVFormat;
+
+              class Test {
+                  enum Column { ID, NAME }
+                  CSVFormat format = CSVFormat.DEFAULT.withHeader(Column.class);
+              }
+              """,
+            """
+              import org.apache.commons.csv.CSVFormat;
+
+              class Test {
+                  enum Column { ID, NAME }
+                  CSVFormat format = CSVFormat.DEFAULT.builder().setHeader(Column.class).get();
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void formatBuilderOnItsOwnUsesBuild() {
+        rewriteRun(
+          spec -> spec.recipe(new UseCSVFormatBuilder()),
+          //language=java
+          java(
+            """
+              import org.apache.commons.csv.CSVFormat;
+
+              class Test {
+                  CSVFormat format = CSVFormat.DEFAULT.withTrim().withAllowDuplicateHeaderNames(false);
+              }
+              """,
+            """
+              import org.apache.commons.csv.CSVFormat;
+
+              class Test {
+                  CSVFormat format = CSVFormat.DEFAULT.builder().setTrim(true).setAllowDuplicateHeaderNames(false).build();
               }
               """
           )

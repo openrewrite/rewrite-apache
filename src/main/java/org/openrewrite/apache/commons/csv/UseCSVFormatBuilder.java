@@ -17,6 +17,7 @@ package org.openrewrite.apache.commons.csv;
 
 import lombok.EqualsAndHashCode;
 import lombok.Value;
+import org.jspecify.annotations.Nullable;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
@@ -25,15 +26,14 @@ import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.search.UsesMethod;
-import org.openrewrite.java.tree.Expression;
-import org.openrewrite.java.tree.J;
-import org.openrewrite.java.tree.JRightPadded;
-import org.openrewrite.java.tree.JavaType;
-import org.openrewrite.java.tree.Space;
+import org.openrewrite.java.tree.*;
+import org.openrewrite.marker.Markers;
 
 import java.util.*;
 
 import static java.util.Collections.reverse;
+import static java.util.Collections.singletonList;
+import static org.openrewrite.Tree.randomId;
 
 @EqualsAndHashCode(callSuper = false)
 @Value
@@ -41,7 +41,7 @@ public class UseCSVFormatBuilder extends Recipe {
 
     private static final String CSV_FORMAT = "org.apache.commons.csv.CSVFormat";
 
-    private static final String DUPLICATE_HEADER_MODE = "org.apache.commons.csv.DuplicateHeaderMode";
+    private static final String BUILDER = CSV_FORMAT + ".Builder";
 
     private static final Set<String> WITH_METHODS = new HashSet<>(Arrays.asList(
             "withAllowDuplicateHeaderNames", "withAllowMissingColumnNames", "withAutoFlush", "withCommentMarker", "withDelimiter", "withEscape",
@@ -53,8 +53,7 @@ public class UseCSVFormatBuilder extends Recipe {
 
     String description = "Since Commons CSV 1.9.0 the `CSVFormat.withXxx(..)` methods are deprecated in favor of `CSVFormat.Builder`. " +
             "A chain such as `CSVFormat.DEFAULT.withDelimiter(';').withTrim()` becomes " +
-            "`CSVFormat.DEFAULT.builder().setDelimiter(';').setTrim(true).get()`, " +
-            "and `withAllowDuplicateHeaderNames` becomes `setDuplicateHeaderMode`.";
+            "`CSVFormat.DEFAULT.builder().setDelimiter(';').setTrim(true).build()`.";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
@@ -81,45 +80,109 @@ public class UseCSVFormatBuilder extends Recipe {
                 }
                 reverse(chain);
 
-                StringBuilder code = new StringBuilder("#{any(" + CSV_FORMAT + ")}.builder()");
-                List<Object> params = new ArrayList<>();
-                params.add(current);
-                for (J.MethodInvocation call : chain) {
-                    appendBuilderCall(call, code, params);
+                J.MethodInvocation builder = template("#{any(" + CSV_FORMAT + ")}.builder()", m, ctx, current).withPrefix(Space.EMPTY);
+                JavaType.FullyQualified builderType = TypeUtils.asFullyQualified(builder.getType());
+                if (builderType == null) {
+                    return m;
                 }
-                code.append(".get()");
+                J.MethodInvocation setters = builder;
+                for (J.MethodInvocation call : chain) {
+                    J.MethodInvocation setter = toSetter(call, setters, builderType, m, ctx);
+                    if (setter == null) {
+                        return m;
+                    }
+                    setters = setter;
+                }
+                return template("#{any(" + BUILDER + ")}.build()", m, ctx, setters.withPrefix(Space.EMPTY));
+            }
 
-                maybeAddImport(DUPLICATE_HEADER_MODE);
-                J.MethodInvocation get = JavaTemplate.builder(code.toString())
-                        .imports(DUPLICATE_HEADER_MODE)
+            private J.@Nullable MethodInvocation toSetter(J.MethodInvocation call, J.MethodInvocation select,
+                                                          JavaType.FullyQualified builderType, J.MethodInvocation m, ExecutionContext ctx) {
+                String name = call.getSimpleName();
+                if ("withFirstRecordAsHeader".equals(name)) {
+                    J.MethodInvocation skipHeaderRecord = template("#{any(" + BUILDER + ")}.setHeader().setSkipHeaderRecord(true)", m, ctx, select);
+                    J.MethodInvocation setHeader = keepSpaceBeforeDot((J.MethodInvocation) skipHeaderRecord.getSelect(), call);
+                    return skipHeaderRecord.withPrefix(call.getPrefix())
+                            .getPadding().withSelect(skipHeaderRecord.getPadding().getSelect().withElement(setHeader));
+                }
+                if ("withSystemRecordSeparator".equals(name)) {
+                    return keepSpaceBeforeDot(template("#{any(" + BUILDER + ")}.setRecordSeparator(System.lineSeparator())", m, ctx, select), call)
+                            .withPrefix(call.getPrefix());
+                }
+
+                J.MethodInvocation setter = call;
+                if (call.getMethodType() != null && call.getMethodType().getParameterTypes().isEmpty()) {
+                    setter = setter.withArguments(singletonList(
+                            new J.Literal(randomId(), Space.EMPTY, Markers.EMPTY, true, "true", null, JavaType.Primitive.Boolean)));
+                }
+                JavaType.Method setterType = mostSpecificApplicable(builderType, "set" + name.substring("with".length()), setter.getArguments());
+                if (setterType == null) {
+                    return null;
+                }
+                setter = setter
+                        .withName(call.getName().withSimpleName(setterType.getName()).withType(setterType))
+                        .withMethodType(setterType);
+                return setter.getPadding().withSelect(setter.getPadding().getSelect().withElement(select));
+            }
+
+            private J.MethodInvocation template(String code, J.MethodInvocation m, ExecutionContext ctx, Object... params) {
+                return JavaTemplate.builder(code)
                         .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "commons-csv-1"))
                         .build()
-                        .apply(getCursor(), m.getCoordinates().replace(), params.toArray());
-                return keepWhitespaceBeforeDots(get, chain);
+                        .apply(getCursor(), m.getCoordinates().replace(), params);
             }
         });
     }
 
-    private static J.MethodInvocation keepWhitespaceBeforeDots(J.MethodInvocation get, List<J.MethodInvocation> chain) {
-        List<Space> beforeDots = new ArrayList<>();
-        for (J.MethodInvocation call : chain) {
-            beforeDots.add(call.getPadding().getSelect().getAfter());
-            if ("withFirstRecordAsHeader".equals(call.getSimpleName())) {
-                beforeDots.add(Space.EMPTY);
-            }
-        }
-        return withWhitespaceBeforeDots(get, beforeDots, beforeDots.size());
+    private static J.MethodInvocation keepSpaceBeforeDot(J.MethodInvocation invocation, J.MethodInvocation original) {
+        JRightPadded<Expression> select = invocation.getPadding().getSelect();
+        return invocation.getPadding().withSelect(select.withAfter(original.getPadding().getSelect().getAfter()));
     }
 
-    private static J.MethodInvocation withWhitespaceBeforeDots(J.MethodInvocation call, List<Space> beforeDots, int setters) {
-        if (setters == 0) {
-            return call;
+    // The builder has overloads the `with` methods lack, such as `setHeaderComments(String...)`, so resolve again like javac does
+    private static JavaType.@Nullable Method mostSpecificApplicable(JavaType.FullyQualified builderType, String name, List<Expression> arguments) {
+        List<JavaType> argumentTypes = new ArrayList<>();
+        for (Expression argument : arguments) {
+            if (!(argument instanceof J.Empty)) {
+                argumentTypes.add(argument.getType());
+            }
         }
-        JRightPadded<Expression> select = call.getPadding().getSelect();
-        J.MethodInvocation setter = (J.MethodInvocation) select.getElement();
-        JRightPadded<Expression> setterSelect = setter.getPadding().getSelect().withAfter(beforeDots.get(setters - 1));
-        return call.getPadding().withSelect(select.withElement(
-                withWhitespaceBeforeDots(setter.getPadding().withSelect(setterSelect), beforeDots, setters - 1)));
+        JavaType.Method mostSpecific = null;
+        for (JavaType.Method candidate : builderType.getMethods()) {
+            if (candidate.getName().equals(name) && isApplicable(candidate, argumentTypes) &&
+                (mostSpecific == null || isAssignable(mostSpecific.getParameterTypes(), candidate.getParameterTypes()))) {
+                mostSpecific = candidate;
+            }
+        }
+        return mostSpecific;
+    }
+
+    private static boolean isApplicable(JavaType.Method method, List<JavaType> argumentTypes) {
+        List<JavaType> parameterTypes = method.getParameterTypes();
+        if (isAssignable(parameterTypes, argumentTypes)) {
+            return true;
+        }
+        if (!method.hasFlags(Flag.Varargs) || argumentTypes.size() < parameterTypes.size() - 1) {
+            return false;
+        }
+        List<JavaType> expanded = new ArrayList<>(parameterTypes.subList(0, parameterTypes.size() - 1));
+        JavaType element = ((JavaType.Array) parameterTypes.get(parameterTypes.size() - 1)).getElemType();
+        while (expanded.size() < argumentTypes.size()) {
+            expanded.add(element);
+        }
+        return isAssignable(expanded, argumentTypes);
+    }
+
+    private static boolean isAssignable(List<JavaType> to, List<JavaType> from) {
+        if (to.size() != from.size()) {
+            return false;
+        }
+        for (int i = 0; i < to.size(); i++) {
+            if (!TypeUtils.isAssignableTo(to.get(i), from.get(i))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean isDeprecatedWith(J.MethodInvocation m) {
@@ -127,70 +190,5 @@ public class UseCSVFormatBuilder extends Recipe {
         return WITH_METHODS.contains(m.getSimpleName()) &&
                type != null && m.getSelect() != null && m.getSelect().getType() instanceof JavaType.FullyQualified &&
                CSV_FORMAT.equals(type.getDeclaringType().getFullyQualifiedName());
-    }
-
-    private static void appendBuilderCall(J.MethodInvocation call, StringBuilder code, List<Object> params) {
-        String name = call.getSimpleName();
-        if ("withFirstRecordAsHeader".equals(name)) {
-            code.append(".setHeader().setSkipHeaderRecord(true)");
-            return;
-        }
-        if ("withSystemRecordSeparator".equals(name)) {
-            code.append(".setRecordSeparator(System.lineSeparator())");
-            return;
-        }
-        if ("withAllowDuplicateHeaderNames".equals(name)) {
-            appendDuplicateHeaderMode(call, code, params);
-            return;
-        }
-        code.append(".set").append(name.substring("with".length())).append('(');
-        List<Expression> args = call.getArguments();
-        List<JavaType> paramTypes = call.getMethodType().getParameterTypes();
-        if (paramTypes.isEmpty()) {
-            // no-arg flag variants, e.g. withTrim(), mean true
-            code.append("true");
-        } else if (!(args.get(0) instanceof J.Empty)) {
-            boolean varargs = paramTypes.get(paramTypes.size() - 1) instanceof JavaType.Array &&
-                              !(args.size() == 1 && args.get(0).getType() instanceof JavaType.Array);
-            for (int i = 0; i < args.size(); i++) {
-                JavaType expected = varargs ?
-                        ((JavaType.Array) paramTypes.get(paramTypes.size() - 1)).getElemType() :
-                        paramTypes.get(i);
-                if (i > 0) {
-                    code.append(", ");
-                }
-                code.append("#{any(").append(typeName(expected)).append(")}");
-                params.add(args.get(i));
-            }
-        }
-        code.append(')');
-    }
-
-    // Builder.setAllowDuplicateHeaderNames(boolean) itself maps true to ALLOW_ALL and false to ALLOW_EMPTY
-    private static void appendDuplicateHeaderMode(J.MethodInvocation call, StringBuilder code, List<Object> params) {
-        code.append(".setDuplicateHeaderMode(");
-        Expression arg = call.getArguments().get(0);
-        if (arg instanceof J.Empty || J.Literal.isLiteralValue(arg, true)) {
-            code.append("DuplicateHeaderMode.ALLOW_ALL");
-        } else if (J.Literal.isLiteralValue(arg, false)) {
-            code.append("DuplicateHeaderMode.ALLOW_EMPTY");
-        } else {
-            code.append("#{any(boolean)} ? DuplicateHeaderMode.ALLOW_ALL : DuplicateHeaderMode.ALLOW_EMPTY");
-            params.add(arg);
-        }
-        code.append(')');
-    }
-
-    private static String typeName(JavaType type) {
-        if (type instanceof JavaType.Primitive) {
-            return ((JavaType.Primitive) type).getKeyword();
-        }
-        if (type instanceof JavaType.Array) {
-            return typeName(((JavaType.Array) type).getElemType()) + "[]";
-        }
-        if (type instanceof JavaType.FullyQualified) {
-            return ((JavaType.FullyQualified) type).getFullyQualifiedName();
-        }
-        return "java.lang.Object";
     }
 }
