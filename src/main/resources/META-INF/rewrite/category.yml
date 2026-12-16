@@ -105,3 +105,7 @@ name: Plexus
 packageName: org.openrewrite.codehaus.plexus
 description: Recipes for replacing [Plexus](https://codehaus-plexus.github.io/) utilities with Java standard library and SLF4J equivalents.
 ---
+type: specs.openrewrite.org/v1beta/category
+name: Commons CSV
+packageName: org.openrewrite.apache.commons.csv
+description: Recipes for [Apache Commons CSV](https://commons.apache.org/proper/commons-csv/) migrations.
