@@ -18,11 +18,7 @@ package org.openrewrite.apache.commons.configuration;
 import org.jspecify.annotations.Nullable;
 import org.openrewrite.java.tree.JavaType;
 
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 import static java.util.Collections.unmodifiableMap;
 import static java.util.Collections.unmodifiableSet;
