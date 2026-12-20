@@ -66,9 +66,7 @@ public class MigrateUntypedListGetters extends Recipe {
                 boolean defaulted = type.getParameterTypes().size() == 2;
                 String code = "#{any(" + PACKAGE + "Configuration)}.getList(" + elementName + ".class, #{any(java.lang.String)}, " +
                               (defaulted ? "#{any(java.util.List)}" : "new ArrayList<" + (infersArgumentDiamond() ? "" : elementName) + ">()") + ")";
-                if (!defaulted) {
-                    maybeAddImport("java.util.ArrayList");
-                }
+                maybeAddImport("java.util.ArrayList");
                 List<Object> parameters = new ArrayList<>();
                 parameters.add(m.getSelect());
                 for (Expression argument : m.getArguments()) {

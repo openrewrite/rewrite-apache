@@ -92,9 +92,7 @@ public class MigrateDefaultSecDispatcherConstructor extends Recipe {
                                 .javaParser(JavaParser.fromJavaVersion().dependsOn(PlexusSecurityStubs.CODEHAUS_2_0))
                                 .build()
                                 .apply(getCursor(), nc.getCoordinates().replace(), assignment.cipher.withPrefix(Space.EMPTY));
-                if (assignment == null) {
-                    maybeAddImport(DEFAULT_PLEXUS_CIPHER);
-                }
+                maybeAddImport(DEFAULT_PLEXUS_CIPHER);
                 if (body != null) {
                     // keep the anonymous class, whose constructor now takes the cipher
                     JavaType.Method templatedType = replaced.getMethodType();
@@ -244,8 +242,7 @@ public class MigrateDefaultSecDispatcherConstructor extends Recipe {
          * but directly in the block or a {@code try} directly in it.
          */
         private static boolean assignsFieldElsewhere(J.Block block) {
-            AtomicBoolean found = new AtomicBoolean(false);
-            new JavaVisitor<AtomicBoolean>() {
+            return new JavaVisitor<AtomicBoolean>() {
                 @Override
                 public J visitAssignment(J.Assignment assignment, AtomicBoolean f) {
                     String name = assignedField(assignment.getVariable());
@@ -275,8 +272,7 @@ public class MigrateDefaultSecDispatcherConstructor extends Recipe {
                     // the fields of another dispatcher, created in an anonymous class
                     return newClass.getBody() == null ? super.visitNewClass(newClass, f) : newClass;
                 }
-            }.visit(block, found, new Cursor(null, Cursor.ROOT_VALUE));
-            return found.get();
+            }.reduce(block, new AtomicBoolean(false), new Cursor(null, Cursor.ROOT_VALUE)).get();
         }
 
         private static boolean isCipherAssignment(Statement statement) {

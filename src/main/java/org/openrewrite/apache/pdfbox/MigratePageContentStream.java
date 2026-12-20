@@ -217,7 +217,7 @@ public class MigratePageContentStream extends Recipe {
                     template.code(".setTextMatrix(new ").type(MATRIX).code("(").asFloat(args.get(0)).code(", 0f, 0f, ")
                             .asFloat(args.get(1)).code(", ").asFloat(args.get(2)).code(", ").asFloat(args.get(3)).code("))");
                 } else if (DOUBLE_TO_FLOAT.matches(m) && allDoubles(parameterTypes) &&
-                           (name.equals("setLeading") || name.endsWith("Color"))) {
+                           ("setLeading".equals(name) || name.endsWith("Color"))) {
                     template.code("." + name + "(");
                     for (int i = 0; i < args.size(); i++) {
                         template.code(i == 0 ? "" : ", ").asFloat(args.get(i));

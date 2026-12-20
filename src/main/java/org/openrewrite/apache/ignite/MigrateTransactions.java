@@ -19,7 +19,6 @@ import lombok.EqualsAndHashCode;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
-import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.*;
 import org.openrewrite.java.format.ShiftFormat;
 import org.openrewrite.java.search.UsesType;
@@ -253,7 +252,7 @@ public class MigrateTransactions extends Recipe {
     }
 
     private static boolean isNullLiteral(@Nullable Expression e) {
-        return e instanceof J.Literal && ((J.Literal) e).getValue() == null;
+        return J.Literal.isLiteralValue(e, null);
     }
 
     /**
@@ -339,8 +338,7 @@ public class MigrateTransactions extends Recipe {
      * or a parameter of a catch or a lambda.
      */
     private static boolean declaresAnywhere(J tree, String name) {
-        AtomicBoolean declared = new AtomicBoolean();
-        new JavaIsoVisitor<AtomicBoolean>() {
+        return new JavaIsoVisitor<AtomicBoolean>() {
             @Override
             public J.VariableDeclarations.NamedVariable visitVariable(J.VariableDeclarations.NamedVariable variable, AtomicBoolean d) {
                 if (variable.getSimpleName().equals(name)) {
@@ -348,8 +346,7 @@ public class MigrateTransactions extends Recipe {
                 }
                 return super.visitVariable(variable, d);
             }
-        }.visit(tree, declared);
-        return declared.get();
+        }.reduce(tree, new AtomicBoolean()).get();
     }
 
     private static final Set<String> SAME_THREAD_PACKAGES = new HashSet<>(Arrays.asList(

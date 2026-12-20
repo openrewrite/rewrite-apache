@@ -26,6 +26,8 @@ import org.openrewrite.java.tree.*;
 
 import java.util.*;
 
+import static java.util.Collections.emptyList;
+
 @EqualsAndHashCode(callSuper = false)
 @Value
 public class CommentOnIgnite2ApisWithoutEquivalent extends ScanningRecipe<Set<String>> {
@@ -347,12 +349,12 @@ public class CommentOnIgnite2ApisWithoutEquivalent extends ScanningRecipe<Set<St
             private List<String> libraryTodos(MethodCall call) {
                 JavaType.Method method = call.getMethodType();
                 if (method == null) {
-                    return Collections.emptyList();
+                    return emptyList();
                 }
                 String packageName = method.getDeclaringType().getPackageName();
                 if ("org.apache.ignite".equals(packageName) || packageName.startsWith("org.apache.ignite.") ||
                     declared.contains(method.getDeclaringType().getFullyQualifiedName())) {
-                    return Collections.emptyList();
+                    return emptyList();
                 }
                 List<String> todos = new ArrayList<>();
                 List<Expression> arguments = call.getArguments();
