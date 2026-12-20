@@ -346,7 +346,7 @@ public class MigrateThinClientConfiguration extends Recipe {
         boolean startsWithConfiguration = e instanceof J.NewClass &&
                                           TypeUtils.isOfClassType(e.getType(), CLIENT_CONFIGURATION) &&
                                           ((J.NewClass) e).getBody() == null &&
-                                          ((J.NewClass) e).getArguments().stream().allMatch(a -> a instanceof J.Empty);
+                                          ((J.NewClass) e).getArguments().stream().allMatch(J.Empty.class::isInstance);
         if (!(onVariable ? e instanceof J.Identifier : startsWithConfiguration)) {
             return false;
         }
@@ -400,8 +400,7 @@ public class MigrateThinClientConfiguration extends Recipe {
                 continue;
             }
             for (Expression argument : setter.getArguments()) {
-                AtomicBoolean movable = new AtomicBoolean(true);
-                new JavaIsoVisitor<AtomicBoolean>() {
+                AtomicBoolean movable = new JavaIsoVisitor<AtomicBoolean>() {
                     @Override
                     public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, AtomicBoolean m) {
                         m.set(false);
@@ -421,7 +420,7 @@ public class MigrateThinClientConfiguration extends Recipe {
                         }
                         return identifier;
                     }
-                }.visit(argument, movable);
+                }.reduce(argument, new AtomicBoolean(true));
                 if (!movable.get()) {
                     return false;
                 }
@@ -457,8 +456,7 @@ public class MigrateThinClientConfiguration extends Recipe {
     }
 
     private static int countReferences(J j, String name) {
-        AtomicInteger count = new AtomicInteger();
-        new JavaIsoVisitor<AtomicInteger>() {
+        return new JavaIsoVisitor<AtomicInteger>() {
             @Override
             public J.Identifier visitIdentifier(J.Identifier identifier, AtomicInteger c) {
                 if (identifier.getSimpleName().equals(name) && identifier.getFieldType() != null) {
@@ -466,7 +464,6 @@ public class MigrateThinClientConfiguration extends Recipe {
                 }
                 return super.visitIdentifier(identifier, c);
             }
-        }.visit(j, count);
-        return count.get();
+        }.reduce(j, new AtomicInteger()).get();
     }
 }

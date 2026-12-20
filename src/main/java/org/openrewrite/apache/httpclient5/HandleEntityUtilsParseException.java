@@ -29,6 +29,8 @@ import org.openrewrite.marker.Markers;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static java.util.Collections.emptyList;
+
 @EqualsAndHashCode(callSuper = false)
 @Value
 public class HandleEntityUtilsParseException extends Recipe {
@@ -49,8 +51,7 @@ public class HandleEntityUtilsParseException extends Recipe {
         return Preconditions.check(new UsesMethod<>(ENTITY_UTILS_TO_STRING), new JavaIsoVisitor<ExecutionContext>() {
             @Override
             public J.CompilationUnit visitCompilationUnit(J.CompilationUnit cu, ExecutionContext ctx) {
-                Set<UUID> targets = new HashSet<>();
-                new JavaIsoVisitor<Set<UUID>>() {
+                Set<UUID> targets = new JavaIsoVisitor<Set<UUID>>() {
                     @Override
                     public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, Set<UUID> t) {
                         J.MethodInvocation m = super.visitMethodInvocation(method, t);
@@ -62,11 +63,11 @@ public class HandleEntityUtilsParseException extends Recipe {
                         }
                         return m;
                     }
-                }.visit(cu, targets);
+                }.reduce(cu, new HashSet<>());
                 if (targets.isEmpty()) {
                     return cu;
                 }
-                J.CompilationUnit c = (J.CompilationUnit) new JavaIsoVisitor<ExecutionContext>() {
+                return (J.CompilationUnit) new JavaIsoVisitor<ExecutionContext>() {
                     @Override
                     public J.Try.Catch visitCatch(J.Try.Catch _catch, ExecutionContext ctx) {
                         J.Try.Catch c = super.visitCatch(_catch, ctx);
@@ -108,7 +109,6 @@ public class HandleEntityUtilsParseException extends Recipe {
                         return c.withParameter(c.getParameter().withTree(retyped)).withBody(body);
                     }
                 }.visitNonNull(cu, ctx);
-                return c;
             }
         });
     }
@@ -210,8 +210,7 @@ public class HandleEntityUtilsParseException extends Recipe {
      */
     private static boolean usesParameterGenerically(J.Try.Catch aCatch) {
         J.VariableDeclarations.NamedVariable variable = aCatch.getParameter().getTree().getVariables().get(0);
-        AtomicBoolean specific = new AtomicBoolean();
-        new JavaIsoVisitor<AtomicBoolean>() {
+        return !new JavaIsoVisitor<AtomicBoolean>() {
             @Override
             public J.Throw visitThrow(J.Throw thrown, AtomicBoolean s) {
                 if (isParameter(thrown.getException())) {
@@ -288,12 +287,11 @@ public class HandleEntityUtilsParseException extends Recipe {
                 }
                 return unwrapped instanceof J.Identifier && ((J.Identifier) unwrapped).getSimpleName().equals(variable.getSimpleName());
             }
-        }.visit(aCatch.getBody(), specific);
-        return !specific.get();
+        }.reduce(aCatch.getBody(), new AtomicBoolean()).get();
     }
 
     private static J.Identifier parseException(Space prefix) {
-        return new J.Identifier(Tree.randomId(), prefix, Markers.EMPTY, Collections.emptyList(), "ParseException",
+        return new J.Identifier(Tree.randomId(), prefix, Markers.EMPTY, emptyList(), "ParseException",
                 JavaType.ShallowClass.build(PARSE_EXCEPTION), null);
     }
 }

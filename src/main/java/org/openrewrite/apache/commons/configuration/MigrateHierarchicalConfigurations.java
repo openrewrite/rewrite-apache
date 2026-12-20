@@ -66,8 +66,8 @@ public class MigrateHierarchicalConfigurations extends Recipe {
                 J.ClassDeclaration c = super.visitClassDeclaration(classDecl, ctx);
                 TypeTree extendings = c.getExtends();
                 if (extendings != null && TypeUtils.isOfClassType(extendings.getType(), HIERARCHICAL_CONFIGURATION)) {
-                    maybeAddImport(BASE_HIERARCHICAL_CONFIGURATION);
                     maybeRemoveImport(HIERARCHICAL_CONFIGURATION);
+                    maybeAddImport(BASE_HIERARCHICAL_CONFIGURATION);
                     c = c.withExtends(new J.Identifier(randomId(), extendings.getPrefix(), Markers.EMPTY, new ArrayList<>(),
                             "BaseHierarchicalConfiguration", JavaType.ShallowClass.build(BASE_HIERARCHICAL_CONFIGURATION), null));
                 }
@@ -90,8 +90,8 @@ public class MigrateHierarchicalConfigurations extends Recipe {
                         parameters.add(argument);
                     }
                 }
-                maybeAddImport(BASE_HIERARCHICAL_CONFIGURATION);
                 maybeRemoveImport(HIERARCHICAL_CONFIGURATION);
+                maybeAddImport(BASE_HIERARCHICAL_CONFIGURATION);
                 return JavaTemplate.builder(arguments.toString())
                         .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "commons-configuration2"))
                         .imports(BASE_HIERARCHICAL_CONFIGURATION)

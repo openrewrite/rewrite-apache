@@ -448,7 +448,7 @@ public class MigrateCacheToKeyValueView extends Recipe {
     }
 
     private static boolean isNullLiteral(@Nullable Expression e) {
-        return e instanceof J.Literal && ((J.Literal) e).getValue() == null;
+        return J.Literal.isLiteralValue(e, null);
     }
 
     /**
@@ -489,8 +489,7 @@ public class MigrateCacheToKeyValueView extends Recipe {
      * The transaction variables this tree commits, rolls back or closes, outside of lambdas and classes.
      */
     private static Set<String> endedTransactions(J tree) {
-        Set<String> names = new HashSet<>();
-        new JavaIsoVisitor<Set<String>>() {
+        return new JavaIsoVisitor<Set<String>>() {
             @Override
             public J.Lambda visitLambda(J.Lambda lambda, Set<String> n) {
                 return lambda;
@@ -527,8 +526,7 @@ public class MigrateCacheToKeyValueView extends Recipe {
                 }
                 return super.visitMethodInvocation(method, n);
             }
-        }.visit(tree, names);
-        return names;
+        }.reduce(tree, new HashSet<>());
     }
 
     /**
@@ -538,8 +536,7 @@ public class MigrateCacheToKeyValueView extends Recipe {
         if (tree == null) {
             return false;
         }
-        AtomicBoolean assigned = new AtomicBoolean();
-        new JavaIsoVisitor<AtomicBoolean>() {
+        return new JavaIsoVisitor<AtomicBoolean>() {
             @Override
             public J.Assignment visitAssignment(J.Assignment assignment, AtomicBoolean a) {
                 check(assignment.getVariable(), a);
@@ -565,8 +562,7 @@ public class MigrateCacheToKeyValueView extends Recipe {
                     a.set(true);
                 }
             }
-        }.visit(tree, assigned);
-        return assigned.get();
+        }.reduce(tree, new AtomicBoolean()).get();
     }
 
     private static boolean isMethodOfAnonymousClass(Cursor methodCursor) {

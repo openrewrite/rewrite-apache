@@ -175,8 +175,7 @@ public class RemovePlexusCipherExceptionCatch extends Recipe {
         if (!(caught instanceof JavaType.FullyQualified)) {
             return true;
         }
-        AtomicBoolean mayThrow = new AtomicBoolean(false);
-        new JavaIsoVisitor<AtomicBoolean>() {
+        return new JavaIsoVisitor<AtomicBoolean>() {
             @Override
             public J.Lambda visitLambda(J.Lambda lambda, AtomicBoolean found) {
                 // What the lambda's body throws is thrown when it is called, not here
@@ -231,8 +230,7 @@ public class RemovePlexusCipherExceptionCatch extends Recipe {
             private boolean related(JavaType.FullyQualified thrown) {
                 return TypeUtils.isAssignableTo(caught, thrown) || TypeUtils.isAssignableTo(thrown, caught);
             }
-        }.visit(body, mayThrow);
-        return mayThrow.get();
+        }.reduce(body, new AtomicBoolean(false)).get();
     }
 
     /**

@@ -222,8 +222,7 @@ public class MigrateParserResults extends Recipe {
     }
 
     private static List<J.Identifier> references(J tree, JavaType.Variable variable) {
-        List<J.Identifier> uses = new ArrayList<>();
-        new JavaIsoVisitor<List<J.Identifier>>() {
+        return new JavaIsoVisitor<List<J.Identifier>>() {
             @Override
             public J.Identifier visitIdentifier(J.Identifier identifier, List<J.Identifier> found) {
                 if (variable.equals(identifier.getFieldType())) {
@@ -231,16 +230,14 @@ public class MigrateParserResults extends Recipe {
                 }
                 return identifier;
             }
-        }.visit(tree, uses);
-        return uses;
+        }.reduce(tree, new ArrayList<>());
     }
 
     /**
      * The calls in the tree that get the result of a parse from the parser.
      */
     private static List<J.MethodInvocation> getters(J tree, JavaType.Variable parser) {
-        List<J.MethodInvocation> getters = new ArrayList<>();
-        new JavaIsoVisitor<List<J.MethodInvocation>>() {
+        return new JavaIsoVisitor<List<J.MethodInvocation>>() {
             @Override
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, List<J.MethodInvocation> found) {
                 if (isParser(method.getSelect(), parser) &&
@@ -249,8 +246,7 @@ public class MigrateParserResults extends Recipe {
                 }
                 return super.visitMethodInvocation(method, found);
             }
-        }.visit(tree, getters);
-        return getters;
+        }.reduce(tree, new ArrayList<>());
     }
 
     private static boolean isParser(@Nullable Expression select, JavaType.Variable parser) {
