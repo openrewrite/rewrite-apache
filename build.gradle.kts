@@ -51,6 +51,8 @@ recipeDependencies {
     testParserClasspath("org.apache.commons:commons-dbcp2:2.+")
     testParserClasspath("org.apache.commons:commons-pool2:2.+")
     testParserClasspath("commons-lang:commons-lang:2.6")
+    testParserClasspath("org.apache.cassandra:java-driver-core:4.19.4")
+    testParserClasspath("org.apache.cassandra:java-driver-query-builder:4.19.4")
     testParserClasspath("javax.cache:cache-api:1.1.1")
     testParserClasspath("org.apache.ignite:ignite-core:2.17.0")
     testParserClasspath("org.apache.commons:commons-csv:1.14.1")

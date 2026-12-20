@@ -109,3 +109,8 @@ type: specs.openrewrite.org/v1beta/category
 name: Commons CSV
 packageName: org.openrewrite.apache.commons.csv
 description: Recipes for [Apache Commons CSV](https://commons.apache.org/proper/commons-csv/) migrations.
+---
+type: specs.openrewrite.org/v1beta/category
+name: Cassandra
+packageName: org.openrewrite.apache.cassandra
+description: Recipes for migrating to the [Apache Cassandra Java driver](https://github.com/apache/cassandra-java-driver).
