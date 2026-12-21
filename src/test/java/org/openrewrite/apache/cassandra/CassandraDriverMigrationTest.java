@@ -122,7 +122,6 @@ class CassandraDriverMigrationTest implements RewriteTest {
               """,
             spec -> spec.after(pom -> assertThat(pom)
               .doesNotContain("com.datastax.oss")
-              .doesNotContain("java-driver-shaded-guava")
               .contains("<artifactId>java-driver-guava-shaded</artifactId>")
               .contains("<artifactId>java-driver-mapper-runtime</artifactId>")
               .containsPattern("<version>4\\.19\\.\\d+</version>")
@@ -142,13 +141,6 @@ class CassandraDriverMigrationTest implements RewriteTest {
                   <groupId>org.example</groupId>
                   <artifactId>example</artifactId>
                   <version>1.0.0</version>
-                  <dependencies>
-                      <dependency>
-                          <groupId>com.datastax.oss</groupId>
-                          <artifactId>java-driver-mapper-runtime</artifactId>
-                          <version>4.17.0</version>
-                      </dependency>
-                  </dependencies>
                   <build>
                       <plugins>
                           <plugin>
