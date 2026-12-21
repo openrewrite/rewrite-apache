@@ -63,8 +63,8 @@ public class ReorderCodecNotFoundCatch extends Recipe {
                 if (alternatives.stream().noneMatch(alternative -> TypeUtils.isOfClassType(alternative.getType(), DRIVER_EXCEPTION))) {
                     return c;
                 }
-                List<NameTree> kept = ListUtils.map(alternatives, alternative ->
-                        TypeUtils.isOfClassType(alternative.getType(), CODEC_NOT_FOUND) ? null : alternative);
+                List<NameTree> kept = ListUtils.filter(alternatives, alternative ->
+                        !TypeUtils.isOfClassType(alternative.getType(), CODEC_NOT_FOUND));
                 if (kept.size() == alternatives.size()) {
                     return c;
                 }
