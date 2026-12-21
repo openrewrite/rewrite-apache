@@ -167,6 +167,82 @@ class ReorderCodecNotFoundCatchTest implements RewriteTest {
         );
     }
 
+    @Test
+    void removeCodecNotFoundFromMultiCatchWithDriverException() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import com.datastax.oss.driver.api.core.CqlSession;
+              import com.datastax.oss.driver.api.core.DriverException;
+              import com.datastax.oss.driver.api.core.type.codec.CodecNotFoundException;
+
+              class A {
+                  void run(CqlSession session) {
+                      try {
+                          session.execute("SELECT 1");
+                      } catch (DriverException | CodecNotFoundException e) {
+                          System.out.println(e.getMessage());
+                      }
+                  }
+              }
+              """,
+            """
+              import com.datastax.oss.driver.api.core.CqlSession;
+              import com.datastax.oss.driver.api.core.DriverException;
+
+              class A {
+                  void run(CqlSession session) {
+                      try {
+                          session.execute("SELECT 1");
+                      } catch (DriverException e) {
+                          System.out.println(e.getMessage());
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void removeCodecNotFoundFromLongerMultiCatch() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import com.datastax.oss.driver.api.core.CqlSession;
+              import com.datastax.oss.driver.api.core.DriverException;
+              import com.datastax.oss.driver.api.core.type.codec.CodecNotFoundException;
+
+              class A {
+                  void run(CqlSession session) {
+                      try {
+                          session.execute("SELECT 1");
+                      } catch (CodecNotFoundException | DriverException | IllegalStateException e) {
+                          System.out.println("failed");
+                      }
+                  }
+              }
+              """,
+            """
+              import com.datastax.oss.driver.api.core.CqlSession;
+              import com.datastax.oss.driver.api.core.DriverException;
+
+              class A {
+                  void run(CqlSession session) {
+                      try {
+                          session.execute("SELECT 1");
+                      } catch (DriverException | IllegalStateException e) {
+                          System.out.println("failed");
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
         @Test
