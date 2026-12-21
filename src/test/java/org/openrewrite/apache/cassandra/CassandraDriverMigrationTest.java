@@ -132,6 +132,54 @@ class CassandraDriverMigrationTest implements RewriteTest {
     }
 
     @Test
+    void mapperProcessorInAnnotationProcessorPaths() {
+        rewriteRun(
+          //language=xml
+          pomXml(
+            """
+              <project>
+                  <modelVersion>4.0.0</modelVersion>
+                  <groupId>org.example</groupId>
+                  <artifactId>example</artifactId>
+                  <version>1.0.0</version>
+                  <dependencies>
+                      <dependency>
+                          <groupId>com.datastax.oss</groupId>
+                          <artifactId>java-driver-mapper-runtime</artifactId>
+                          <version>4.17.0</version>
+                      </dependency>
+                  </dependencies>
+                  <build>
+                      <plugins>
+                          <plugin>
+                              <groupId>org.apache.maven.plugins</groupId>
+                              <artifactId>maven-compiler-plugin</artifactId>
+                              <version>3.13.0</version>
+                              <configuration>
+                                  <annotationProcessorPaths>
+                                      <path>
+                                          <groupId>com.datastax.oss</groupId>
+                                          <artifactId>java-driver-mapper-processor</artifactId>
+                                          <version>4.17.0</version>
+                                      </path>
+                                  </annotationProcessorPaths>
+                              </configuration>
+                          </plugin>
+                      </plugins>
+                  </build>
+              </project>
+              """,
+            spec -> spec.after(pom -> assertThat(pom)
+              .doesNotContain("com.datastax.oss")
+              .doesNotContain("4.17.0")
+              .contains("<artifactId>java-driver-mapper-processor</artifactId>")
+              .containsPattern("<version>4\\.19\\.\\d+</version>")
+              .actual())
+          )
+        );
+    }
+
+    @Test
     void gradleGroovyDsl() {
         rewriteRun(
           spec -> spec.beforeRecipe(withToolingApi()),
