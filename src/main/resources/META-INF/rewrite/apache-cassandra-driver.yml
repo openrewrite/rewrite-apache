@@ -25,7 +25,8 @@ description: >-
   Migrates from the DataStax OSS Java driver 4.x (`com.datastax.oss:java-driver-*`) to the Apache Cassandra Java driver
   4.x (`org.apache.cassandra:java-driver-*`), which the DataStax driver was donated to. The Apache driver keeps the
   `com.datastax.oss.driver` packages, so only the build changes: each driver artifact moves to the
-  `org.apache.cassandra` group id and is upgraded to 4.19 or later, the first Apache release line. Source code needs no changes apart from the driver 4.14 and 4.15 compatibility fixes below.
+  `org.apache.cassandra` group id and is upgraded to 4.19.x. Source code is adjusted for the incompatible changes of
+  driver 4.14 and 4.15.
 tags:
   - apache
   - cassandra
