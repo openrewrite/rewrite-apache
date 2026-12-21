@@ -96,6 +96,42 @@ class CassandraDriverMigrationTest implements RewriteTest {
     }
 
     @Test
+    void renameShadedGuava() {
+        rewriteRun(
+          //language=xml
+          pomXml(
+            """
+              <project>
+                  <modelVersion>4.0.0</modelVersion>
+                  <groupId>org.example</groupId>
+                  <artifactId>example</artifactId>
+                  <version>1.0.0</version>
+                  <dependencies>
+                      <dependency>
+                          <groupId>com.datastax.oss</groupId>
+                          <artifactId>java-driver-shaded-guava</artifactId>
+                          <version>25.1-jre-graal-sub-1</version>
+                      </dependency>
+                      <dependency>
+                          <groupId>com.datastax.oss</groupId>
+                          <artifactId>java-driver-mapper-runtime</artifactId>
+                          <version>4.17.0</version>
+                      </dependency>
+                  </dependencies>
+              </project>
+              """,
+            spec -> spec.after(pom -> assertThat(pom)
+              .doesNotContain("com.datastax.oss")
+              .doesNotContain("java-driver-shaded-guava")
+              .contains("<artifactId>java-driver-guava-shaded</artifactId>")
+              .contains("<artifactId>java-driver-mapper-runtime</artifactId>")
+              .containsPattern("<version>4\\.19\\.\\d+</version>")
+              .actual())
+          )
+        );
+    }
+
+    @Test
     void gradleGroovyDsl() {
         rewriteRun(
           spec -> spec.beforeRecipe(withToolingApi()),
