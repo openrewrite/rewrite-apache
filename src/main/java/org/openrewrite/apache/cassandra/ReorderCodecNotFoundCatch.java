@@ -55,14 +55,11 @@ public class ReorderCodecNotFoundCatch extends Recipe {
             public J.Try.Catch visitCatch(J.Try.Catch tryCatch, ExecutionContext ctx) {
                 J.Try.Catch c = super.visitCatch(tryCatch, ctx);
                 J.VariableDeclarations parameter = c.getParameter().getTree();
-                if (!(parameter.getTypeExpression() instanceof J.MultiCatch)) {
+                if (!(parameter.getTypeExpression() instanceof J.MultiCatch) || !isCatchOf(c, DRIVER_EXCEPTION)) {
                     return c;
                 }
                 J.MultiCatch multiCatch = (J.MultiCatch) parameter.getTypeExpression();
                 List<NameTree> alternatives = multiCatch.getAlternatives();
-                if (alternatives.stream().noneMatch(alternative -> TypeUtils.isOfClassType(alternative.getType(), DRIVER_EXCEPTION))) {
-                    return c;
-                }
                 List<NameTree> kept = ListUtils.filter(alternatives, alternative ->
                         !TypeUtils.isOfClassType(alternative.getType(), CODEC_NOT_FOUND));
                 if (kept.size() == alternatives.size()) {
@@ -70,32 +67,37 @@ public class ReorderCodecNotFoundCatch extends Recipe {
                 }
                 maybeRemoveImport(CODEC_NOT_FOUND);
                 if (kept.size() > 1) {
-                    return c.withParameter(c.getParameter().withTree(parameter.withTypeExpression(multiCatch.withAlternatives(
-                            ListUtils.mapFirst(kept, first -> first.withPrefix(alternatives.get(0).getPrefix()))))));
+                    return withTypeExpression(c, multiCatch.withAlternatives(
+                            ListUtils.mapFirst(kept, first -> first.withPrefix(alternatives.get(0).getPrefix()))));
                 }
                 return retype(c, ((TypeTree) kept.get(0)).withPrefix(multiCatch.getPrefix()));
             }
 
+            private J.Try.Catch withTypeExpression(J.Try.Catch c, TypeTree typeExpression) {
+                return c.withParameter(c.getParameter().withTree(c.getParameter().getTree().withTypeExpression(typeExpression)));
+            }
+
             private J.Try.Catch retype(J.Try.Catch c, TypeTree typeExpression) {
-                J.VariableDeclarations parameter = c.getParameter().getTree();
-                JavaType type = typeExpression.getType();
-                JavaType.Variable oldVariableType = parameter.getVariables().get(0).getVariableType();
+                J.Try.Catch retyped = withTypeExpression(c, typeExpression);
+                JavaType.Variable oldVariableType = c.getParameter().getTree().getVariables().get(0).getVariableType();
                 if (oldVariableType == null) {
-                    return c.withParameter(c.getParameter().withTree(parameter.withTypeExpression(typeExpression)));
+                    return retyped;
                 }
+                JavaType type = typeExpression.getType();
                 JavaType.Variable newVariableType = oldVariableType.withType(type);
-                J.VariableDeclarations retyped = parameter.withTypeExpression(typeExpression)
-                        .withVariables(ListUtils.mapFirst(parameter.getVariables(), v -> v
-                                .withName(v.getName().withType(type).withFieldType(newVariableType))
-                                .withVariableType(newVariableType)));
-                J.Block body = (J.Block) new JavaIsoVisitor<Integer>() {
+                return (J.Try.Catch) new JavaIsoVisitor<Integer>() {
+                    @Override
+                    public J.VariableDeclarations.NamedVariable visitVariable(J.VariableDeclarations.NamedVariable variable, Integer p) {
+                        J.VariableDeclarations.NamedVariable v = super.visitVariable(variable, p);
+                        return oldVariableType.equals(v.getVariableType()) ? v.withVariableType(newVariableType) : v;
+                    }
+
                     @Override
                     public J.Identifier visitIdentifier(J.Identifier identifier, Integer p) {
                         return oldVariableType.equals(identifier.getFieldType()) ?
                                 identifier.withType(type).withFieldType(newVariableType) : identifier;
                     }
-                }.visitNonNull(c.getBody(), 0);
-                return c.withParameter(c.getParameter().withTree(retyped)).withBody(body);
+                }.visitNonNull(retyped, 0);
             }
 
             @Override
