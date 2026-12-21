@@ -102,6 +102,7 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
     public static class Accumulator {
         final Map<JavaProject, Module> modules = new HashMap<>();
         final ModuleOverridesHttpClient4Library.Accumulator overridesHttpClient4Library;
+
         @Nullable
         Boolean dependencyStays;
 
@@ -232,8 +233,7 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
             return false;
         }
         if (sourceFile instanceof J.CompilationUnit) {
-            AtomicBoolean named = new AtomicBoolean();
-            new JavaIsoVisitor<AtomicBoolean>() {
+            return new JavaIsoVisitor<AtomicBoolean>() {
                 @Override
                 public J.Literal visitLiteral(J.Literal literal, AtomicBoolean found) {
                     Object value = literal.getValue();
@@ -242,8 +242,7 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
                     }
                     return literal;
                 }
-            }.visit(sourceFile, named);
-            return named.get();
+            }.reduce(sourceFile, new AtomicBoolean()).get();
         }
         String text = sourceFile.printAll();
         if (!text.contains(PACKAGE + ".")) {

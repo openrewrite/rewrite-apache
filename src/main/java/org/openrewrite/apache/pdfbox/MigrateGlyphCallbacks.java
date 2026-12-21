@@ -111,8 +111,7 @@ public class MigrateGlyphCallbacks extends Recipe {
     }
 
     private static boolean references(J tree, JavaType.@Nullable Variable variable) {
-        AtomicBoolean found = new AtomicBoolean();
-        new JavaIsoVisitor<AtomicBoolean>() {
+        return new JavaIsoVisitor<AtomicBoolean>() {
             @Override
             public J.Identifier visitIdentifier(J.Identifier identifier, AtomicBoolean f) {
                 if (variable != null && variable.equals(identifier.getFieldType())) {
@@ -120,7 +119,6 @@ public class MigrateGlyphCallbacks extends Recipe {
                 }
                 return identifier;
             }
-        }.visit(tree, found);
-        return found.get();
+        }.reduce(tree, new AtomicBoolean()).get();
     }
 }

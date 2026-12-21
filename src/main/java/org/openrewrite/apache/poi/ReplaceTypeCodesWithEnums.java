@@ -251,8 +251,7 @@ public class ReplaceTypeCodesWithEnums extends Recipe {
             Conversions conversions = new Conversions();
             new TakenNames().visit(cu, conversions.takenNames);
             Candidates finder = new Candidates();
-            Set<String> candidates = new HashSet<>();
-            finder.visit(cu, candidates);
+            Set<String> candidates = finder.reduce(cu, new HashSet<>());
             candidates.removeAll(finder.others);
             if (!candidates.isEmpty()) {
                 conversions.solve(cu, candidates);
