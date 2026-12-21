@@ -1,0 +1,104 @@
+#
+# Copyright 2026 the original author or authors.
+# <p>
+# Licensed under the Moderne Source Available License (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+# <p>
+# https://docs.moderne.io/licensing/moderne-source-available-license
+# <p>
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+
+########################################################################################################################
+# Apache Cassandra Java driver
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.cassandra.CassandraDriverMigration
+displayName: Migrate from the DataStax Java driver to the Apache Cassandra Java driver
+description: >-
+  Migrates from the DataStax OSS Java driver 4.x (`com.datastax.oss:java-driver-*`) to the Apache Cassandra Java driver
+  4.x (`org.apache.cassandra:java-driver-*`), which the DataStax driver was donated to. The Apache driver keeps the
+  `com.datastax.oss.driver` packages, so only the build changes: each driver artifact moves to the
+  `org.apache.cassandra` group id and is upgraded to 4.19.x. Source code is adjusted for the incompatible changes of
+  driver 4.14 and 4.15.
+tags:
+  - apache
+  - cassandra
+recipeList:
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.datastax.oss
+      oldArtifactId: java-driver-core
+      newGroupId: org.apache.cassandra
+      newVersion: 4.19.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.datastax.oss
+      oldArtifactId: java-driver-core-shaded
+      newGroupId: org.apache.cassandra
+      newVersion: 4.19.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.datastax.oss
+      oldArtifactId: java-driver-query-builder
+      newGroupId: org.apache.cassandra
+      newVersion: 4.19.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.datastax.oss
+      oldArtifactId: java-driver-mapper-runtime
+      newGroupId: org.apache.cassandra
+      newVersion: 4.19.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.datastax.oss
+      oldArtifactId: java-driver-mapper-processor
+      newGroupId: org.apache.cassandra
+      newVersion: 4.19.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.datastax.oss
+      oldArtifactId: java-driver-test-infra
+      newGroupId: org.apache.cassandra
+      newVersion: 4.19.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.datastax.oss
+      oldArtifactId: java-driver-metrics-micrometer
+      newGroupId: org.apache.cassandra
+      newVersion: 4.19.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.datastax.oss
+      oldArtifactId: java-driver-metrics-microprofile
+      newGroupId: org.apache.cassandra
+      newVersion: 4.19.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.datastax.oss
+      oldArtifactId: java-driver-bom
+      newGroupId: org.apache.cassandra
+      newVersion: 4.19.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.datastax.oss
+      oldArtifactId: java-driver-shaded-guava
+      newGroupId: org.apache.cassandra
+      newArtifactId: java-driver-guava-shaded
+      newVersion: 4.19.x
+  - org.openrewrite.apache.cassandra.AddEsriGeometryDependency
+  - org.openrewrite.apache.cassandra.ReorderCodecNotFoundCatch
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.cassandra.AddEsriGeometryDependency
+displayName: Add the Esri geometry dependency for DSE geometry types
+description: >-
+  Since driver 4.14.0 the `com.esri.geometry:esri-geometry-api` dependency is optional. Projects that use the DSE
+  geometry types in `com.datastax.dse.driver.api.core.data.geometry` need it on the classpath, or they fail with
+  `NoClassDefFoundError`.
+tags:
+  - apache
+  - cassandra
+recipeList:
+  - org.openrewrite.java.dependencies.AddDependency:
+      groupId: com.esri.geometry
+      artifactId: esri-geometry-api
+      version: 2.2.x
+      onlyIfUsing: com.datastax.dse.driver.api.core.data.geometry.*
+      acceptTransitive: true
