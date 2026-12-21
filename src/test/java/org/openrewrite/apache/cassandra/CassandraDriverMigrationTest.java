@@ -425,6 +425,30 @@ class CassandraDriverMigrationTest implements RewriteTest {
     }
 
     @Test
+    void leaveDataStaxArtifactsWithoutApacheCounterpartAlone() {
+        rewriteRun(
+          //language=xml
+          pomXml(
+            """
+              <project>
+                  <modelVersion>4.0.0</modelVersion>
+                  <groupId>org.example</groupId>
+                  <artifactId>example</artifactId>
+                  <version>1.0.0</version>
+                  <dependencies>
+                      <dependency>
+                          <groupId>com.datastax.oss</groupId>
+                          <artifactId>java-driver-policies</artifactId>
+                          <version>1.1</version>
+                      </dependency>
+                  </dependencies>
+              </project>
+              """
+          )
+        );
+    }
+
+    @Test
     void addEsriDependencyWhenDseGeometryIsUsed() {
         rewriteRun(
           spec -> spec.recipeFromResources("org.openrewrite.apache.cassandra.AddEsriGeometryDependency"),
