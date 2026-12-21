@@ -24,6 +24,7 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.search.UsesType;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.TypeUtils;
 
 import java.util.ArrayList;
@@ -73,7 +74,16 @@ public class ReorderCodecNotFoundCatch extends Recipe {
             }
 
             private boolean isCatchOf(J.Try.Catch c, String fqn) {
-                return TypeUtils.isOfClassType(c.getParameter().getTree().getType(), fqn);
+                JavaType type = c.getParameter().getTree().getType();
+                if (type instanceof JavaType.MultiCatch) {
+                    for (JavaType alternative : ((JavaType.MultiCatch) type).getThrowableTypes()) {
+                        if (TypeUtils.isOfClassType(alternative, fqn)) {
+                            return true;
+                        }
+                    }
+                    return false;
+                }
+                return TypeUtils.isOfClassType(type, fqn);
             }
         });
     }

@@ -124,6 +124,49 @@ class ReorderCodecNotFoundCatchTest implements RewriteTest {
         );
     }
 
+    @Test
+    void multiCatchOfCodecNotFound() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import com.datastax.oss.driver.api.core.CqlSession;
+              import com.datastax.oss.driver.api.core.DriverException;
+              import com.datastax.oss.driver.api.core.type.codec.CodecNotFoundException;
+
+              class A {
+                  void run(CqlSession session) {
+                      try {
+                          session.execute("SELECT 1");
+                      } catch (DriverException e) {
+                          System.out.println("driver");
+                      } catch (CodecNotFoundException | IllegalStateException e) {
+                          System.out.println("codec");
+                      }
+                  }
+              }
+              """,
+            """
+              import com.datastax.oss.driver.api.core.CqlSession;
+              import com.datastax.oss.driver.api.core.DriverException;
+              import com.datastax.oss.driver.api.core.type.codec.CodecNotFoundException;
+
+              class A {
+                  void run(CqlSession session) {
+                      try {
+                          session.execute("SELECT 1");
+                      } catch (CodecNotFoundException | IllegalStateException e) {
+                          System.out.println("codec");
+                      } catch (DriverException e) {
+                          System.out.println("driver");
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
         @Test
@@ -144,32 +187,6 @@ class ReorderCodecNotFoundCatchTest implements RewriteTest {
                               System.out.println("codec");
                           } catch (DriverException e) {
                               System.out.println("driver");
-                          }
-                      }
-                  }
-                  """
-              )
-            );
-        }
-
-        @Test
-        void multiCatchIsLeftAlone() {
-            rewriteRun(
-              //language=java
-              java(
-                """
-                  import com.datastax.oss.driver.api.core.CqlSession;
-                  import com.datastax.oss.driver.api.core.DriverException;
-                  import com.datastax.oss.driver.api.core.type.codec.CodecNotFoundException;
-
-                  class A {
-                      void run(CqlSession session) {
-                          try {
-                              session.execute("SELECT 1");
-                          } catch (DriverException e) {
-                              System.out.println("driver");
-                          } catch (CodecNotFoundException | IllegalStateException e) {
-                              System.out.println("codec");
                           }
                       }
                   }
