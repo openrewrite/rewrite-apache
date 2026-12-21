@@ -33,6 +33,12 @@ tags:
 recipeList:
   - org.openrewrite.java.dependencies.ChangeDependency:
       oldGroupId: com.datastax.oss
+      oldArtifactId: java-driver-shaded-guava
+      newGroupId: org.apache.cassandra
+      newArtifactId: java-driver-guava-shaded
+      newVersion: 4.19.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.datastax.oss
       oldArtifactId: java-driver-core
       newGroupId: org.apache.cassandra
       newVersion: 4.19.x
@@ -75,12 +81,6 @@ recipeList:
       oldGroupId: com.datastax.oss
       oldArtifactId: java-driver-bom
       newGroupId: org.apache.cassandra
-      newVersion: 4.19.x
-  - org.openrewrite.java.dependencies.ChangeDependency:
-      oldGroupId: com.datastax.oss
-      oldArtifactId: java-driver-shaded-guava
-      newGroupId: org.apache.cassandra
-      newArtifactId: java-driver-guava-shaded
       newVersion: 4.19.x
   - org.openrewrite.apache.cassandra.AddEsriGeometryDependency
   - org.openrewrite.apache.cassandra.ReorderCodecNotFoundCatch

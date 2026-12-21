@@ -96,6 +96,82 @@ class CassandraDriverMigrationTest implements RewriteTest {
     }
 
     @Test
+    void renameShadedGuava() {
+        rewriteRun(
+          //language=xml
+          pomXml(
+            """
+              <project>
+                  <modelVersion>4.0.0</modelVersion>
+                  <groupId>org.example</groupId>
+                  <artifactId>example</artifactId>
+                  <version>1.0.0</version>
+                  <dependencies>
+                      <dependency>
+                          <groupId>com.datastax.oss</groupId>
+                          <artifactId>java-driver-shaded-guava</artifactId>
+                          <version>25.1-jre-graal-sub-1</version>
+                      </dependency>
+                      <dependency>
+                          <groupId>com.datastax.oss</groupId>
+                          <artifactId>java-driver-mapper-runtime</artifactId>
+                          <version>4.17.0</version>
+                      </dependency>
+                  </dependencies>
+              </project>
+              """,
+            spec -> spec.after(pom -> assertThat(pom)
+              .doesNotContain("com.datastax.oss")
+              .contains("<artifactId>java-driver-guava-shaded</artifactId>")
+              .contains("<artifactId>java-driver-mapper-runtime</artifactId>")
+              .containsPattern("<version>4\\.19\\.\\d+</version>")
+              .actual())
+          )
+        );
+    }
+
+    @Test
+    void mapperProcessorInAnnotationProcessorPaths() {
+        rewriteRun(
+          //language=xml
+          pomXml(
+            """
+              <project>
+                  <modelVersion>4.0.0</modelVersion>
+                  <groupId>org.example</groupId>
+                  <artifactId>example</artifactId>
+                  <version>1.0.0</version>
+                  <build>
+                      <plugins>
+                          <plugin>
+                              <groupId>org.apache.maven.plugins</groupId>
+                              <artifactId>maven-compiler-plugin</artifactId>
+                              <version>3.13.0</version>
+                              <configuration>
+                                  <annotationProcessorPaths>
+                                      <path>
+                                          <groupId>com.datastax.oss</groupId>
+                                          <artifactId>java-driver-mapper-processor</artifactId>
+                                          <version>4.17.0</version>
+                                      </path>
+                                  </annotationProcessorPaths>
+                              </configuration>
+                          </plugin>
+                      </plugins>
+                  </build>
+              </project>
+              """,
+            spec -> spec.after(pom -> assertThat(pom)
+              .doesNotContain("com.datastax.oss")
+              .doesNotContain("4.17.0")
+              .contains("<artifactId>java-driver-mapper-processor</artifactId>")
+              .containsPattern("<version>4\\.19\\.\\d+</version>")
+              .actual())
+          )
+        );
+    }
+
+    @Test
     void gradleGroovyDsl() {
         rewriteRun(
           spec -> spec.beforeRecipe(withToolingApi()),
@@ -332,6 +408,30 @@ class CassandraDriverMigrationTest implements RewriteTest {
                           <groupId>com.datastax.cassandra</groupId>
                           <artifactId>cassandra-driver-core</artifactId>
                           <version>3.11.5</version>
+                      </dependency>
+                  </dependencies>
+              </project>
+              """
+          )
+        );
+    }
+
+    @Test
+    void leaveDataStaxArtifactsWithoutApacheCounterpartAlone() {
+        rewriteRun(
+          //language=xml
+          pomXml(
+            """
+              <project>
+                  <modelVersion>4.0.0</modelVersion>
+                  <groupId>org.example</groupId>
+                  <artifactId>example</artifactId>
+                  <version>1.0.0</version>
+                  <dependencies>
+                      <dependency>
+                          <groupId>com.datastax.oss</groupId>
+                          <artifactId>java-driver-policies</artifactId>
+                          <version>1.1</version>
                       </dependency>
                   </dependencies>
               </project>
