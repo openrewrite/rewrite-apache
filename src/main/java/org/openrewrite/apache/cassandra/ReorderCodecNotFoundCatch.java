@@ -49,39 +49,33 @@ public class ReorderCodecNotFoundCatch extends Recipe {
             @Override
             public J.Try visitTry(J.Try tryable, ExecutionContext ctx) {
                 J.Try t = super.visitTry(tryable, ctx);
-                List<J.Try.Catch> catches = new ArrayList<>(t.getCatches());
-                boolean changed = false;
+                List<J.Try.Catch> catches = t.getCatches();
+                int driver = indexOfCatch(catches, DRIVER_EXCEPTION);
+                int codec = indexOfCatch(catches, CODEC_NOT_FOUND);
+                if (driver < 0 || codec < driver) {
+                    return t;
+                }
+                List<J.Try.Catch> reordered = new ArrayList<>(catches);
+                reordered.remove(codec);
+                reordered.add(driver, catches.get(codec).withPrefix(catches.get(driver).getPrefix()));
+                reordered.set(driver + 1, catches.get(driver).withPrefix(catches.get(codec).getPrefix()));
+                return t.withCatches(reordered);
+            }
+
+            private int indexOfCatch(List<J.Try.Catch> catches, String fqn) {
                 for (int i = 0; i < catches.size(); i++) {
-                    if (!isCatchOf(catches.get(i), DRIVER_EXCEPTION)) {
-                        continue;
-                    }
-                    for (int j = i + 1; j < catches.size(); j++) {
-                        if (isCatchOf(catches.get(j), CODEC_NOT_FOUND)) {
-                            J.Try.Catch driver = catches.get(i);
-                            J.Try.Catch codec = catches.get(j);
-                            catches.remove(j);
-                            catches.add(i, codec.withPrefix(driver.getPrefix()));
-                            catches.set(i + 1, driver.withPrefix(codec.getPrefix()));
-                            changed = true;
-                            break;
-                        }
-                    }
-                    if (changed) {
-                        break;
+                    if (isCatchOf(catches.get(i), fqn)) {
+                        return i;
                     }
                 }
-                return changed ? t.withCatches(catches) : t;
+                return -1;
             }
 
             private boolean isCatchOf(J.Try.Catch c, String fqn) {
                 JavaType type = c.getParameter().getTree().getType();
                 if (type instanceof JavaType.MultiCatch) {
-                    for (JavaType alternative : ((JavaType.MultiCatch) type).getThrowableTypes()) {
-                        if (TypeUtils.isOfClassType(alternative, fqn)) {
-                            return true;
-                        }
-                    }
-                    return false;
+                    return ((JavaType.MultiCatch) type).getThrowableTypes().stream()
+                            .anyMatch(alternative -> TypeUtils.isOfClassType(alternative, fqn));
                 }
                 return TypeUtils.isOfClassType(type, fqn);
             }
