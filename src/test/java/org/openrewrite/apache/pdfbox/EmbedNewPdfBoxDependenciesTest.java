@@ -243,4 +243,55 @@ class EmbedNewPdfBoxDependenciesTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void charactersEscapedInXml() {
+        rewriteRun(
+          //language=xml
+          pomXml(
+            """
+              <project>
+                  <modelVersion>4.0.0</modelVersion>
+                  <groupId>org.example</groupId>
+                  <artifactId>bundle</artifactId>
+                  <version>1.0.0</version>
+                  <build>
+                      <plugins>
+                          <plugin>
+                              <groupId>org.apache.felix</groupId>
+                              <artifactId>maven-bundle-plugin</artifactId>
+                              <configuration>
+                                  <instructions>
+                                      <Embed-Dependency>pdfbox,commons-lang3;inline=a&amp;b.txt</Embed-Dependency>
+                                  </instructions>
+                              </configuration>
+                          </plugin>
+                      </plugins>
+                  </build>
+              </project>
+              """,
+            """
+              <project>
+                  <modelVersion>4.0.0</modelVersion>
+                  <groupId>org.example</groupId>
+                  <artifactId>bundle</artifactId>
+                  <version>1.0.0</version>
+                  <build>
+                      <plugins>
+                          <plugin>
+                              <groupId>org.apache.felix</groupId>
+                              <artifactId>maven-bundle-plugin</artifactId>
+                              <configuration>
+                                  <instructions>
+                                      <Embed-Dependency>pdfbox,pdfbox-io,commons-lang3;inline=a&amp;b.txt</Embed-Dependency>
+                                  </instructions>
+                              </configuration>
+                          </plugin>
+                      </plugins>
+                  </build>
+              </project>
+              """
+          )
+        );
+    }
 }

@@ -22,6 +22,7 @@ import org.openrewrite.ExecutionContext;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.maven.MavenIsoVisitor;
+import org.openrewrite.xml.ChangeTagValueVisitor;
 import org.openrewrite.xml.tree.Xml;
 
 import java.util.LinkedHashMap;
@@ -79,7 +80,8 @@ public class EmbedNewPdfBoxDependencies extends Recipe {
                         }
                     }
                 }
-                return embedded.equals(value) ? t : t.withValue(embedded);
+                return embedded.equals(value) ? t :
+                        (Xml.Tag) ChangeTagValueVisitor.<ExecutionContext>escaping(t, embedded).visitNonNull(t, ctx);
             }
         };
     }
