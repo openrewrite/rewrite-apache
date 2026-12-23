@@ -23,6 +23,7 @@ import org.openrewrite.maven.MavenExecutionContextView;
 import org.openrewrite.maven.MavenIsoVisitor;
 import org.openrewrite.maven.tree.*;
 import org.openrewrite.xml.AddToTagVisitor;
+import org.openrewrite.xml.ChangeTagValueVisitor;
 import org.openrewrite.xml.tree.Xml;
 
 import javax.lang.model.SourceVersion;
@@ -298,8 +299,8 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
                         return null;
                     }
                     if (PATH_PARAMETERS.containsKey(name)) {
-                        return parameter.withName(PATH_PARAMETERS.get(name))
-                                .withValue(inProjectDirectory(parameter.getValue().orElse("")));
+                        return withText(parameter.withName(PATH_PARAMETERS.get(name)),
+                                inProjectDirectory(parameter.getValue().orElse("")));
                     }
                     if ("sourceSchemas".equals(name) || "xmlConfigs".equals(name)) {
                         StringJoiner joined = new StringJoiner(",");
@@ -502,7 +503,11 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
     }
 
     private static Xml.Tag parameterTag(String name, String value) {
-        return Xml.Tag.build("<" + name + ">" + value + "</" + name + ">");
+        return withText(Xml.Tag.build("<" + name + "/>"), value);
+    }
+
+    private static Xml.Tag withText(Xml.Tag tag, String text) {
+        return (Xml.Tag) ChangeTagValueVisitor.<Integer>escaping(tag, text).visitNonNull(tag, 0);
     }
 
     private static String javaIdentifier(String name) {

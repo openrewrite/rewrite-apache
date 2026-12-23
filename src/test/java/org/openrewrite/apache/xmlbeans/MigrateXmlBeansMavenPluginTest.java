@@ -1468,6 +1468,60 @@ class MigrateXmlBeansMavenPluginTest implements RewriteTest {
         );
     }
 
+    @Test
+    void charactersEscapedInXml() {
+        rewriteRun(
+          //language=xml
+          pomXml(
+            """
+              <project>
+                  <modelVersion>4.0.0</modelVersion>
+                  <groupId>org.example</groupId>
+                  <artifactId>schemas</artifactId>
+                  <version>1.0.0</version>
+                  <build>
+                      <plugins>
+                          <plugin>
+                              <groupId>org.codehaus.mojo</groupId>
+                              <artifactId>xmlbeans-maven-plugin</artifactId>
+                              <version>2.3.1</version>
+                              <configuration>
+                                  <schemaDirectory>src/R&amp;D/xsd</schemaDirectory>
+                                  <sourceSchemas>
+                                      <sourceSchema>a&amp;b.xsd</sourceSchema>
+                                  </sourceSchemas>
+                              </configuration>
+                          </plugin>
+                      </plugins>
+                  </build>
+              </project>
+              """,
+            """
+              <project>
+                  <modelVersion>4.0.0</modelVersion>
+                  <groupId>org.example</groupId>
+                  <artifactId>schemas</artifactId>
+                  <version>1.0.0</version>
+                  <build>
+                      <plugins>
+                          <plugin>
+                              <groupId>org.apache.xmlbeans</groupId>
+                              <artifactId>xmlbeans</artifactId>
+                              <version>2.3.1</version>
+                              <configuration>
+                                  <sourceDir>${project.basedir}/src/R&amp;D/xsd</sourceDir>
+                                  <sourceSchemas>a&amp;b.xsd</sourceSchemas>
+                                  <javaTargetDir>${project.build.directory}/generated-sources/xmlbeans</javaTargetDir>
+                              </configuration>
+                          </plugin>
+                      </plugins>
+                  </build>
+              </project>
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
