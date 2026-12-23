@@ -31,6 +31,12 @@ tags:
   - apache
   - cassandra
 recipeList:
+  # First, so that it manages the drivers when they are renamed
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.datastax.oss
+      oldArtifactId: java-driver-bom
+      newGroupId: org.apache.cassandra
+      newVersion: 4.19.x
   - org.openrewrite.java.dependencies.ChangeDependency:
       oldGroupId: com.datastax.oss
       oldArtifactId: java-driver-shaded-guava
@@ -75,11 +81,6 @@ recipeList:
   - org.openrewrite.java.dependencies.ChangeDependency:
       oldGroupId: com.datastax.oss
       oldArtifactId: java-driver-metrics-microprofile
-      newGroupId: org.apache.cassandra
-      newVersion: 4.19.x
-  - org.openrewrite.java.dependencies.ChangeDependency:
-      oldGroupId: com.datastax.oss
-      oldArtifactId: java-driver-bom
       newGroupId: org.apache.cassandra
       newVersion: 4.19.x
   - org.openrewrite.apache.cassandra.AddEsriGeometryDependency
