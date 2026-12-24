@@ -172,7 +172,9 @@ class UpgradeApacheHttpClient5FromCommonsHttpClient3Test implements RewriteTest 
             .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
               "commons-httpclient-3", "commons-codec"))
             .afterParser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
-              "httpclient5", "httpcore5", "commons-codec"))
+              "httpclient5",
+              "httpcore5",
+              "commons-codec"))
             .recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
           mavenProject("proj",
             srcMainJava(
@@ -347,7 +349,9 @@ class UpgradeApacheHttpClient5FromCommonsHttpClient3Test implements RewriteTest 
             .recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build())
             // The module with REST Assured stays on 3.x
             .afterParser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
-              "commons-httpclient-3", "httpclient5", "httpcore5")),
+              "commons-httpclient-3",
+              "httpclient5",
+              "httpcore5")),
           mavenProject("parent",
             //language=xml
             pomXml(

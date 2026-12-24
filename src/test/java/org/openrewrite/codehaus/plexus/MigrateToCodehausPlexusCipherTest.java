@@ -15,6 +15,7 @@
  */
 package org.openrewrite.codehaus.plexus;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.java.JavaParser;
@@ -30,10 +31,8 @@ import static org.openrewrite.maven.Assertions.pomXml;
 
 class MigrateToCodehausPlexusCipherTest implements RewriteTest {
 
-    /**
-     * The API of {@code org.sonatype.plexus:plexus-cipher} and {@code org.sonatype.plexus:plexus-sec-dispatcher} 1.x
-     * that the recipe changes: constructors that throw, a dispatcher without a cipher, and the {@code ROLE} constants.
-     */
+    /// The API of `org.sonatype.plexus:plexus-cipher` and `org.sonatype.plexus:plexus-sec-dispatcher` 1.x
+    /// that the recipe changes: constructors that throw, a dispatcher without a cipher, and the `ROLE` constants.
     static final String[] SONATYPE_1_X = {
       //language=java
       """
@@ -437,57 +436,6 @@ class MigrateToCodehausPlexusCipherTest implements RewriteTest {
                           }
                           Object cipher = new PBECipher();
                           System.out.println(cipher);
-                      }
-                  }
-                  """
-              )
-            )
-          )
-        );
-    }
-
-    @Test
-    void leaveModuleThatGetsSonatypeCipherThroughAnotherDependency() {
-        rewriteRun(
-          mavenProject("app",
-            //language=xml
-            pomXml(
-              """
-                <project>
-                    <modelVersion>4.0.0</modelVersion>
-                    <groupId>com.example</groupId>
-                    <artifactId>app</artifactId>
-                    <version>1.0</version>
-                    <dependencies>
-                        <dependency>
-                            <groupId>org.apache.maven</groupId>
-                            <artifactId>maven-settings-builder</artifactId>
-                            <version>3.0</version>
-                        </dependency>
-                    </dependencies>
-                </project>
-                """
-            ),
-            srcMainJava(
-              //language=java
-              java(
-                """
-                  import org.sonatype.plexus.components.cipher.DefaultPlexusCipher;
-                  import org.sonatype.plexus.components.cipher.PlexusCipher;
-                  import org.sonatype.plexus.components.cipher.PlexusCipherException;
-                  import org.sonatype.plexus.components.sec.dispatcher.DefaultSecDispatcher;
-
-                  class Encryptor {
-                      PlexusCipher cipher() {
-                          try {
-                              return new DefaultPlexusCipher();
-                          } catch (PlexusCipherException e) {
-                              throw new IllegalStateException(e);
-                          }
-                      }
-
-                      DefaultSecDispatcher dispatcher() {
-                          return new DefaultSecDispatcher();
                       }
                   }
                   """
@@ -1126,82 +1074,6 @@ class MigrateToCodehausPlexusCipherTest implements RewriteTest {
     }
 
     @Test
-    void keepModuleAlreadyOnCodehaus() {
-        rewriteRun(
-          mavenProject("app",
-            //language=xml
-            pomXml(
-              """
-                <project>
-                    <modelVersion>4.0.0</modelVersion>
-                    <groupId>com.example</groupId>
-                    <artifactId>app</artifactId>
-                    <version>1.0</version>
-                    <dependencies>
-                        <dependency>
-                            <groupId>org.codehaus.plexus</groupId>
-                            <artifactId>plexus-sec-dispatcher</artifactId>
-                            <version>2.0</version>
-                        </dependency>
-                    </dependencies>
-                </project>
-                """
-            ),
-            srcMainJava(
-              //language=java
-              java(
-                """
-                  import org.sonatype.plexus.components.cipher.PlexusCipherException;
-
-                  class Holder {
-                      void run() throws PlexusCipherException {
-                      }
-                  }
-                  """
-              )
-            )
-          )
-        );
-    }
-
-    @Test
-    void leavePomThatOnlyExcludesSonatypeCipher() {
-        rewriteRun(
-          mavenProject("app",
-            //language=xml
-            pomXml(
-              """
-                <project>
-                    <modelVersion>4.0.0</modelVersion>
-                    <groupId>com.example</groupId>
-                    <artifactId>app</artifactId>
-                    <version>1.0</version>
-                    <dependencies>
-                        <dependency>
-                            <groupId>org.apache.maven</groupId>
-                            <artifactId>maven-settings-builder</artifactId>
-                            <version>3.0</version>
-                            <exclusions>
-                                <exclusion>
-                                    <groupId>org.sonatype.plexus</groupId>
-                                    <artifactId>plexus-cipher</artifactId>
-                                </exclusion>
-                            </exclusions>
-                        </dependency>
-                        <dependency>
-                            <groupId>org.codehaus.plexus</groupId>
-                            <artifactId>plexus-cipher</artifactId>
-                            <version>2.0</version>
-                        </dependency>
-                    </dependencies>
-                </project>
-                """
-            )
-          )
-        );
-    }
-
-    @Test
     void changeManagedDependencyOfParent() {
         rewriteRun(
           //language=xml
@@ -1587,5 +1459,136 @@ class MigrateToCodehausPlexusCipherTest implements RewriteTest {
             )
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void leaveModuleThatGetsSonatypeCipherThroughAnotherDependency() {
+            rewriteRun(
+              mavenProject("app",
+                //language=xml
+                pomXml(
+                  """
+                    <project>
+                        <modelVersion>4.0.0</modelVersion>
+                        <groupId>com.example</groupId>
+                        <artifactId>app</artifactId>
+                        <version>1.0</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.maven</groupId>
+                                <artifactId>maven-settings-builder</artifactId>
+                                <version>3.0</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                ),
+                srcMainJava(
+                  //language=java
+                  java(
+                    """
+                      import org.sonatype.plexus.components.cipher.DefaultPlexusCipher;
+                      import org.sonatype.plexus.components.cipher.PlexusCipher;
+                      import org.sonatype.plexus.components.cipher.PlexusCipherException;
+                      import org.sonatype.plexus.components.sec.dispatcher.DefaultSecDispatcher;
+
+                      class Encryptor {
+                          PlexusCipher cipher() {
+                              try {
+                                  return new DefaultPlexusCipher();
+                              } catch (PlexusCipherException e) {
+                                  throw new IllegalStateException(e);
+                              }
+                          }
+
+                          DefaultSecDispatcher dispatcher() {
+                              return new DefaultSecDispatcher();
+                          }
+                      }
+                      """
+                  )
+                )
+              )
+            );
+        }
+
+        @Test
+        void keepModuleAlreadyOnCodehaus() {
+            rewriteRun(
+              mavenProject("app",
+                //language=xml
+                pomXml(
+                  """
+                    <project>
+                        <modelVersion>4.0.0</modelVersion>
+                        <groupId>com.example</groupId>
+                        <artifactId>app</artifactId>
+                        <version>1.0</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.codehaus.plexus</groupId>
+                                <artifactId>plexus-sec-dispatcher</artifactId>
+                                <version>2.0</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                ),
+                srcMainJava(
+                  //language=java
+                  java(
+                    """
+                      import org.sonatype.plexus.components.cipher.PlexusCipherException;
+
+                      class Holder {
+                          void run() throws PlexusCipherException {
+                          }
+                      }
+                      """
+                  )
+                )
+              )
+            );
+        }
+
+        @Test
+        void leavePomThatOnlyExcludesSonatypeCipher() {
+            rewriteRun(
+              mavenProject("app",
+                //language=xml
+                pomXml(
+                  """
+                    <project>
+                        <modelVersion>4.0.0</modelVersion>
+                        <groupId>com.example</groupId>
+                        <artifactId>app</artifactId>
+                        <version>1.0</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.maven</groupId>
+                                <artifactId>maven-settings-builder</artifactId>
+                                <version>3.0</version>
+                                <exclusions>
+                                    <exclusion>
+                                        <groupId>org.sonatype.plexus</groupId>
+                                        <artifactId>plexus-cipher</artifactId>
+                                    </exclusion>
+                                </exclusions>
+                            </dependency>
+                            <dependency>
+                                <groupId>org.codehaus.plexus</groupId>
+                                <artifactId>plexus-cipher</artifactId>
+                                <version>2.0</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                )
+              )
+            );
+        }
     }
 }
