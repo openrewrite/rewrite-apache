@@ -364,7 +364,8 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
     }
 
     @Nested
-    class NoChange {        @Test
+    class NoChange {
+        @Test
         void randomBefore316() {
             rewriteRun(
               commonsLang("3.15.0",

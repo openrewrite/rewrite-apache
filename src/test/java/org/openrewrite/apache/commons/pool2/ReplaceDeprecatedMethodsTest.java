@@ -178,7 +178,8 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
     }
 
     @Nested
-    class NoChange {        @Test
+    class NoChange {
+        @Test
         void before212() {
             rewriteRun(
               commonsPool("2.11.1",

@@ -112,7 +112,8 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
     }
 
     @Nested
-    class NoChange {        @Test
+    class NoChange {
+        @Test
         void before17() {
             rewriteRun(
               commonsCodec("1.6",
