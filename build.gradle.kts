@@ -7,11 +7,13 @@ group = "org.openrewrite.recipe"
 description = "Apache Migration"
 
 recipeDependencies {
+    parserClasspath("commons-codec:commons-codec:1.+")
     parserClasspath("commons-io:commons-io:2.+")
     parserClasspath("org.apache.commons:commons-configuration2:2.+")
     parserClasspath("org.apache.commons:commons-csv:1.14.1")
     parserClasspath("org.apache.commons:commons-collections4:4.4")
     parserClasspath("org.apache.commons:commons-lang3:3.+")
+    parserClasspath("org.apache.commons:commons-pool2:2.+")
     parserClasspath("org.apache.commons:commons-text:1.+")
 
     parserClasspath("org.apache.httpcomponents.client5:httpclient5:5.+")
@@ -97,6 +99,10 @@ dependencies {
     testImplementation("org.openrewrite.gradle.tooling:model:$rewriteVersion")
     testImplementation("org.openrewrite:rewrite-kotlin")
     testRuntimeOnly("org.gradle:gradle-tooling-api:latest.release")
+    // Type tables don't have the parameter names that `InlineMethodCalls` refers to
+    testRuntimeOnly("commons-codec:commons-codec:1.+")
+    testRuntimeOnly("org.apache.commons:commons-lang3:3.+")
+    testRuntimeOnly("org.apache.commons:commons-pool2:2.+")
     testImplementation("org.openrewrite:rewrite-test")
     testImplementation("org.openrewrite:rewrite-maven")
 }
