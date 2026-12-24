@@ -26,6 +26,7 @@ import org.openrewrite.test.RewriteTest;
 
 import static org.openrewrite.java.Assertions.java;
 import static org.openrewrite.java.Assertions.javaVersion;
+import static org.openrewrite.java.Assertions.mavenProject;
 import static org.openrewrite.maven.Assertions.pomXml;
 
 class ApacheCommonsBestPracticesTest implements RewriteTest {
@@ -252,6 +253,69 @@ class ApacheCommonsBestPracticesTest implements RewriteTest {
                   }
               }
               """
+          )
+        );
+    }
+
+    @Test
+    void replaceDeprecatedMethods() {
+        rewriteRun(
+          spec -> spec.parser(JavaParser.fromJavaVersion().classpath("commons-codec", "commons-lang3", "commons-pool2")),
+          mavenProject("app",
+            pomXml(
+              """
+                <project>
+                    <groupId>com.example</groupId>
+                    <artifactId>app</artifactId>
+                    <version>1</version>
+                    <dependencies>
+                        <dependency>
+                            <groupId>commons-codec</groupId>
+                            <artifactId>commons-codec</artifactId>
+                            <version>1.17.1</version>
+                        </dependency>
+                        <dependency>
+                            <groupId>org.apache.commons</groupId>
+                            <artifactId>commons-lang3</artifactId>
+                            <version>3.18.0</version>
+                        </dependency>
+                        <dependency>
+                            <groupId>org.apache.commons</groupId>
+                            <artifactId>commons-pool2</artifactId>
+                            <version>2.12.0</version>
+                        </dependency>
+                    </dependencies>
+                </project>
+                """
+            ),
+            java(
+              """
+                import org.apache.commons.codec.digest.DigestUtils;
+                import org.apache.commons.lang3.RandomStringUtils;
+                import org.apache.commons.pool2.impl.GenericObjectPoolConfig;
+
+                class Test {
+                    String test(GenericObjectPoolConfig<String> config) {
+                        config.setMaxWaitMillis(100);
+                        return DigestUtils.shaHex(RandomStringUtils.randomAlphabetic(10));
+                    }
+                }
+                """,
+              """
+                import org.apache.commons.codec.digest.DigestUtils;
+                import org.apache.commons.lang3.RandomStringUtils;
+                import org.apache.commons.pool2.impl.GenericObjectPoolConfig;
+
+                import java.time.Duration;
+
+                class Test {
+                    String test(GenericObjectPoolConfig<String> config) {
+                        config.setMaxWait(Duration.ofMillis(100));
+                        return DigestUtils.sha1Hex(RandomStringUtils.secure().nextAlphabetic(10));
+                    }
+                }
+                """
+            )
           )
         );
     }
