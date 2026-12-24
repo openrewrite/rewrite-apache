@@ -52,21 +52,17 @@ class UpgradeApacheCommonsConfiguration_1_2Test implements RewriteTest {
           .recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(ParserTypes.Off).build());
     }
 
-    /**
-     * The precondition reads dependencies from a project, which sources outside of one don't belong to, and dependencies
-     * are added to the main source set that uses them.
-     */
+    /// The precondition reads dependencies from a project, which sources outside of one don't belong to, and dependencies
+    /// are added to the main source set that uses them.
     private void runInProject(SourceSpecs pom, SourceSpecs... sources) {
         rewriteRun(mavenProject("example", pom, srcMainJava(sources)));
     }
 
-    /**
-     * The recipe only acts on repositories that depend on commons-configuration, so every source under test sits next
-     * to this.
-     *
-     * @param beanUtils whether the module uses a configuration that 1.x constructed from a file, which gets it Commons
-     *                  BeanUtils for the builders
-     */
+    /// The recipe only acts on repositories that depend on commons-configuration, so every source under test sits next
+    /// to this.
+    ///
+    /// @param beanUtils whether the module uses a configuration that 1.x constructed from a file, which gets it Commons
+    ///                  BeanUtils for the builders
     private static SourceSpecs configurationPom(boolean beanUtils) {
         return pomXml(
           //language=xml
@@ -959,11 +955,9 @@ class UpgradeApacheCommonsConfiguration_1_2Test implements RewriteTest {
         }
     }
 
-    /**
-     * The recipe that adds Configuration 2.x on its own, as only a model that isn't resolved again after the
-     * migration changed the dependency, which happens where a dependency's pom can't be downloaded, shows whether it
-     * would declare it twice.
-     */
+    /// The recipe that adds Configuration 2.x on its own, as only a model that isn't resolved again after the
+    /// migration changed the dependency, which happens where a dependency's pom can't be downloaded, shows whether it
+    /// would declare it twice.
     @Nested
     class AddingConfiguration2 {
 
@@ -1037,10 +1031,8 @@ class UpgradeApacheCommonsConfiguration_1_2Test implements RewriteTest {
     @Nested
     class SpringXml {
 
-        /**
-         * The package move renames the class of a bean. Constructor arguments are left as they are, so a bean that 1.x
-         * constructed from a file has to be created with a builder by hand.
-         */
+        /// The package move renames the class of a bean. Constructor arguments are left as they are, so a bean that 1.x
+        /// constructed from a file has to be created with a builder by hand.
         @Test
         void beanOfConfiguration1Class() {
             rewriteRun(
@@ -1255,9 +1247,7 @@ class UpgradeApacheCommonsConfiguration_1_2Test implements RewriteTest {
             );
         }
 
-        /**
-         * The constructor of an anonymous class takes what its supertype's does, and no class declaration names it.
-         */
+        /// The constructor of an anonymous class takes what its supertype's does, and no class declaration names it.
         @Test
         void anonymousSubclassOfOwnClassTakingConfiguration() {
             runInProject(
@@ -1351,17 +1341,13 @@ class UpgradeApacheCommonsConfiguration_1_2Test implements RewriteTest {
         }
     }
 
-    /**
-     * Configuration 2 needs Commons Lang 3, Text and IO as recent as the ones it declares, and fails at runtime with an
-     * older one.
-     */
+    /// Configuration 2 needs Commons Lang 3, Text and IO as recent as the ones it declares, and fails at runtime with an
+    /// older one.
     @Nested
     class CommonsDependencies {
 
-        /**
-         * The minor version of the artifact the pom declares or manages, which must be at least the one that
-         * commons-configuration2 2.15.1 declares.
-         */
+        /// The minor version of the artifact the pom declares or manages, which must be at least the one that
+        /// commons-configuration2 2.15.1 declares.
         private static int minorVersion(String pom, String artifactId) {
             Matcher version = Pattern.compile("<artifactId>" + artifactId + "</artifactId>\\s*<version>\\d+\\.(\\d+)(\\.\\d+)?</version>").matcher(pom);
             assertThat(version.find()).describedAs("Expected a version of %s in %s", artifactId, pom).isTrue();
@@ -1489,10 +1475,8 @@ class UpgradeApacheCommonsConfiguration_1_2Test implements RewriteTest {
             );
         }
 
-        /**
-         * A module that gets Configuration 1.x through a library stays on it, and doesn't need what Configuration 2
-         * needs.
-         */
+        /// A module that gets Configuration 1.x through a library stays on it, and doesn't need what Configuration 2
+        /// needs.
         @Test
         void moduleOnConfiguration1ThroughLibraryIsLeftAlone() {
             rewriteRun(
@@ -1555,9 +1539,7 @@ class UpgradeApacheCommonsConfiguration_1_2Test implements RewriteTest {
             );
         }
 
-        /**
-         * Another module may be on Configuration 2.x already, through a library that brings an older release of it.
-         */
+        /// Another module may be on Configuration 2.x already, through a library that brings an older release of it.
         @Test
         void moduleWithoutConfiguration1IsLeftAlone() {
             rewriteRun(
