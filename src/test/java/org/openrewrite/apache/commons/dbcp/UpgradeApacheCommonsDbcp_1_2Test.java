@@ -47,9 +47,7 @@ class UpgradeApacheCommonsDbcp_1_2Test implements RewriteTest {
           .recipeFromResources("org.openrewrite.apache.commons.dbcp.UpgradeApacheCommonsDbcp_1_2");
     }
 
-    /**
-     * The precondition reads dependencies from a project, which sources outside of one don't belong to.
-     */
+    /// The precondition reads dependencies from a project, which sources outside of one don't belong to.
     private void runInProject(SourceSpecs... sources) {
         rewriteRun(mavenProject("example", sources));
     }
@@ -58,9 +56,7 @@ class UpgradeApacheCommonsDbcp_1_2Test implements RewriteTest {
         rewriteRun(spec, mavenProject("example", sources));
     }
 
-    /**
-     * The recipe only acts on repositories that depend on commons-dbcp, so every source under test sits next to this.
-     */
+    /// The recipe only acts on repositories that depend on commons-dbcp, so every source under test sits next to this.
     private static SourceSpecs dbcpPom() {
         return pomXml(
           //language=xml
@@ -346,11 +342,9 @@ class UpgradeApacheCommonsDbcp_1_2Test implements RewriteTest {
             );
         }
 
-        /**
-         * The 15 constructors of {@code PoolableConnectionFactory} became one, and the pool now has to be created after
-         * the factory instead of before. That is a port to commons-pool2 with no mechanical rewrite, so the recipe
-         * moves the package and leaves the wiring to fail at compile time, on the lines that need a person.
-         */
+        /// The 15 constructors of `PoolableConnectionFactory` became one, and the pool now has to be created after
+        /// the factory instead of before. That is a port to commons-pool2 with no mechanical rewrite, so the recipe
+        /// moves the package and leaves the wiring to fail at compile time, on the lines that need a person.
         @Test
         void manualPoolWiringIsLeftForAPerson() {
             runInProject(
@@ -515,10 +509,8 @@ class UpgradeApacheCommonsDbcp_1_2Test implements RewriteTest {
             );
         }
 
-        /**
-         * Without a beans schema location the document is not one {@code ChangePackage} recognizes as Spring, and a
-         * class left behind would only fail at runtime, with the jar it names gone.
-         */
+        /// Without a beans schema location the document is not one `ChangePackage` recognizes as Spring, and a
+        /// class left behind would only fail at runtime, with the jar it names gone.
         @Test
         void documentWithoutSchemaLocation() {
             runInProject(
@@ -550,9 +542,7 @@ class UpgradeApacheCommonsDbcp_1_2Test implements RewriteTest {
             );
         }
 
-        /**
-         * Not only Spring reads a class name out of XML, and the name would fail at runtime with the jar it needs gone.
-         */
+        /// Not only Spring reads a class name out of XML, and the name would fail at runtime with the jar it needs gone.
         @Test
         void otherXmlFormatsNamingTheClass() {
             runInProject(
@@ -586,9 +576,7 @@ class UpgradeApacheCommonsDbcp_1_2Test implements RewriteTest {
             );
         }
 
-        /**
-         * Druid and the Tomcat JDBC pool name these properties the same as DBCP 1.x did, and still mean them.
-         */
+        /// Druid and the Tomcat JDBC pool name these properties the same as DBCP 1.x did, and still mean them.
         @Test
         void otherConnectionPoolsKeepTheirProperties() {
             runInProject(
@@ -637,10 +625,8 @@ class UpgradeApacheCommonsDbcp_1_2Test implements RewriteTest {
         }
     }
 
-    /**
-     * {@code createDataSource(Properties)} ignores the old keys without so much as a logged warning, leaving a pool of
-     * 8 connections that waits forever for one, whatever the file says.
-     */
+    /// `createDataSource(Properties)` ignores the old keys without so much as a logged warning, leaving a pool of
+    /// 8 connections that waits forever for one, whatever the file says.
     @Nested
     class BasicDataSourceFactoryProperties {
 
@@ -702,9 +688,7 @@ class UpgradeApacheCommonsDbcp_1_2Test implements RewriteTest {
             );
         }
 
-        /**
-         * Keys in a file of placeholders are the application's own, and {@code ${maxActive}} would no longer resolve.
-         */
+        /// Keys in a file of placeholders are the application's own, and `${maxActive}` would no longer resolve.
         @Test
         void propertiesTheFactoryIsNotGiven() {
             runInProject(
@@ -818,9 +802,7 @@ class UpgradeApacheCommonsDbcp_1_2Test implements RewriteTest {
             );
         }
 
-        /**
-         * commons-pool came with commons-dbcp, and goes with it unless something still asks for it.
-         */
+        /// commons-pool came with commons-dbcp, and goes with it unless something still asks for it.
         @Test
         void keepCommonsPoolThatCameWithCommonsDbcp() {
             runInProject(
@@ -863,10 +845,8 @@ class UpgradeApacheCommonsDbcp_1_2Test implements RewriteTest {
             );
         }
 
-        /**
-         * A managed version leaves the module with nothing to resolve the dependency against once the management moved
-         * on, so module and parent have to change together, whatever scope the module asks for.
-         */
+        /// A managed version leaves the module with nothing to resolve the dependency against once the management moved
+        /// on, so module and parent have to change together, whatever scope the module asks for.
         @Test
         void managedInParentAndProvidedAndOptionalInModule() {
             rewriteRun(
@@ -1026,10 +1006,8 @@ class UpgradeApacheCommonsDbcp_1_2Test implements RewriteTest {
     @Nested
     class NoChange {
 
-        /**
-         * A repository that holds {@code org.apache.commons.dbcp} classes of its own, as a shim that stands in for the
-         * library, or that gets the library from somewhere a recipe cannot change, is not one to move to dbcp2.
-         */
+        /// A repository that holds `org.apache.commons.dbcp` classes of its own, as a shim that stands in for the
+        /// library, or that gets the library from somewhere a recipe cannot change, is not one to move to dbcp2.
         @Test
         void repositoryWithoutTheDependency() {
             runInProject(
