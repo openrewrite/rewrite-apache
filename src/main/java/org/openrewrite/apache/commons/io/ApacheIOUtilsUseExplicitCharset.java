@@ -110,9 +110,7 @@ public class ApacheIOUtilsUseExplicitCharset extends Recipe {
                                 .apply(updateCursor(mi), mi.getCoordinates().replaceMethod(), args.toArray());
                     }
                 }
-                if (method != mi) {
-                    maybeAddImport("java.nio.charset.StandardCharsets");
-                }
+                maybeAddImport("java.nio.charset.StandardCharsets");
                 return mi;
             }
         });

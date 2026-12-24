@@ -1779,7 +1779,7 @@ class MigrateXmlBeansMavenPluginTest implements RewriteTest {
         }
 
         @Test
-        void testGoalInInactiveProfile() {
+        void goalInInactiveProfile() {
             rewriteRun(
               //language=xml
               pomXml(

@@ -781,7 +781,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
     @Test
     void keepsLineBreaksOfFileWhoseLinesEndWithCrLf() {
         //language=java
-        String before = """
+        var before = """
           import org.apache.commons.httpclient.HttpClient;
           import org.apache.commons.httpclient.methods.GetMethod;
 
@@ -798,7 +798,7 @@ class MigrateCommonsHttpClient3CodeTest implements RewriteTest {
           }
           """;
         //language=java
-        String after = """
+        var after = """
           import org.apache.http.HttpResponse;
           import org.apache.http.client.HttpClient;
           import org.apache.http.client.methods.HttpGet;

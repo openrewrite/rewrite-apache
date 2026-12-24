@@ -29,11 +29,9 @@ import static org.openrewrite.java.Assertions.version;
 
 class MigrateUntypedListGettersTest implements RewriteTest {
 
-    /**
-     * A configuration as the package move leaves one of 1.6: the calls keep the raw {@code List} that releases before
-     * 1.7 returned, where the type tables hold 1.10, whose {@code getList} is generic already, and the class has the
-     * typed {@code getList} of 2.x.
-     */
+    /// A configuration as the package move leaves one of 1.6: the calls keep the raw `List` that releases before
+    /// 1.7 returned, where the type tables hold 1.10, whose `getList` is generic already, and the class has the
+    /// typed `getList` of 2.x.
     @Override
     public void defaults(RecipeSpec spec) {
         spec

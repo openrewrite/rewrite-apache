@@ -15,6 +15,7 @@
  */
 package org.openrewrite.apache.ignite;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.InMemoryExecutionContext;
@@ -132,25 +133,6 @@ class CommentOnIgnite2ApisWithoutEquivalentTest implements RewriteTest {
                       // one sequence for the whole cluster
                       // TODO Ignite 3: has no equivalent of this Ignite 2 API.
                       return ignite.atomicSequence("ids", 0, true).incrementAndGet();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void cacheOperationsWithEquivalentAreNotCommented() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.ignite.IgniteCache;
-
-              class Store {
-                  void save(IgniteCache<String, String> cache) {
-                      cache.put("k", "v");
-                      cache.clear();
                   }
               }
               """
@@ -347,58 +329,81 @@ class CommentOnIgnite2ApisWithoutEquivalentTest implements RewriteTest {
         );
     }
 
-    @Test
-    void cachePassedToMethodOfTheseSourcesIsNotCommented() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.ignite.IgniteCache;
+    @Nested
+    class NoChange {
 
-              class Proxies {
-                  static Object forCache(IgniteCache<String, byte[]> cache) {
-                      return cache;
+        @Test
+        void cacheOperationsWithEquivalentAreNotCommented() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.apache.ignite.IgniteCache;
+
+                  class Store {
+                      void save(IgniteCache<String, String> cache) {
+                          cache.put("k", "v");
+                          cache.clear();
+                      }
                   }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              import org.apache.ignite.IgniteCache;
+                  """
+              )
+            );
+        }
 
-              class Limiter {
-                  Object proxyManager(IgniteCache<String, byte[]> cache) {
-                      return Proxies.forCache(cache);
+        @Test
+        void cachePassedToMethodOfTheseSourcesIsNotCommented() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.apache.ignite.IgniteCache;
+
+                  class Proxies {
+                      static Object forCache(IgniteCache<String, byte[]> cache) {
+                          return cache;
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  import org.apache.ignite.IgniteCache;
 
-    @Test
-    void cachePassedAsObjectIsNotCommented() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Collections;
-              import java.util.List;
-              import java.util.Objects;
-              import org.apache.ignite.IgniteCache;
-
-              class Limiter {
-                  String describe(IgniteCache<String, byte[]> cache) {
-                      return String.valueOf(Objects.requireNonNull(cache));
+                  class Limiter {
+                      Object proxyManager(IgniteCache<String, byte[]> cache) {
+                          return Proxies.forCache(cache);
+                      }
                   }
+                  """
+              )
+            );
+        }
 
-                  List<IgniteCache<String, byte[]>> twice(IgniteCache<String, byte[]> cache) {
-                      return Collections.nCopies(2, cache);
+        @Test
+        void cachePassedAsObjectIsNotCommented() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Collections;
+                  import java.util.List;
+                  import java.util.Objects;
+                  import org.apache.ignite.IgniteCache;
+
+                  class Limiter {
+                      String describe(IgniteCache<String, byte[]> cache) {
+                          return String.valueOf(Objects.requireNonNull(cache));
+                      }
+
+                      List<IgniteCache<String, byte[]>> twice(IgniteCache<String, byte[]> cache) {
+                          return Collections.nCopies(2, cache);
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
     }
 }

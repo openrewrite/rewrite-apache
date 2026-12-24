@@ -15,6 +15,7 @@
  */
 package org.openrewrite.apache.poi;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.InMemoryExecutionContext;
@@ -1445,125 +1446,129 @@ class ReplaceTypeCodesWithEnumsTest implements RewriteTest {
         );
     }
 
-    @Test
-    void ownConstantsWithTheSameNames() {
-        //language=java
-        rewriteRun(
-          java(
-            """
-              import org.apache.poi.ss.usermodel.Cell;
+    @Nested
+    class NoChange {
 
-              interface Grid {
-                  int CELL_TYPE_STRING = 1;
-                  int getType();
-              }
-
-              class Test {
-                  static final int CELL_TYPE_ERROR = 5;
-
-                  boolean method(Grid grid, Cell cell) {
-                      return grid.getType() == Grid.CELL_TYPE_STRING || grid.getType() == CELL_TYPE_ERROR || cell == null;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void enumAccessorsStay() {
-        //language=java
-        rewriteRun(
-          java(
-            """
-              import org.apache.poi.common.usermodel.Hyperlink;
-              import org.apache.poi.common.usermodel.HyperlinkType;
-              import org.apache.poi.ss.usermodel.Cell;
-              import org.apache.poi.ss.usermodel.CellType;
-              import org.apache.poi.ss.usermodel.Row;
-
-              class Test {
-                  boolean method(Cell cell, Hyperlink link, Row row) {
-                      row.createCell(0, CellType.STRING);
-                      cell.setCellType(CellType.BLANK);
-                      switch (cell.getCellTypeEnum()) {
-                          case STRING:
-                              return true;
-                          default:
-                              return link.getTypeEnum() == HyperlinkType.URL;
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void codeAlreadyOnPoi4() {
-        rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn(
+        @Test
+        void ownConstantsWithTheSameNames() {
             //language=java
-            """
-              package org.apache.poi.ss.usermodel;
-              public enum CellType { NUMERIC, STRING }
-              """,
+            rewriteRun(
+              java(
+                """
+                  import org.apache.poi.ss.usermodel.Cell;
+
+                  interface Grid {
+                      int CELL_TYPE_STRING = 1;
+                      int getType();
+                  }
+
+                  class Test {
+                      static final int CELL_TYPE_ERROR = 5;
+
+                      boolean method(Grid grid, Cell cell) {
+                          return grid.getType() == Grid.CELL_TYPE_STRING || grid.getType() == CELL_TYPE_ERROR || cell == null;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void enumAccessorsStay() {
             //language=java
-            """
-              package org.apache.poi.ss.usermodel;
-              public interface Cell {
-                  CellType getCellType();
-                  void setCellType(CellType type);
-              }
-              """
-          )),
-          //language=java
-          java(
-            """
-              import org.apache.poi.ss.usermodel.Cell;
-              import org.apache.poi.ss.usermodel.CellType;
+            rewriteRun(
+              java(
+                """
+                  import org.apache.poi.common.usermodel.Hyperlink;
+                  import org.apache.poi.common.usermodel.HyperlinkType;
+                  import org.apache.poi.ss.usermodel.Cell;
+                  import org.apache.poi.ss.usermodel.CellType;
+                  import org.apache.poi.ss.usermodel.Row;
 
-              class Test {
-                  boolean method(Cell cell) {
-                      CellType type = cell.getCellType();
-                      switch (type) {
-                          case STRING:
-                              cell.setCellType(cell.getCellType());
-                              return true;
-                          default:
-                              return cell.getCellType() == CellType.NUMERIC;
+                  class Test {
+                      boolean method(Cell cell, Hyperlink link, Row row) {
+                          row.createCell(0, CellType.STRING);
+                          cell.setCellType(CellType.BLANK);
+                          switch (cell.getCellTypeEnum()) {
+                              case STRING:
+                                  return true;
+                              default:
+                                  return link.getTypeEnum() == HyperlinkType.URL;
+                          }
                       }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void unrelatedTypes() {
-        //language=java
-        rewriteRun(
-          java(
-            """
-              import org.apache.poi.ss.usermodel.Row;
-
-              class Test {
-                  interface Cell {
-                      int getCellType();
+        @Test
+        void codeAlreadyOnPoi4() {
+            rewriteRun(
+              spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn(
+                //language=java
+                """
+                  package org.apache.poi.ss.usermodel;
+                  public enum CellType { NUMERIC, STRING }
+                  """,
+                //language=java
+                """
+                  package org.apache.poi.ss.usermodel;
+                  public interface Cell {
+                      CellType getCellType();
+                      void setCellType(CellType type);
                   }
+                  """
+              )),
+              //language=java
+              java(
+                """
+                  import org.apache.poi.ss.usermodel.Cell;
+                  import org.apache.poi.ss.usermodel.CellType;
 
-                  int method(Cell cell, Row row) {
-                      switch (cell.getCellType()) {
-                          case 1:
-                              return row.getRowNum();
-                          default:
-                              return cell.getCellType() == 0 ? 1 : 2;
+                  class Test {
+                      boolean method(Cell cell) {
+                          CellType type = cell.getCellType();
+                          switch (type) {
+                              case STRING:
+                                  cell.setCellType(cell.getCellType());
+                                  return true;
+                              default:
+                                  return cell.getCellType() == CellType.NUMERIC;
+                          }
                       }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unrelatedTypes() {
+            //language=java
+            rewriteRun(
+              java(
+                """
+                  import org.apache.poi.ss.usermodel.Row;
+
+                  class Test {
+                      interface Cell {
+                          int getCellType();
+                      }
+
+                      int method(Cell cell, Row row) {
+                          switch (cell.getCellType()) {
+                              case 1:
+                                  return row.getRowNum();
+                              default:
+                                  return cell.getCellType() == 0 ? 1 : 2;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

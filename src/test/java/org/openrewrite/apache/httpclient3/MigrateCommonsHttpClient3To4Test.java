@@ -15,6 +15,7 @@
  */
 package org.openrewrite.apache.httpclient3;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.InMemoryExecutionContext;
@@ -125,7 +126,9 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
         spec
           .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "commons-httpclient-3"))
           .afterParser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
-            "commons-httpclient-3", "httpclient-4", "httpcore-4"))
+            "commons-httpclient-3",
+            "httpclient-4",
+            "httpcore-4"))
           .recipeFromResources("org.openrewrite.apache.httpclient3.MigrateCommonsHttpClient3To4");
     }
 
@@ -201,39 +204,6 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
               .contains("<artifactId>commons-httpclient</artifactId>")
               .contains("<artifactId>httpclient</artifactId>")
               .actual()))
-          )
-        );
-    }
-
-    @Test
-    void leavesDependencyWhereNoCodeMigrates() {
-        rewriteRun(
-          mavenProject("proj",
-            srcMainJava(
-              java(UNMIGRATABLE)
-            ),
-            pomXml(POM)
-          )
-        );
-    }
-
-    @Test
-    void leavesModuleThatCompilesHttpClient3FromSource() {
-        rewriteRun(
-          mavenProject("proj",
-            srcMainJava(
-              java(MIGRATABLE),
-              //language=java
-              java(
-                """
-                  package org.apache.commons.httpclient.util;
-
-                  public class DateUtil {
-                  }
-                  """
-              )
-            ),
-            pomXml(POM)
           )
         );
     }
@@ -374,24 +344,6 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
                 .contains("<artifactId>commons-httpclient</artifactId>")
                 .actual()))
             )
-          )
-        );
-    }
-
-    @Test
-    void leavesDependencyOfModuleWithoutHttpClient3Code() {
-        rewriteRun(
-          mavenProject("proj",
-            srcMainJava(
-              //language=java
-              java(
-                """
-                  class A {
-                  }
-                  """
-              )
-            ),
-            pomXml(POM)
           )
         );
     }
@@ -770,5 +722,60 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
             )
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void leavesDependencyWhereNoCodeMigrates() {
+            rewriteRun(
+              mavenProject("proj",
+                srcMainJava(
+                  java(UNMIGRATABLE)
+                ),
+                pomXml(POM)
+              )
+            );
+        }
+
+        @Test
+        void leavesModuleThatCompilesHttpClient3FromSource() {
+            rewriteRun(
+              mavenProject("proj",
+                srcMainJava(
+                  java(MIGRATABLE),
+                  //language=java
+                  java(
+                    """
+                      package org.apache.commons.httpclient.util;
+
+                      public class DateUtil {
+                      }
+                      """
+                  )
+                ),
+                pomXml(POM)
+              )
+            );
+        }
+
+        @Test
+        void leavesDependencyOfModuleWithoutHttpClient3Code() {
+            rewriteRun(
+              mavenProject("proj",
+                srcMainJava(
+                  //language=java
+                  java(
+                    """
+                      class A {
+                      }
+                      """
+                  )
+                ),
+                pomXml(POM)
+              )
+            );
+        }
     }
 }

@@ -51,10 +51,8 @@ public class ApacheFileUtilsToJavaFiles extends Recipe {
             @Override
             public J.CompilationUnit visitCompilationUnit(J.CompilationUnit cu, ExecutionContext ctx) {
                 J.CompilationUnit c = super.visitCompilationUnit(cu, ctx);
-                if (c != cu) {
-                    maybeRemoveImport("org.apache.commons.io.FileUtils");
-                    maybeAddImport("java.nio.file.Files");
-                }
+                maybeRemoveImport("org.apache.commons.io.FileUtils");
+                maybeAddImport("java.nio.file.Files");
                 return c;
             }
 
