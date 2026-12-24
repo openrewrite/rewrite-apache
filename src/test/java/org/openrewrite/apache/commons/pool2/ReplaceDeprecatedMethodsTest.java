@@ -104,7 +104,7 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
     @Test
     void pool() {
         rewriteRun(
-          commonsPool("2.12.0",
+          commonsPool("2.13.0",
             java(
               """
                 import org.apache.commons.pool2.impl.AbandonedConfig;
@@ -179,6 +179,25 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
 
     @Nested
     class NoChange {
+        @Test
+        void borrowObjectBefore213() {
+            rewriteRun(
+              commonsPool("2.12.1",
+                java(
+                  """
+                    import org.apache.commons.pool2.impl.GenericObjectPool;
+
+                    class Test {
+                        String borrow(GenericObjectPool<String> pool) throws Exception {
+                            return pool.borrowObject(1000);
+                        }
+                    }
+                    """
+                )
+              )
+            );
+        }
+
         @Test
         void before212() {
             rewriteRun(

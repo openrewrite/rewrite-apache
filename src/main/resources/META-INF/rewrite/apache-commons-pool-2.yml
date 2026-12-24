@@ -111,6 +111,24 @@ recipeList:
         - java.time.Duration
       classpathFromResources:
         - commons-pool2
+  - org.openrewrite.apache.commons.pool2.ReplaceDeprecatedMethods_2_13
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.pool2.ReplaceDeprecatedMethods_2_13
+displayName: Replace deprecated methods in Commons Pool 2.13 and later
+description: >-
+  Replace calls to Apache Commons Pool 2 methods that are deprecated as of version 2.13, such as
+  `GenericObjectPool.borrowObject(long)` with `GenericObjectPool.borrowObject(Duration)`.
+tags:
+  - apache
+  - commons
+  - pool
+preconditions:
+  - org.openrewrite.java.dependencies.search.ModuleHasDependency:
+      groupIdPattern: org.apache.commons
+      artifactIdPattern: commons-pool2
+      version: "[2.13,)"
+recipeList:
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: org.apache.commons.pool2.impl.GenericObjectPool borrowObject(long)
       replacement: borrowObject(Duration.ofMillis(maxWaitMillis))
