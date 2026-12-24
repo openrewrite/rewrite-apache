@@ -21,9 +21,22 @@ type: specs.openrewrite.org/v1beta/recipe
 name: org.openrewrite.apache.commons.pool2.ReplaceDeprecatedMethods
 displayName: Replace deprecated Commons Pool methods
 description: >-
-  Replace calls to deprecated Apache Commons Pool 2 methods that take a number of milliseconds or seconds with the methods
-  that take a `Duration`, such as `setMaxWaitMillis(long)` with `setMaxWait(Duration)`. Only applies to Commons Pool 2.12
-  and later, which has all of the replacements.
+  Replace calls to deprecated Apache Commons Pool 2 methods with their replacement, such as `setMaxWaitMillis(long)` with
+  `setMaxWait(Duration)`. Only applies where the version of Commons Pool in use already has the replacement.
+tags:
+  - apache
+  - commons
+  - pool
+recipeList:
+  - org.openrewrite.apache.commons.pool2.InlineDeprecatedMethods
+  - org.openrewrite.apache.commons.pool2.UseEvictionDurations
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.pool2.UseEvictionDurations
+displayName: Set the eviction times of a pool as a `Duration`
+description: >-
+  Replace calls to the deprecated methods that set how long objects stay idle in a pool, or the time between eviction runs,
+  as a number of milliseconds with those that take a `Duration`. Only applies to Commons Pool 2.12 and later.
 tags:
   - apache
   - commons
@@ -35,20 +48,6 @@ preconditions:
       version: "[2.12,)"
 recipeList:
   - org.openrewrite.java.InlineMethodCalls:
-      methodPattern: org.apache.commons.pool2.impl.BaseObjectPoolConfig setEvictorShutdownTimeoutMillis(long)
-      replacement: setEvictorShutdownTimeout(Duration.ofMillis(evictorShutdownTimeoutMillis))
-      imports:
-        - java.time.Duration
-      classpathFromResources:
-        - commons-pool2
-  - org.openrewrite.java.InlineMethodCalls:
-      methodPattern: org.apache.commons.pool2.impl.BaseObjectPoolConfig setMaxWaitMillis(long)
-      replacement: setMaxWait(Duration.ofMillis(maxWaitMillis))
-      imports:
-        - java.time.Duration
-      classpathFromResources:
-        - commons-pool2
-  - org.openrewrite.java.InlineMethodCalls:
       methodPattern: org.apache.commons.pool2.impl.BaseObjectPoolConfig setMinEvictableIdleTimeMillis(long)
       replacement: setMinEvictableIdleDuration(Duration.ofMillis(minEvictableIdleTimeMillis))
       imports:
@@ -58,27 +57,6 @@ recipeList:
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: org.apache.commons.pool2.impl.BaseObjectPoolConfig setSoftMinEvictableIdleTimeMillis(long)
       replacement: setSoftMinEvictableIdleDuration(Duration.ofMillis(softMinEvictableIdleTimeMillis))
-      imports:
-        - java.time.Duration
-      classpathFromResources:
-        - commons-pool2
-  - org.openrewrite.java.InlineMethodCalls:
-      methodPattern: org.apache.commons.pool2.impl.BaseObjectPoolConfig setTimeBetweenEvictionRunsMillis(long)
-      replacement: setTimeBetweenEvictionRuns(Duration.ofMillis(timeBetweenEvictionRunsMillis))
-      imports:
-        - java.time.Duration
-      classpathFromResources:
-        - commons-pool2
-  - org.openrewrite.java.InlineMethodCalls:
-      methodPattern: org.apache.commons.pool2.impl.BaseGenericObjectPool setEvictorShutdownTimeoutMillis(long)
-      replacement: setEvictorShutdownTimeout(Duration.ofMillis(evictorShutdownTimeoutMillis))
-      imports:
-        - java.time.Duration
-      classpathFromResources:
-        - commons-pool2
-  - org.openrewrite.java.InlineMethodCalls:
-      methodPattern: org.apache.commons.pool2.impl.BaseGenericObjectPool setMaxWaitMillis(long)
-      replacement: setMaxWait(Duration.ofMillis(maxWaitMillis))
       imports:
         - java.time.Duration
       classpathFromResources:
@@ -100,20 +78,6 @@ recipeList:
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: org.apache.commons.pool2.impl.BaseGenericObjectPool setTimeBetweenEvictionRunsMillis(long)
       replacement: setDurationBetweenEvictionRuns(Duration.ofMillis(timeBetweenEvictionRunsMillis))
-      imports:
-        - java.time.Duration
-      classpathFromResources:
-        - commons-pool2
-  - org.openrewrite.java.InlineMethodCalls:
-      methodPattern: org.apache.commons.pool2.impl.AbandonedConfig setRemoveAbandonedTimeout(int)
-      replacement: setRemoveAbandonedTimeout(Duration.ofSeconds(removeAbandonedTimeoutSeconds))
-      imports:
-        - java.time.Duration
-      classpathFromResources:
-        - commons-pool2
-  - org.openrewrite.java.InlineMethodCalls:
-      methodPattern: org.apache.commons.pool2.impl.GenericObjectPool borrowObject(long)
-      replacement: borrowObject(Duration.ofMillis(maxWaitMillis))
       imports:
         - java.time.Duration
       classpathFromResources:

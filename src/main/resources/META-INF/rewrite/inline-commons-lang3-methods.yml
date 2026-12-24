@@ -1,0 +1,319 @@
+#
+# Copyright 2026 the original author or authors.
+# <p>
+# Licensed under the Moderne Source Available License (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+# <p>
+# https://docs.moderne.io/licensing/moderne-source-available-license
+# <p>
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+#
+# Recipes generated for deprecated methods in `org.apache.commons:commons-lang3:3.22.0` that only delegate to their replacement
+# by `DeprecatedDelegationsRecipeGenerator` in https://github.com/openrewrite/rewrite-third-party
+#
+
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.lang3.InlineDeprecatedMethods
+displayName: Inline deprecated `commons-lang3` methods
+description: >-
+  Automatically generated recipes to replace calls to deprecated methods that only delegate to their replacement,
+  where the version in use has that replacement.
+recipeList:
+  - org.openrewrite.apache.commons.lang3.InlineDeprecatedMethods_3_5
+  - org.openrewrite.apache.commons.lang3.InlineDeprecatedMethods_3_13
+  - org.openrewrite.apache.commons.lang3.InlineDeprecatedMethods_3_17
+  - org.openrewrite.apache.commons.lang3.InlineDeprecatedMethods_3_18
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.lang3.InlineDeprecatedMethods_3_5
+displayName: Inline deprecated `commons-lang3` methods from 3.5
+description: >-
+  Automatically generated recipes to replace calls to deprecated methods that only delegate to their replacement,
+  for version 3.5 and later.
+preconditions:
+  - org.openrewrite.java.dependencies.search.ModuleHasDependency:
+      groupIdPattern: org.apache.commons
+      artifactIdPattern: commons-lang3
+      version: '[3.5,)'
+recipeList:
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.math.NumberUtils isNumber(java.lang.String)'
+      replacement: 'NumberUtils.isCreatable(str)'
+      imports:
+        - 'org.apache.commons.lang3.math.NumberUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.lang3.InlineDeprecatedMethods_3_13
+displayName: Inline deprecated `commons-lang3` methods from 3.13.0
+description: >-
+  Automatically generated recipes to replace calls to deprecated methods that only delegate to their replacement,
+  for version 3.13.0 and later.
+preconditions:
+  - org.openrewrite.java.dependencies.search.ModuleHasDependency:
+      groupIdPattern: org.apache.commons
+      artifactIdPattern: commons-lang3
+      version: '[3.13.0,)'
+recipeList:
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.stream.Streams stream(java.util.Collection)'
+      replacement: 'Streams.failableStream(collection)'
+      imports:
+        - 'org.apache.commons.lang3.stream.Streams'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.stream.Streams stream(java.util.stream.Stream)'
+      replacement: 'Streams.failableStream(stream)'
+      imports:
+        - 'org.apache.commons.lang3.stream.Streams'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.time.DurationUtils getNanosOfMiili(java.time.Duration)'
+      replacement: 'DurationUtils.getNanosOfMilli(duration)'
+      imports:
+        - 'org.apache.commons.lang3.time.DurationUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.lang3.InlineDeprecatedMethods_3_17
+displayName: Inline deprecated `commons-lang3` methods from 3.17.0
+description: >-
+  Automatically generated recipes to replace calls to deprecated methods that only delegate to their replacement,
+  for version 3.17.0 and later.
+preconditions:
+  - org.openrewrite.java.dependencies.search.ModuleHasDependency:
+      groupIdPattern: org.apache.commons
+      artifactIdPattern: commons-lang3
+      version: '[3.17.0,)'
+recipeList:
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomStringUtils random(int)'
+      replacement: 'RandomStringUtils.secure().next(count)'
+      imports:
+        - 'org.apache.commons.lang3.RandomStringUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomStringUtils random(int, boolean, boolean)'
+      replacement: 'RandomStringUtils.secure().next(count, letters, numbers)'
+      imports:
+        - 'org.apache.commons.lang3.RandomStringUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomStringUtils random(int, char[])'
+      replacement: 'RandomStringUtils.secure().next(count, chars)'
+      imports:
+        - 'org.apache.commons.lang3.RandomStringUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomStringUtils random(int, int, int, boolean, boolean)'
+      replacement: 'RandomStringUtils.secure().next(count, start, end, letters, numbers)'
+      imports:
+        - 'org.apache.commons.lang3.RandomStringUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomStringUtils random(int, int, int, boolean, boolean, char[])'
+      replacement: 'RandomStringUtils.secure().next(count, start, end, letters, numbers, chars)'
+      imports:
+        - 'org.apache.commons.lang3.RandomStringUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomStringUtils random(int, java.lang.String)'
+      replacement: 'RandomStringUtils.secure().next(count, chars)'
+      imports:
+        - 'org.apache.commons.lang3.RandomStringUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomStringUtils randomAlphabetic(int)'
+      replacement: 'RandomStringUtils.secure().nextAlphabetic(count)'
+      imports:
+        - 'org.apache.commons.lang3.RandomStringUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomStringUtils randomAlphabetic(int, int)'
+      replacement: 'RandomStringUtils.secure().nextAlphabetic(minLengthInclusive, maxLengthExclusive)'
+      imports:
+        - 'org.apache.commons.lang3.RandomStringUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomStringUtils randomAlphanumeric(int)'
+      replacement: 'RandomStringUtils.secure().nextAlphanumeric(count)'
+      imports:
+        - 'org.apache.commons.lang3.RandomStringUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomStringUtils randomAlphanumeric(int, int)'
+      replacement: 'RandomStringUtils.secure().nextAlphanumeric(minLengthInclusive, maxLengthExclusive)'
+      imports:
+        - 'org.apache.commons.lang3.RandomStringUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomStringUtils randomAscii(int)'
+      replacement: 'RandomStringUtils.secure().nextAscii(count)'
+      imports:
+        - 'org.apache.commons.lang3.RandomStringUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomStringUtils randomAscii(int, int)'
+      replacement: 'RandomStringUtils.secure().nextAscii(minLengthInclusive, maxLengthExclusive)'
+      imports:
+        - 'org.apache.commons.lang3.RandomStringUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomStringUtils randomGraph(int)'
+      replacement: 'RandomStringUtils.secure().nextGraph(count)'
+      imports:
+        - 'org.apache.commons.lang3.RandomStringUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomStringUtils randomGraph(int, int)'
+      replacement: 'RandomStringUtils.secure().nextGraph(minLengthInclusive, maxLengthExclusive)'
+      imports:
+        - 'org.apache.commons.lang3.RandomStringUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomStringUtils randomNumeric(int)'
+      replacement: 'RandomStringUtils.secure().nextNumeric(count)'
+      imports:
+        - 'org.apache.commons.lang3.RandomStringUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomStringUtils randomNumeric(int, int)'
+      replacement: 'RandomStringUtils.secure().nextNumeric(minLengthInclusive, maxLengthExclusive)'
+      imports:
+        - 'org.apache.commons.lang3.RandomStringUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomStringUtils randomPrint(int)'
+      replacement: 'RandomStringUtils.secure().nextPrint(count)'
+      imports:
+        - 'org.apache.commons.lang3.RandomStringUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomStringUtils randomPrint(int, int)'
+      replacement: 'RandomStringUtils.secure().nextPrint(minLengthInclusive, maxLengthExclusive)'
+      imports:
+        - 'org.apache.commons.lang3.RandomStringUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomUtils nextBoolean()'
+      replacement: 'RandomUtils.secure().randomBoolean()'
+      imports:
+        - 'org.apache.commons.lang3.RandomUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomUtils nextBytes(int)'
+      replacement: 'RandomUtils.secure().randomBytes(count)'
+      imports:
+        - 'org.apache.commons.lang3.RandomUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomUtils nextDouble()'
+      replacement: 'RandomUtils.secure().randomDouble()'
+      imports:
+        - 'org.apache.commons.lang3.RandomUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomUtils nextDouble(double, double)'
+      replacement: 'RandomUtils.secure().randomDouble(startInclusive, endExclusive)'
+      imports:
+        - 'org.apache.commons.lang3.RandomUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomUtils nextFloat()'
+      replacement: 'RandomUtils.secure().randomFloat()'
+      imports:
+        - 'org.apache.commons.lang3.RandomUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomUtils nextFloat(float, float)'
+      replacement: 'RandomUtils.secure().randomFloat(startInclusive, endExclusive)'
+      imports:
+        - 'org.apache.commons.lang3.RandomUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomUtils nextInt()'
+      replacement: 'RandomUtils.secure().randomInt()'
+      imports:
+        - 'org.apache.commons.lang3.RandomUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomUtils nextInt(int, int)'
+      replacement: 'RandomUtils.secure().randomInt(startInclusive, endExclusive)'
+      imports:
+        - 'org.apache.commons.lang3.RandomUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomUtils nextLong()'
+      replacement: 'RandomUtils.secure().randomLong()'
+      imports:
+        - 'org.apache.commons.lang3.RandomUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.RandomUtils nextLong(long, long)'
+      replacement: 'RandomUtils.secure().randomLong(startInclusive, endExclusive)'
+      imports:
+        - 'org.apache.commons.lang3.RandomUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.lang3.InlineDeprecatedMethods_3_18
+displayName: Inline deprecated `commons-lang3` methods from 3.18.0
+description: >-
+  Automatically generated recipes to replace calls to deprecated methods that only delegate to their replacement,
+  for version 3.18.0 and later.
+preconditions:
+  - org.openrewrite.java.dependencies.search.ModuleHasDependency:
+      groupIdPattern: org.apache.commons
+      artifactIdPattern: commons-lang3
+      version: '[3.18.0,)'
+recipeList:
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.lang3.ObjectUtils defaultIfNull(*, *)'
+      replacement: 'ObjectUtils.getIfNull(object, defaultValue)'
+      imports:
+        - 'org.apache.commons.lang3.ObjectUtils'
+      classpathFromResources:
+        - 'commons-lang3-3'

@@ -1,0 +1,394 @@
+#
+# Copyright 2026 the original author or authors.
+# <p>
+# Licensed under the Moderne Source Available License (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+# <p>
+# https://docs.moderne.io/licensing/moderne-source-available-license
+# <p>
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+#
+# Recipes generated for deprecated methods in `commons-codec:commons-codec:1.23.0` that only delegate to their replacement
+# by `DeprecatedDelegationsRecipeGenerator` in https://github.com/openrewrite/rewrite-third-party
+#
+
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.codec.InlineDeprecatedMethods
+displayName: Inline deprecated `commons-codec` methods
+description: >-
+  Automatically generated recipes to replace calls to deprecated methods that only delegate to their replacement,
+  where the version in use has that replacement.
+recipeList:
+  - org.openrewrite.apache.commons.codec.InlineDeprecatedMethods_1_7
+  - org.openrewrite.apache.commons.codec.InlineDeprecatedMethods_1_11
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.codec.InlineDeprecatedMethods_1_7
+displayName: Inline deprecated `commons-codec` methods from 1.7
+description: >-
+  Automatically generated recipes to replace calls to deprecated methods that only delegate to their replacement,
+  for version 1.7 and later.
+preconditions:
+  - org.openrewrite.java.dependencies.search.ModuleHasDependency:
+      groupIdPattern: commons-codec
+      artifactIdPattern: commons-codec
+      version: '[1.7,)'
+recipeList:
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.binary.Base64 isArrayByteBase64(byte[])'
+      replacement: 'Base64.isBase64(arrayOctet)'
+      imports:
+        - 'org.apache.commons.codec.binary.Base64'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.DigestUtils getShaDigest()'
+      replacement: 'DigestUtils.getSha1Digest()'
+      imports:
+        - 'org.apache.commons.codec.digest.DigestUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.DigestUtils sha(byte[])'
+      replacement: 'DigestUtils.sha1(data)'
+      imports:
+        - 'org.apache.commons.codec.digest.DigestUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.DigestUtils sha(java.io.InputStream)'
+      replacement: 'DigestUtils.sha1(data)'
+      imports:
+        - 'org.apache.commons.codec.digest.DigestUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.DigestUtils sha(java.lang.String)'
+      replacement: 'DigestUtils.sha1(data)'
+      imports:
+        - 'org.apache.commons.codec.digest.DigestUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.DigestUtils shaHex(byte[])'
+      replacement: 'DigestUtils.sha1Hex(data)'
+      imports:
+        - 'org.apache.commons.codec.digest.DigestUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.DigestUtils shaHex(java.io.InputStream)'
+      replacement: 'DigestUtils.sha1Hex(data)'
+      imports:
+        - 'org.apache.commons.codec.digest.DigestUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.DigestUtils shaHex(java.lang.String)'
+      replacement: 'DigestUtils.sha1Hex(data)'
+      imports:
+        - 'org.apache.commons.codec.digest.DigestUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.codec.InlineDeprecatedMethods_1_11
+displayName: Inline deprecated `commons-codec` methods from 1.11
+description: >-
+  Automatically generated recipes to replace calls to deprecated methods that only delegate to their replacement,
+  for version 1.11 and later.
+preconditions:
+  - org.openrewrite.java.dependencies.search.ModuleHasDependency:
+      groupIdPattern: commons-codec
+      artifactIdPattern: commons-codec
+      version: '[1.11,)'
+recipeList:
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils getHmacMd5(byte[])'
+      replacement: 'HmacUtils.getInitializedMac(HmacAlgorithms.HMAC_MD5, key)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils getHmacSha1(byte[])'
+      replacement: 'HmacUtils.getInitializedMac(HmacAlgorithms.HMAC_SHA_1, key)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils getHmacSha256(byte[])'
+      replacement: 'HmacUtils.getInitializedMac(HmacAlgorithms.HMAC_SHA_256, key)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils getHmacSha384(byte[])'
+      replacement: 'HmacUtils.getInitializedMac(HmacAlgorithms.HMAC_SHA_384, key)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils getHmacSha512(byte[])'
+      replacement: 'HmacUtils.getInitializedMac(HmacAlgorithms.HMAC_SHA_512, key)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacMd5(byte[], byte[])'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_MD5, key).hmac(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacMd5(byte[], java.io.InputStream)'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_MD5, key).hmac(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacMd5(java.lang.String, java.lang.String)'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_MD5, key).hmac(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacMd5Hex(byte[], byte[])'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_MD5, key).hmacHex(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacMd5Hex(byte[], java.io.InputStream)'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_MD5, key).hmacHex(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacMd5Hex(java.lang.String, java.lang.String)'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_MD5, key).hmacHex(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacSha1(byte[], byte[])'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_SHA_1, key).hmac(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacSha1(byte[], java.io.InputStream)'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_SHA_1, key).hmac(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacSha1(java.lang.String, java.lang.String)'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_SHA_1, key).hmac(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacSha1Hex(byte[], byte[])'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_SHA_1, key).hmacHex(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacSha1Hex(byte[], java.io.InputStream)'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_SHA_1, key).hmacHex(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacSha1Hex(java.lang.String, java.lang.String)'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_SHA_1, key).hmacHex(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacSha256(byte[], byte[])'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_SHA_256, key).hmac(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacSha256(byte[], java.io.InputStream)'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_SHA_256, key).hmac(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacSha256(java.lang.String, java.lang.String)'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_SHA_256, key).hmac(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacSha256Hex(byte[], byte[])'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_SHA_256, key).hmacHex(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacSha256Hex(byte[], java.io.InputStream)'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_SHA_256, key).hmacHex(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacSha256Hex(java.lang.String, java.lang.String)'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_SHA_256, key).hmacHex(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacSha384(byte[], byte[])'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_SHA_384, key).hmac(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacSha384(byte[], java.io.InputStream)'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_SHA_384, key).hmac(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacSha384(java.lang.String, java.lang.String)'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_SHA_384, key).hmac(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacSha384Hex(byte[], byte[])'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_SHA_384, key).hmacHex(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacSha384Hex(byte[], java.io.InputStream)'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_SHA_384, key).hmacHex(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacSha384Hex(java.lang.String, java.lang.String)'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_SHA_384, key).hmacHex(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacSha512(byte[], byte[])'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_SHA_512, key).hmac(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacSha512(byte[], java.io.InputStream)'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_SHA_512, key).hmac(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacSha512(java.lang.String, java.lang.String)'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_SHA_512, key).hmac(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacSha512Hex(byte[], byte[])'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_SHA_512, key).hmacHex(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacSha512Hex(byte[], java.io.InputStream)'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_SHA_512, key).hmacHex(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.codec.digest.HmacUtils hmacSha512Hex(java.lang.String, java.lang.String)'
+      replacement: 'new HmacUtils(HmacAlgorithms.HMAC_SHA_512, key).hmacHex(valueToDigest)'
+      imports:
+        - 'org.apache.commons.codec.digest.HmacAlgorithms'
+        - 'org.apache.commons.codec.digest.HmacUtils'
+      classpathFromResources:
+        - 'commons-codec-1'

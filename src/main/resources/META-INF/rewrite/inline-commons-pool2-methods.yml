@@ -1,0 +1,147 @@
+#
+# Copyright 2026 the original author or authors.
+# <p>
+# Licensed under the Moderne Source Available License (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+# <p>
+# https://docs.moderne.io/licensing/moderne-source-available-license
+# <p>
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+#
+# Recipes generated for deprecated methods in `org.apache.commons:commons-pool2:2.13.1` that only delegate to their replacement
+# by `DeprecatedDelegationsRecipeGenerator` in https://github.com/openrewrite/rewrite-third-party
+#
+
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.pool2.InlineDeprecatedMethods
+displayName: Inline deprecated `commons-pool2` methods
+description: >-
+  Automatically generated recipes to replace calls to deprecated methods that only delegate to their replacement,
+  where the version in use has that replacement.
+recipeList:
+  - org.openrewrite.apache.commons.pool2.InlineDeprecatedMethods_2_5
+  - org.openrewrite.apache.commons.pool2.InlineDeprecatedMethods_2_11
+  - org.openrewrite.apache.commons.pool2.InlineDeprecatedMethods_2_13
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.pool2.InlineDeprecatedMethods_2_5
+displayName: Inline deprecated `commons-pool2` methods from 2.5.0
+description: >-
+  Automatically generated recipes to replace calls to deprecated methods that only delegate to their replacement,
+  for version 2.5.0 and later.
+preconditions:
+  - org.openrewrite.java.dependencies.search.ModuleHasDependency:
+      groupIdPattern: org.apache.commons
+      artifactIdPattern: commons-pool2
+      version: '[2.5.0,)'
+recipeList:
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.pool2.impl.CallStackUtils newCallStack(java.lang.String, boolean)'
+      replacement: 'CallStackUtils.newCallStack(messageFormat, useTimestamp, false)'
+      imports:
+        - 'org.apache.commons.pool2.impl.CallStackUtils'
+      classpathFromResources:
+        - 'commons-pool2-2'
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.pool2.InlineDeprecatedMethods_2_11
+displayName: Inline deprecated `commons-pool2` methods from 2.11.0
+description: >-
+  Automatically generated recipes to replace calls to deprecated methods that only delegate to their replacement,
+  for version 2.11.0 and later.
+preconditions:
+  - org.openrewrite.java.dependencies.search.ModuleHasDependency:
+      groupIdPattern: org.apache.commons
+      artifactIdPattern: commons-pool2
+      version: '[2.11.0,)'
+recipeList:
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.pool2.PooledObject getActiveTime()'
+      replacement: 'getActiveDuration()'
+      classpathFromResources:
+        - 'commons-pool2-2'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.pool2.impl.AbandonedConfig setRemoveAbandonedTimeout(int)'
+      replacement: 'setRemoveAbandonedTimeout(Duration.ofSeconds(removeAbandonedTimeoutSeconds))'
+      imports:
+        - 'java.time.Duration'
+      classpathFromResources:
+        - 'commons-pool2-2'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.pool2.impl.BaseGenericObjectPool setEvictorShutdownTimeoutMillis(long)'
+      replacement: 'setEvictorShutdownTimeout(Duration.ofMillis(evictorShutdownTimeoutMillis))'
+      imports:
+        - 'java.time.Duration'
+      classpathFromResources:
+        - 'commons-pool2-2'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.pool2.impl.BaseGenericObjectPool setMaxWaitMillis(long)'
+      replacement: 'setMaxWait(Duration.ofMillis(maxWaitMillis))'
+      imports:
+        - 'java.time.Duration'
+      classpathFromResources:
+        - 'commons-pool2-2'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.pool2.impl.BaseObjectPoolConfig setEvictorShutdownTimeoutMillis(java.time.Duration)'
+      replacement: 'setEvictorShutdownTimeout(evictorShutdownTimeout)'
+      classpathFromResources:
+        - 'commons-pool2-2'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.pool2.impl.BaseObjectPoolConfig setEvictorShutdownTimeoutMillis(long)'
+      replacement: 'setEvictorShutdownTimeout(Duration.ofMillis(evictorShutdownTimeoutMillis))'
+      imports:
+        - 'java.time.Duration'
+      classpathFromResources:
+        - 'commons-pool2-2'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.pool2.impl.BaseObjectPoolConfig setMaxWaitMillis(long)'
+      replacement: 'setMaxWait(Duration.ofMillis(maxWaitMillis))'
+      imports:
+        - 'java.time.Duration'
+      classpathFromResources:
+        - 'commons-pool2-2'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.pool2.impl.BaseObjectPoolConfig setTimeBetweenEvictionRunsMillis(long)'
+      replacement: 'setTimeBetweenEvictionRuns(Duration.ofMillis(timeBetweenEvictionRunsMillis))'
+      imports:
+        - 'java.time.Duration'
+      classpathFromResources:
+        - 'commons-pool2-2'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.pool2.impl.EvictionConfig <constructor>(long, long, int)'
+      replacement: 'this(Duration.ofMillis(poolIdleEvictMillis), Duration.ofMillis(poolIdleSoftEvictMillis), minIdle)'
+      imports:
+        - 'java.time.Duration'
+        - 'org.apache.commons.pool2.impl.EvictionConfig'
+      classpathFromResources:
+        - 'commons-pool2-2'
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.pool2.InlineDeprecatedMethods_2_13
+displayName: Inline deprecated `commons-pool2` methods from 2.13.0
+description: >-
+  Automatically generated recipes to replace calls to deprecated methods that only delegate to their replacement,
+  for version 2.13.0 and later.
+preconditions:
+  - org.openrewrite.java.dependencies.search.ModuleHasDependency:
+      groupIdPattern: org.apache.commons
+      artifactIdPattern: commons-pool2
+      version: '[2.13.0,)'
+recipeList:
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.apache.commons.pool2.impl.GenericObjectPool borrowObject(long)'
+      replacement: 'borrowObject(Duration.ofMillis(maxWaitMillis))'
+      imports:
+        - 'java.time.Duration'
+      classpathFromResources:
+        - 'commons-pool2-2'

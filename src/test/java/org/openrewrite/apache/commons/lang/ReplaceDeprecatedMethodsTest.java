@@ -86,7 +86,7 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
     @Test
     void everyRandomStringUtilsOverload() {
         rewriteRun(
-          commonsLang("3.16.0",
+          commonsLang("3.17.0",
             java(
               """
                 import org.apache.commons.lang3.RandomStringUtils;
@@ -150,7 +150,7 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
     @Test
     void everyRandomUtilsOverload() {
         rewriteRun(
-          commonsLang("3.16.0",
+          commonsLang("3.17.0",
             java(
               """
                 import org.apache.commons.lang3.RandomUtils;
@@ -366,9 +366,9 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
     @Nested
     class NoChange {
         @Test
-        void randomBefore316() {
+        void randomBefore317() {
             rewriteRun(
-              commonsLang("3.15.0",
+              commonsLang("3.16.0",
                 java(
                   """
                     import org.apache.commons.lang3.RandomStringUtils;
@@ -381,6 +381,7 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
               )
             );
         }
+
         @Test
         void defaultIfNullBefore318() {
             rewriteRun(

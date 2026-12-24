@@ -104,7 +104,7 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
     @Test
     void pool() {
         rewriteRun(
-          commonsPool("2.12.0",
+          commonsPool("2.13.0",
             java(
               """
                 import org.apache.commons.pool2.impl.AbandonedConfig;
@@ -177,10 +177,64 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
         );
     }
 
+    @Test
+    void otherDeprecatedMethods() {
+        rewriteRun(
+          commonsPool("2.11.0",
+            java(
+              """
+                import org.apache.commons.pool2.PooledObject;
+                import org.apache.commons.pool2.impl.CallStack;
+                import org.apache.commons.pool2.impl.CallStackUtils;
+                import org.apache.commons.pool2.impl.EvictionConfig;
+                import org.apache.commons.pool2.impl.GenericObjectPoolConfig;
+
+                import java.time.Duration;
+
+                class Test {
+                    CallStack callStack = CallStackUtils.newCallStack("message", true);
+                    EvictionConfig eviction = new EvictionConfig(1000, 2000, 3);
+
+                    long active(PooledObject<String> object) {
+                        return object.getActiveTime();
+                    }
+
+                    void configure(GenericObjectPoolConfig<String> config, Duration timeout) {
+                        config.setEvictorShutdownTimeoutMillis(timeout);
+                    }
+                }
+                """,
+              """
+                import org.apache.commons.pool2.PooledObject;
+                import org.apache.commons.pool2.impl.CallStack;
+                import org.apache.commons.pool2.impl.CallStackUtils;
+                import org.apache.commons.pool2.impl.EvictionConfig;
+                import org.apache.commons.pool2.impl.GenericObjectPoolConfig;
+
+                import java.time.Duration;
+
+                class Test {
+                    CallStack callStack = CallStackUtils.newCallStack("message", true, false);
+                    EvictionConfig eviction = new EvictionConfig(Duration.ofMillis(1000), Duration.ofMillis(2000), 3);
+
+                    long active(PooledObject<String> object) {
+                        return object.getActiveDuration();
+                    }
+
+                    void configure(GenericObjectPoolConfig<String> config, Duration timeout) {
+                        config.setEvictorShutdownTimeout(timeout);
+                    }
+                }
+                """
+            )
+          )
+        );
+    }
+
     @Nested
     class NoChange {
         @Test
-        void before212() {
+        void idleTimeBefore212() {
             rewriteRun(
               commonsPool("2.11.1",
                 java(
@@ -190,6 +244,25 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
                     class Test {
                         void configure(GenericObjectPoolConfig<String> config) {
                             config.setMinEvictableIdleTimeMillis(60000);
+                        }
+                    }
+                    """
+                )
+              )
+            );
+        }
+
+        @Test
+        void borrowObjectBefore213() {
+            rewriteRun(
+              commonsPool("2.12.0",
+                java(
+                  """
+                    import org.apache.commons.pool2.impl.GenericObjectPool;
+
+                    class Test {
+                        String borrow(GenericObjectPool<String> pool) throws Exception {
+                            return pool.borrowObject(1000);
                         }
                     }
                     """
