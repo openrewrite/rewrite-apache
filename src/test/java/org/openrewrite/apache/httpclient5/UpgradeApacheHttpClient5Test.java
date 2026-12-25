@@ -959,7 +959,7 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
                     }
                     """,
                   spec -> spec.after(gradle -> assertThat(gradle)
-                    .containsPattern("implementation \"org\\.apache\\.httpcomponents\\.client5:httpclient5:5\\.\\d+\\.\\d+\"")
+                    .containsPattern("implementation 'org\\.apache\\.httpcomponents\\.client5:httpclient5:5\\.\\d+\\.\\d+'")
                     .doesNotContain("org.apache.httpcomponents:httpclient:")
                     .doesNotContain("httpmime")
                     .actual())
@@ -1233,7 +1233,7 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
                     }
                     """,
                   spec -> spec.after(gradle -> assertThat(gradle)
-                    .containsPattern("implementation \"org\\.apache\\.httpcomponents\\.client5:httpclient5:5\\.\\d+\\.\\d+\"")
+                    .containsPattern("implementation 'org\\.apache\\.httpcomponents\\.client5:httpclient5:5\\.\\d+\\.\\d+'")
                     .contains("implementation 'commons-codec:commons-codec:1.15'")
                     .actual())
                 )
@@ -1301,8 +1301,8 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
                     }
                     """,
                   spec -> spec.after(gradle -> assertThat(gradle)
-                    .containsPattern("implementation \"org\\.apache\\.httpcomponents\\.client5:httpclient5:5\\.\\d+\\.\\d+\"")
-                    .containsPattern("implementation \"commons-codec:commons-codec:1\\.\\d+(\\.\\d+)?\"")
+                    .containsPattern("implementation 'org\\.apache\\.httpcomponents\\.client5:httpclient5:5\\.\\d+\\.\\d+'")
+                    .containsPattern("implementation 'commons-codec:commons-codec:1\\.\\d+(\\.\\d+)?'")
                     .doesNotContain("org.apache.httpcomponents:httpclient:")
                     .actual())
                 )
