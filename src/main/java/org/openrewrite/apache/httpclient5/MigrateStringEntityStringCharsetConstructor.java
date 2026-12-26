@@ -72,7 +72,7 @@ public class MigrateStringEntityStringCharsetConstructor extends Recipe {
         if (stringConstructor != null) {
             for (JavaType.Method constructor : stringConstructor.getDeclaringType().getMethods()) {
                 if (constructor.isConstructor() && constructor.getParameterTypes().size() == 2 &&
-                    TypeUtils.isOfClassType(constructor.getParameterTypes().get(1), "java.nio.charset.Charset")) {
+                        TypeUtils.isOfClassType(constructor.getParameterTypes().get(1), "java.nio.charset.Charset")) {
                     return constructor;
                 }
             }

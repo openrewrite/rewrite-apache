@@ -29,47 +29,47 @@ class CookieConstantsTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
-            "httpclient-4",
-            "httpcore-4",
-            "httpclient5",
-            "httpcore5"))
-          .recipe(Environment.builder()
-            .scanRuntimeClasspath("org.openrewrite")
-            .build()
-            .activateRecipes("org.openrewrite.apache.httpclient5.UpgradeApacheHttpClient_5")
-          );
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
+                        "httpclient-4",
+                        "httpcore-4",
+                        "httpclient5",
+                        "httpcore5"))
+                .recipe(Environment.builder()
+                        .scanRuntimeClasspath("org.openrewrite")
+                        .build()
+                        .activateRecipes("org.openrewrite.apache.httpclient5.UpgradeApacheHttpClient_5")
+                );
     }
 
     @DocumentExample
     @Test
     void cookieConstantsMapping() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            import org.apache.http.client.config.CookieSpecs;
+                //language=java
+                java(
+                        """
+                                import org.apache.http.client.config.CookieSpecs;
 
-            class A {
-                void method() {
-                    String c1 = CookieSpecs.IGNORE_COOKIES;
-                    String c2 = CookieSpecs.STANDARD;
-                    String c3 = CookieSpecs.STANDARD_STRICT;
-                }
-            }
-            """,
-          """
-            import org.apache.hc.client5.http.cookie.StandardCookieSpec;
+                                class A {
+                                    void method() {
+                                        String c1 = CookieSpecs.IGNORE_COOKIES;
+                                        String c2 = CookieSpecs.STANDARD;
+                                        String c3 = CookieSpecs.STANDARD_STRICT;
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.hc.client5.http.cookie.StandardCookieSpec;
 
-            class A {
-                void method() {
-                    String c1 = StandardCookieSpec.IGNORE;
-                    String c2 = StandardCookieSpec.RELAXED;
-                    String c3 = StandardCookieSpec.STRICT;
-                }
-            }
-            """
-          )
+                                class A {
+                                    void method() {
+                                        String c1 = StandardCookieSpec.IGNORE;
+                                        String c2 = StandardCookieSpec.RELAXED;
+                                        String c3 = StandardCookieSpec.STRICT;
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

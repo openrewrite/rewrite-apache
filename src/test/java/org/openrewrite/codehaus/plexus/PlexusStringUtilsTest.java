@@ -30,89 +30,89 @@ class PlexusStringUtilsTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "plexus-utils"))
-          .recipe(new PlexusStringUtilsRecipes());
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "plexus-utils"))
+                .recipe(new PlexusStringUtilsRecipes());
     }
 
     @DocumentExample
     @Test
     void ubertest() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.codehaus.plexus.util.StringUtils;
+                //language=java
+                java(
+                        """
+                                import org.codehaus.plexus.util.StringUtils;
 
-              class Foo {
-                  void bar(String in, CharSequence cs) {
-                      // Reuse output variables for readability
-                      String[] array;
-                      boolean bool;
-                      String string;
+                                class Foo {
+                                    void bar(String in, CharSequence cs) {
+                                        // Reuse output variables for readability
+                                        String[] array;
+                                        boolean bool;
+                                        String string;
 
-                      // Test all methods in alphabetical order to only execute the slow recipes once
-                      string = StringUtils.abbreviate(in, 10);
-                      string = StringUtils.capitalise(in);
-                      string = StringUtils.defaultString(in);
-                      string = StringUtils.defaultString(in, "nil");
-                      string = StringUtils.deleteWhitespace(in);
+                                        // Test all methods in alphabetical order to only execute the slow recipes once
+                                        string = StringUtils.abbreviate(in, 10);
+                                        string = StringUtils.capitalise(in);
+                                        string = StringUtils.defaultString(in);
+                                        string = StringUtils.defaultString(in, "nil");
+                                        string = StringUtils.deleteWhitespace(in);
 
-                      bool = StringUtils.equalsIgnoreCase(in, "other");
-                      bool = StringUtils.equals(in, "other");
-                      //bool = StringUtils.equals(cs, "other");
+                                        bool = StringUtils.equalsIgnoreCase(in, "other");
+                                        bool = StringUtils.equals(in, "other");
+                                        //bool = StringUtils.equals(cs, "other");
 
-                      bool = StringUtils.isAlphanumeric(in);
-                      bool = StringUtils.isAlpha(in);
-                      bool = StringUtils.isEmpty(in);
+                                        bool = StringUtils.isAlphanumeric(in);
+                                        bool = StringUtils.isAlpha(in);
+                                        bool = StringUtils.isEmpty(in);
 
-                      string = StringUtils.lowerCase(in);
-                      string = StringUtils.replace(in, "search", "replacement");
-                      string = StringUtils.reverse(in);
-                      array = StringUtils.split(in);
-                      string = StringUtils.strip(in);
-                      string = StringUtils.trim(in);
-                      string = StringUtils.upperCase(in);
-                  }
-              }
-              """,
-            """
-              import org.codehaus.plexus.util.StringUtils;
+                                        string = StringUtils.lowerCase(in);
+                                        string = StringUtils.replace(in, "search", "replacement");
+                                        string = StringUtils.reverse(in);
+                                        array = StringUtils.split(in);
+                                        string = StringUtils.strip(in);
+                                        string = StringUtils.trim(in);
+                                        string = StringUtils.upperCase(in);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.codehaus.plexus.util.StringUtils;
 
-              import java.util.Objects;
+                                import java.util.Objects;
 
-              class Foo {
-                  void bar(String in, CharSequence cs) {
-                      // Reuse output variables for readability
-                      String[] array;
-                      boolean bool;
-                      String string;
+                                class Foo {
+                                    void bar(String in, CharSequence cs) {
+                                        // Reuse output variables for readability
+                                        String[] array;
+                                        boolean bool;
+                                        String string;
 
-                      // Test all methods in alphabetical order to only execute the slow recipes once
-                      string = in.length() <= 10 ? in : in.substring(0, 10 - 3) + "...";
-                      string = in == null || in.isEmpty() ? in : Character.toTitleCase(in.charAt(0)) + in.substring(1);
-                      string = Objects.toString(in, "");
-                      string = Objects.toString(in, "nil");
-                      string = in.replaceAll("\\\\s+", "");
+                                        // Test all methods in alphabetical order to only execute the slow recipes once
+                                        string = in.length() <= 10 ? in : in.substring(0, 10 - 3) + "...";
+                                        string = in == null || in.isEmpty() ? in : Character.toTitleCase(in.charAt(0)) + in.substring(1);
+                                        string = Objects.toString(in, "");
+                                        string = Objects.toString(in, "nil");
+                                        string = in.replaceAll("\\\\s+", "");
 
-                      bool = in == null ? false : in.equalsIgnoreCase("other");
-                      bool = Objects.equals(in, "other");
-                      //bool = StringUtils.equals(cs, "other");
+                                        bool = in == null ? false : in.equalsIgnoreCase("other");
+                                        bool = Objects.equals(in, "other");
+                                        //bool = StringUtils.equals(cs, "other");
 
-                      bool = StringUtils.isAlphanumeric(in);
-                      bool = StringUtils.isAlpha(in);
-                      bool = StringUtils.isEmpty(in);
+                                        bool = StringUtils.isAlphanumeric(in);
+                                        bool = StringUtils.isAlpha(in);
+                                        bool = StringUtils.isEmpty(in);
 
-                      string = in == null ? null : in.toLowerCase();
-                      string = in == null || in.isEmpty() ? in : in.replace("search", "replacement");
-                      string = in == null ? null : new StringBuilder(in).reverse().toString();
-                      array = in.split("\\\\s+");
-                      string = in == null ? null : in.trim();
-                      string = in == null ? null : in.trim();
-                      string = in == null ? null : in.toUpperCase();
-                  }
-              }
-              """
-          )
+                                        string = in == null ? null : in.toLowerCase();
+                                        string = in == null || in.isEmpty() ? in : in.replace("search", "replacement");
+                                        string = in == null ? null : new StringBuilder(in).reverse().toString();
+                                        array = in.split("\\\\s+");
+                                        string = in == null ? null : in.trim();
+                                        string = in == null ? null : in.trim();
+                                        string = in == null ? null : in.toUpperCase();
+                                    }
+                                }
+                                """
+                )
         );
     }
 

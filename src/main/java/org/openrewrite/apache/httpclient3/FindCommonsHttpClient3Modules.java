@@ -56,19 +56,19 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
     // such as `log4j.logger.`, `logging.level.`, `logger.http.name = ` or `<logger name="`
     private static final Pattern LOGGER_NAME = Pattern.compile(
             "(?i)(?:\\b(?:logger|category|logging\\.level)\\.(?:[\\w-]+\\.)*|\\blogger\\.[\\w-]+\\.name\\s*=\\s*|" +
-            "<(?:logger|category)\\b[^>]*\\bname\\s*=\\s*[\"'])$");
+                    "<(?:logger|category)\\b[^>]*\\bname\\s*=\\s*[\"'])$");
 
     @Option(displayName = "Dependency change",
             description = "Which modules to mark, by what the migration of their Commons HttpClient 3.x code to 4.5.x " +
-                          "does to their dependencies. " +
-                          "`commons-httpclient` is replaced or removed only where nothing in the repository may still need it: " +
-                          "every Java source file that uses 3.x migrates, no other file names a 3.x class, every module " +
-                          "that declares `commons-httpclient` has 3.x code that migrates, none declares it as provided by its " +
-                          "runtime, and `UpgradeApacheHttpClient_5` skips none that uses it. " +
-                          "`replace` marks the modules where `commons-httpclient` becomes `httpclient`, as they do not declare it; " +
-                          "`remove` those where it is removed, as they declare `httpclient` on their compile classpath already; " +
-                          "`add` those where a source file migrates and that do not declare `httpclient` on their compile classpath; " +
-                          "`migrated` those where a source file migrates.",
+                    "does to their dependencies. " +
+                    "`commons-httpclient` is replaced or removed only where nothing in the repository may still need it: " +
+                    "every Java source file that uses 3.x migrates, no other file names a 3.x class, every module " +
+                    "that declares `commons-httpclient` has 3.x code that migrates, none declares it as provided by its " +
+                    "runtime, and `UpgradeApacheHttpClient_5` skips none that uses it. " +
+                    "`replace` marks the modules where `commons-httpclient` becomes `httpclient`, as they do not declare it; " +
+                    "`remove` those where it is removed, as they declare `httpclient` on their compile classpath already; " +
+                    "`add` those where a source file migrates and that do not declare `httpclient` on their compile classpath; " +
+                    "`migrated` those where a source file migrates.",
             valid = {"replace", "remove", "add", "migrated"},
             example = "replace")
     String change;
@@ -76,8 +76,8 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
     String displayName = "Find modules by what the Commons HttpClient 3.x migration changes in their dependencies";
 
     String description = "Marks the source files of modules by what migrating their Commons HttpClient 3.x code to " +
-                         "HttpClient 4.5.x with `MigrateCommonsHttpClient3Code` changes in their dependencies. " +
-                         "This recipe is intended to be used as a precondition for changing dependencies along with that code.";
+            "HttpClient 4.5.x with `MigrateCommonsHttpClient3Code` changes in their dependencies. " +
+            "This recipe is intended to be used as a precondition for changing dependencies along with that code.";
 
     static class Module {
         // A Java source file that uses 3.x migrates
@@ -124,9 +124,9 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
                     anyMigrated |= m.migrated;
                     boolean skippedByHttpClient5 = m.restAssured || overridesHttpClient4Library.tied().contains(e.getKey());
                     stays |= m.left || m.named || m.declaring || m.commonsHttpClientProvided ||
-                             // Used at runtime, by a library, a configuration or generated sources
-                             m.declaresCommonsHttpClient && !m.migrated && !m.aggregator ||
-                             skippedByHttpClient5 && (m.migrated || m.declaresCommonsHttpClient);
+                            // Used at runtime, by a library, a configuration or generated sources
+                            m.declaresCommonsHttpClient && !m.migrated && !m.aggregator ||
+                            skippedByHttpClient5 && (m.migrated || m.declaresCommonsHttpClient);
                 }
                 dependencyStays = stays || !anyMigrated;
             }
@@ -178,16 +178,16 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
         // A scope's list holds every dependency on that scope's classpath, so the compile classpath holds those
         // of `provided` scope too, which the runtime classpath does not
         boolean commonsCompile = isDirect(maven.findDependencies(COMMONS_HTTPCLIENT, COMMONS_HTTPCLIENT, Scope.Compile)) ||
-                                 isDirect(maven.findDependencies(COMMONS_HTTPCLIENT, COMMONS_HTTPCLIENT, Scope.Provided));
+                isDirect(maven.findDependencies(COMMONS_HTTPCLIENT, COMMONS_HTTPCLIENT, Scope.Provided));
         boolean commonsRuntime = isDirect(maven.findDependencies(COMMONS_HTTPCLIENT, COMMONS_HTTPCLIENT, Scope.Runtime));
         module.declaresCommonsHttpClient = commonsCompile || commonsRuntime ||
-                                          isDirect(maven.findDependencies(COMMONS_HTTPCLIENT, COMMONS_HTTPCLIENT, Scope.Test));
+                isDirect(maven.findDependencies(COMMONS_HTTPCLIENT, COMMONS_HTTPCLIENT, Scope.Test));
         module.commonsHttpClientProvided = commonsCompile && !commonsRuntime;
         module.httpClientOnCompileClasspath = isDirect(maven.findDependencies(HTTPCOMPONENTS, HTTPCLIENT, Scope.Compile)) ||
-                                              isDirect(maven.findDependencies(HTTPCOMPONENTS, HTTPCLIENT, Scope.Provided));
+                isDirect(maven.findDependencies(HTTPCOMPONENTS, HTTPCLIENT, Scope.Provided));
         module.declaresHttpClient = module.httpClientOnCompileClasspath ||
-                                    isDirect(maven.findDependencies(HTTPCOMPONENTS, HTTPCLIENT, Scope.Runtime)) ||
-                                    isDirect(maven.findDependencies(HTTPCOMPONENTS, HTTPCLIENT, Scope.Test));
+                isDirect(maven.findDependencies(HTTPCOMPONENTS, HTTPCLIENT, Scope.Runtime)) ||
+                isDirect(maven.findDependencies(HTTPCOMPONENTS, HTTPCLIENT, Scope.Test));
         // As `UpgradeApacheHttpClient_5`'s precondition finds it
         module.restAssured = !maven.findDependencies("io.rest-assured", "rest-assured", Scope.Compile).isEmpty();
     }
@@ -213,7 +213,7 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
         module.httpClientOnCompileClasspath = compile != null && isDirect(compile, HTTPCOMPONENTS, HTTPCLIENT);
         // Declared `compileOnly`
         module.commonsHttpClientProvided = compile != null && isDirect(compile, COMMONS_HTTPCLIENT, COMMONS_HTTPCLIENT) &&
-                                           (runtime == null || runtime.findResolvedDependency(COMMONS_HTTPCLIENT, COMMONS_HTTPCLIENT) == null);
+                (runtime == null || runtime.findResolvedDependency(COMMONS_HTTPCLIENT, COMMONS_HTTPCLIENT) == null);
     }
 
     private static boolean isDirect(GradleDependencyConfiguration configuration, String groupId, String artifactId) {
@@ -271,7 +271,7 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
                 // A module that compiles 3.x from its own sources keeps all of its code on 3.x
                 boolean migrated = module.migrated && !module.declaring;
                 boolean dependencyGoes = !acc.dependencyStays() && module.declaresCommonsHttpClient &&
-                                         (migrated || module.aggregator);
+                        (migrated || module.aggregator);
                 boolean matches;
                 switch (change) {
                     case "replace":

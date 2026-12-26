@@ -91,9 +91,9 @@ final class PdfBox3Template {
      */
     PdfBox3Template target(Expression expression, String type) {
         boolean parenthesize = !(expression instanceof J.Identifier || expression instanceof J.FieldAccess ||
-                                 expression instanceof J.MethodInvocation || expression instanceof J.NewClass ||
-                                 expression instanceof J.Parentheses || expression instanceof J.Literal ||
-                                 expression instanceof J.ArrayAccess);
+                expression instanceof J.MethodInvocation || expression instanceof J.NewClass ||
+                expression instanceof J.Parentheses || expression instanceof J.Literal ||
+                expression instanceof J.ArrayAccess);
         if (parenthesize) {
             code.append('(');
         }
@@ -133,9 +133,9 @@ final class PdfBox3Template {
 
     private PdfBox3Template operand(Expression expression, String type) {
         boolean parenthesize = expression instanceof J.Binary || expression instanceof J.Ternary ||
-                               expression instanceof J.Assignment || expression instanceof J.AssignmentOperation ||
-                               expression instanceof J.InstanceOf || expression instanceof J.TypeCast ||
-                               expression instanceof J.Unary;
+                expression instanceof J.Assignment || expression instanceof J.AssignmentOperation ||
+                expression instanceof J.InstanceOf || expression instanceof J.TypeCast ||
+                expression instanceof J.Unary;
         if (parenthesize) {
             code.append('(');
         }
@@ -154,7 +154,7 @@ final class PdfBox3Template {
             e = ((J.Unary) e).getExpression();
         }
         if (e instanceof J.Literal && ((J.Literal) e).getValueSource() != null &&
-            e.getComments().isEmpty() && ((J.Literal) e).getType() == JavaType.Primitive.Double) {
+                e.getComments().isEmpty() && ((J.Literal) e).getType() == JavaType.Primitive.Double) {
             String source = ((J.Literal) e).getValueSource();
             if (source.endsWith("d") || source.endsWith("D")) {
                 source = source.substring(0, source.length() - 1);
@@ -219,7 +219,7 @@ final class PdfBox3Template {
                     return false;
                 }
             } else if (value instanceof J.Lambda || value instanceof J.ClassDeclaration ||
-                       value instanceof J.CompilationUnit) {
+                    value instanceof J.CompilationUnit) {
                 return false;
             }
             if (c.isRoot()) {
@@ -239,8 +239,8 @@ final class PdfBox3Template {
             return false;
         }
         return TypeUtils.isOfClassType(type, "java.io.IOException") ||
-               TypeUtils.isOfClassType(type, "java.lang.Exception") ||
-               TypeUtils.isOfClassType(type, "java.lang.Throwable");
+                TypeUtils.isOfClassType(type, "java.lang.Exception") ||
+                TypeUtils.isOfClassType(type, "java.lang.Throwable");
     }
 
     <J2 extends J> J2 apply(JavaVisitor<ExecutionContext> visitor, Cursor at, JavaCoordinates coordinates, ExecutionContext ctx) {
@@ -261,14 +261,14 @@ final class PdfBox3Template {
         }
         for (J.Import anImport : cu.getImports()) {
             if (!anImport.isStatic() && simpleName.equals(anImport.getClassName()) &&
-                !fullyQualifiedName.equals(anImport.getTypeName())) {
+                    !fullyQualifiedName.equals(anImport.getTypeName())) {
                 return true;
             }
         }
         for (JavaType type : cu.getTypesInUse().getTypesInUse()) {
             JavaType.FullyQualified fq = TypeUtils.asFullyQualified(type);
             if (fq != null && simpleName.equals(fq.getClassName()) &&
-                !fullyQualifiedName.equals(fq.getFullyQualifiedName())) {
+                    !fullyQualifiedName.equals(fq.getFullyQualifiedName())) {
                 return true;
             }
         }

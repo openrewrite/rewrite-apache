@@ -52,10 +52,10 @@ public class MigrateUntypedListGetters extends Recipe {
                 J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
                 JavaType.Method type = m.getMethodType();
                 if (m.getSelect() == null || type == null || !"getList".equals(type.getName()) ||
-                    !type.getDeclaringType().getFullyQualifiedName().startsWith(PACKAGE) ||
-                    type.getParameterTypes().isEmpty() || type.getParameterTypes().size() > 2 ||
-                    !TypeUtils.isString(type.getParameterTypes().get(0)) ||
-                    type.getReturnType() instanceof JavaType.Parameterized) {
+                        !type.getDeclaringType().getFullyQualifiedName().startsWith(PACKAGE) ||
+                        type.getParameterTypes().isEmpty() || type.getParameterTypes().size() > 2 ||
+                        !TypeUtils.isString(type.getParameterTypes().get(0)) ||
+                        type.getReturnType() instanceof JavaType.Parameterized) {
                     return m;
                 }
                 JavaType.FullyQualified element = expectedElementType(getCursor().getParentTreeCursor(), m);
@@ -65,7 +65,7 @@ public class MigrateUntypedListGetters extends Recipe {
                 String elementName = element.getClassName();
                 boolean defaulted = type.getParameterTypes().size() == 2;
                 String code = "#{any(" + PACKAGE + "Configuration)}.getList(" + elementName + ".class, #{any(java.lang.String)}, " +
-                              (defaulted ? "#{any(java.util.List)}" : "new ArrayList<" + (infersArgumentDiamond() ? "" : elementName) + ">()") + ")";
+                        (defaulted ? "#{any(java.util.List)}" : "new ArrayList<" + (infersArgumentDiamond() ? "" : elementName) + ">()") + ")";
                 maybeAddImport("java.util.ArrayList");
                 List<Object> parameters = new ArrayList<>();
                 parameters.add(m.getSelect());
@@ -93,20 +93,20 @@ public class MigrateUntypedListGetters extends Recipe {
                     expected = ((J.Assignment) tree).getVariable().getType();
                 } else if (tree instanceof J.Return) {
                     Object enclosing = parent.dropParentUntil(t -> t instanceof J.MethodDeclaration || t instanceof J.Lambda ||
-                                                                   t instanceof J.ClassDeclaration).getValue();
+                            t instanceof J.ClassDeclaration).getValue();
                     if (enclosing instanceof J.MethodDeclaration && ((J.MethodDeclaration) enclosing).getMethodType() != null) {
                         expected = ((J.MethodDeclaration) enclosing).getMethodType().getReturnType();
                     }
                 }
                 if (!(expected instanceof JavaType.Parameterized) ||
-                    !TypeUtils.isOfClassType(expected, "java.util.List") &&
-                    !TypeUtils.isOfClassType(expected, "java.util.Collection") &&
-                    !TypeUtils.isOfClassType(expected, "java.lang.Iterable")) {
+                        !TypeUtils.isOfClassType(expected, "java.util.List") &&
+                                !TypeUtils.isOfClassType(expected, "java.util.Collection") &&
+                                !TypeUtils.isOfClassType(expected, "java.lang.Iterable")) {
                     return null;
                 }
                 List<JavaType> typeParameters = ((JavaType.Parameterized) expected).getTypeParameters();
                 if (typeParameters.size() != 1 || !(typeParameters.get(0) instanceof JavaType.Class) ||
-                    TypeUtils.isObject(typeParameters.get(0))) {
+                        TypeUtils.isObject(typeParameters.get(0))) {
                     return null;
                 }
                 return (JavaType.FullyQualified) typeParameters.get(0);

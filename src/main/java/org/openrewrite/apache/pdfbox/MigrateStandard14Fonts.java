@@ -117,8 +117,8 @@ public class MigrateStandard14Fonts extends Recipe {
                     private J.MethodInvocation compareNames(J.MethodInvocation m, ExecutionContext ctx) {
                         List<Expression> args = m.getArguments();
                         if (args.stream().noneMatch(arg -> created.containsKey(arg.getId())) ||
-                            args.stream().noneMatch(arg -> !created.containsKey(arg.getId()) &&
-                                                           TypeUtils.isAssignableTo(PD_FONT, arg.getType()))) {
+                                args.stream().noneMatch(arg -> !created.containsKey(arg.getId()) &&
+                                        TypeUtils.isAssignableTo(PD_FONT, arg.getType()))) {
                             return m;
                         }
                         Cursor cursor = updateCursor(m);
@@ -138,7 +138,7 @@ public class MigrateStandard14Fonts extends Recipe {
 
                     private @Nullable String standard14FontName(JavaType.@Nullable Variable field) {
                         if (field != null && STANDARD_14_FONT_NAMES.contains(field.getName()) &&
-                            TypeUtils.isOfClassType(field.getOwner(), PD_TYPE1_FONT)) {
+                                TypeUtils.isOfClassType(field.getOwner(), PD_TYPE1_FONT)) {
                             return field.getName();
                         }
                         return null;

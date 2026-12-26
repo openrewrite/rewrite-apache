@@ -94,7 +94,7 @@ public class MigrateFileBasedConfigurations extends Recipe {
                 J.MethodDeclaration m = (J.MethodDeclaration) j;
                 J.Block body = m.getBody();
                 if (!m.isConstructor() || body == null || body.getStatements().isEmpty() ||
-                    !(body.getStatements().get(0) instanceof J.MethodInvocation)) {
+                        !(body.getStatements().get(0) instanceof J.MethodInvocation)) {
                     return m;
                 }
                 // A subclass constructor that had its 1.x superclass load a file loads it itself
@@ -102,8 +102,8 @@ public class MigrateFileBasedConfigurations extends Recipe {
                 JavaType.Method constructor = superCall.getMethodType();
                 List<Expression> arguments = arguments(superCall);
                 if (!"super".equals(superCall.getSimpleName()) || constructor == null || arguments.size() != 1 ||
-                    constructor.getParameterTypes().size() != 1 ||
-                    !PARAMETERS_BY_CLASS.containsKey(constructor.getDeclaringType().getFullyQualifiedName())) {
+                        constructor.getParameterTypes().size() != 1 ||
+                        !PARAMETERS_BY_CLASS.containsKey(constructor.getDeclaringType().getFullyQualifiedName())) {
                     return m;
                 }
                 String locationType = typeName(constructor.getParameterTypes().get(0));
@@ -282,7 +282,7 @@ public class MigrateFileBasedConfigurations extends Recipe {
                         if (source != null) {
                             // A local variable assigned in a statement of its own, such as in a try block
                             if (usage.locates && !usage.reassigned && assignment.getVariable() instanceof J.Identifier &&
-                                variable != null && variable.getOwner() instanceof JavaType.Method) {
+                                    variable != null && variable.getOwner() instanceof JavaType.Method) {
                                 blockPlans.add(builderPlan(statement, statementCursor, assigned.getSimpleName(), source,
                                         construction, assigned.withPrefix(Space.EMPTY), ctx));
                             }
@@ -299,11 +299,11 @@ public class MigrateFileBasedConfigurations extends Recipe {
             }
 
             private Plan builderPlan(Statement statement, Cursor statementCursor, String name, Source source,
-                                     J.NewClass construction, J target, ExecutionContext ctx) {
+                    J.NewClass construction, J target, ExecutionContext ctx) {
                 String builderName = VariableNameUtils.generateVariableName(name + "Builder",
                         statementCursor, VariableNameUtils.GenerationStrategy.INCREMENT_NUMBER);
                 J.VariableDeclarations builder = JavaTemplate.builder(
-                                "FileBasedConfigurationBuilder<" + simpleName(source.configurationClass) + "> " + builderName + " = " +
+                        "FileBasedConfigurationBuilder<" + simpleName(source.configurationClass) + "> " + builderName + " = " +
                                 source.builderExpression(supportsDiamond()) + ";")
                         .javaParser(parser(ctx))
                         .imports(source.configurationClass, BUILDER, PARAMETERS, DEFAULT_LIST_DELIMITER_HANDLER)
@@ -398,7 +398,7 @@ public class MigrateFileBasedConfigurations extends Recipe {
             return (J.Identifier) variable;
         }
         if (variable instanceof J.FieldAccess && ((J.FieldAccess) variable).getTarget() instanceof J.Identifier &&
-            "this".equals(((J.Identifier) ((J.FieldAccess) variable).getTarget()).getSimpleName())) {
+                "this".equals(((J.Identifier) ((J.FieldAccess) variable).getTarget()).getSimpleName())) {
             return ((J.FieldAccess) variable).getName();
         }
         return null;
@@ -416,13 +416,13 @@ public class MigrateFileBasedConfigurations extends Recipe {
     private static boolean isEmptyConstruction(J.NewClass construction) {
         JavaType.FullyQualified type = TypeUtils.asFullyQualified(construction.getType());
         return construction.getBody() == null && type != null &&
-               PARAMETERS_BY_CLASS.containsKey(type.getFullyQualifiedName()) &&
-               arguments(construction.getArguments()).isEmpty();
+                PARAMETERS_BY_CLASS.containsKey(type.getFullyQualifiedName()) &&
+                arguments(construction.getArguments()).isEmpty();
     }
 
     private static boolean isFileOperation(JavaType.Method type) {
         return FILE_CONFIGURATION_TYPES.contains(type.getDeclaringType().getFullyQualifiedName()) &&
-               (FILE_HANDLER_OPERATIONS.contains(type.getName()) || BUILDER_OPERATIONS.contains(type.getName()));
+                (FILE_HANDLER_OPERATIONS.contains(type.getName()) || BUILDER_OPERATIONS.contains(type.getName()));
     }
 
     private static List<Expression> arguments(J.MethodInvocation m) {
@@ -482,7 +482,7 @@ public class MigrateFileBasedConfigurations extends Recipe {
             JavaType.FullyQualified type = TypeUtils.asFullyQualified(construction.getType());
             List<Expression> arguments = arguments(construction.getArguments());
             if (construction.getBody() != null || constructor == null || type == null || arguments.size() != 1 ||
-                constructor.getParameterTypes().size() != 1) {
+                    constructor.getParameterTypes().size() != 1) {
                 return null;
             }
             String parameters = PARAMETERS_BY_CLASS.get(type.getFullyQualifiedName());
@@ -501,11 +501,11 @@ public class MigrateFileBasedConfigurations extends Recipe {
          */
         String builderExpression(boolean diamond) {
             return "new FileBasedConfigurationBuilder<" + (diamond ? "" : simpleName(configurationClass)) + ">(" +
-                   simpleName(configurationClass) + ".class" +
-                   ("java.io.File".equals(locationType) ? ", null, true" : "") + ")\n" +
-                   "        .configure(new Parameters()." + parameters + "()\n" +
-                   "                ." + setter + "(#{any(" + locationType + ")})\n" +
-                   "                .setListDelimiterHandler(new DefaultListDelimiterHandler(',')))";
+                    simpleName(configurationClass) + ".class" +
+                    ("java.io.File".equals(locationType) ? ", null, true" : "") + ")\n" +
+                    "        .configure(new Parameters()." + parameters + "()\n" +
+                    "                ." + setter + "(#{any(" + locationType + ")})\n" +
+                    "                .setListDelimiterHandler(new DefaultListDelimiterHandler(',')))";
         }
     }
 
@@ -561,7 +561,7 @@ public class MigrateFileBasedConfigurations extends Recipe {
                     if (DELIMITER_METHODS.contains(methodName)) {
                         u.setsDelimiter = true;
                     } else if (isFileOperation(m.getMethodType()) &&
-                               (!("load".equals(methodName) || "save".equals(methodName)) || arguments(m).isEmpty())) {
+                            (!("load".equals(methodName) || "save".equals(methodName)) || arguments(m).isEmpty())) {
                         u.locates = true;
                     }
                     return m;

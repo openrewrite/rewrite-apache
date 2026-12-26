@@ -41,12 +41,12 @@ public class ModuleUsesCommonsConfiguration1Library extends ScanningRecipe<Modul
 
     @Getter
     String description = "Marks the source files of modules that call, override or extend a method or class of a " +
-                         "library, a type that is not declared in the sources, whose declaration takes, returns, throws or " +
-                         "extends a Commons Configuration 1.x type, such as TinkerPop 3.4's `GraphFactory.open(Configuration)`, " +
-                         "Archaius 1's `ConfigurationManager.getConfigInstance()` or Hadoop's `MetricsSink.init(SubsetConfiguration)`. " +
-                         "Such code has to keep using the types the library declares as long as the library is on 1.x, " +
-                         "so moving it to Configuration 2 stops it from compiling. " +
-                         "This recipe is intended to be used as a precondition for the Configuration 2 migration.";
+            "library, a type that is not declared in the sources, whose declaration takes, returns, throws or " +
+            "extends a Commons Configuration 1.x type, such as TinkerPop 3.4's `GraphFactory.open(Configuration)`, " +
+            "Archaius 1's `ConfigurationManager.getConfigInstance()` or Hadoop's `MetricsSink.init(SubsetConfiguration)`. " +
+            "Such code has to keep using the types the library declares as long as the library is on 1.x, " +
+            "so moving it to Configuration 2 stops it from compiling. " +
+            "This recipe is intended to be used as a precondition for the Configuration 2 migration.";
 
     @Option(displayName = "Invert marking",
             description = "If `true`, marks the files of modules that do **not** use such a library instead. Defaults to `false`.",
@@ -156,10 +156,10 @@ public class ModuleUsesCommonsConfiguration1Library extends ScanningRecipe<Modul
             public J.MethodDeclaration visitMethodDeclaration(J.MethodDeclaration method, ExecutionContext ctx) {
                 JavaType.Method methodType = method.getMethodType();
                 if (methodType != null && !methodType.isConstructor() && !methodType.hasFlags(Flag.Static) &&
-                    !methodType.hasFlags(Flag.Private) && usesConfiguration1(methodType)) {
+                        !methodType.hasFlags(Flag.Private) && usesConfiguration1(methodType)) {
                     TypeUtils.findOverriddenMethod(methodType)
                             .filter(overridden -> !isConfiguration1(overridden.getDeclaringType()) &&
-                                                  usesConfiguration1(declaration(overridden)))
+                                    usesConfiguration1(declaration(overridden)))
                             .ifPresent(overridden -> tieIf(true, overridden.getDeclaringType()));
                 }
                 return super.visitMethodDeclaration(method, ctx);
@@ -195,7 +195,7 @@ public class ModuleUsesCommonsConfiguration1Library extends ScanningRecipe<Modul
 
             private void tieIfLibraryCall(JavaType.@Nullable Method methodType) {
                 if (methodType != null && !isConfiguration1(methodType.getDeclaringType()) &&
-                    usesConfiguration1(declaration(methodType))) {
+                        usesConfiguration1(declaration(methodType))) {
                     tieIf(true, methodType.getDeclaringType());
                 }
             }
@@ -244,7 +244,7 @@ public class ModuleUsesCommonsConfiguration1Library extends ScanningRecipe<Modul
     private static JavaType.Method declaration(JavaType.Method method) {
         for (JavaType.Method declared : method.getDeclaringType().getMethods()) {
             if (declared.getName().equals(method.getName()) &&
-                declared.getParameterTypes().size() == method.getParameterTypes().size()) {
+                    declared.getParameterTypes().size() == method.getParameterTypes().size()) {
                 return declared;
             }
         }

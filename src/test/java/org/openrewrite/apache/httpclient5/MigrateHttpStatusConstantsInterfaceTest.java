@@ -29,183 +29,183 @@ class MigrateHttpStatusConstantsInterfaceTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
-            "httpcore-4",
-            "httpclient5",
-            "httpcore5"))
-          .recipeFromResources("org.openrewrite.apache.httpclient5.UpgradeApacheHttpClient_5");
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
+                        "httpcore-4",
+                        "httpclient5",
+                        "httpcore5"))
+                .recipeFromResources("org.openrewrite.apache.httpclient5.UpgradeApacheHttpClient_5");
     }
 
     @DocumentExample
     @Test
     void removeHttpStatusFromImplements() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.http.HttpStatus;
+                //language=java
+                java(
+                        """
+                                import org.apache.http.HttpStatus;
 
-              public final class HttpUtils implements HttpStatus {
-                  private HttpUtils() {
-                  }
+                                public final class HttpUtils implements HttpStatus {
+                                    private HttpUtils() {
+                                    }
 
-                  public static boolean isOk(int code) {
-                      return code == SC_OK;
-                  }
+                                    public static boolean isOk(int code) {
+                                        return code == SC_OK;
+                                    }
 
-                  class Inner {
-                      boolean notFound(int code) {
-                          return code == SC_NOT_FOUND;
-                      }
-                  }
-              }
-              """,
-            """
-              import org.apache.hc.core5.http.HttpStatus;
+                                    class Inner {
+                                        boolean notFound(int code) {
+                                            return code == SC_NOT_FOUND;
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.hc.core5.http.HttpStatus;
 
-              public final class HttpUtils {
-                  private HttpUtils() {
-                  }
+                                public final class HttpUtils {
+                                    private HttpUtils() {
+                                    }
 
-                  public static boolean isOk(int code) {
-                      return code == HttpStatus.SC_OK;
-                  }
+                                    public static boolean isOk(int code) {
+                                        return code == HttpStatus.SC_OK;
+                                    }
 
-                  class Inner {
-                      boolean notFound(int code) {
-                          return code == HttpStatus.SC_NOT_FOUND;
-                      }
-                  }
-              }
-              """
-          )
+                                    class Inner {
+                                        boolean notFound(int code) {
+                                            return code == HttpStatus.SC_NOT_FOUND;
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepOtherInterfacesAndQualifyAccessThroughSubtype() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.http.HttpStatus;
+                //language=java
+                java(
+                        """
+                                import org.apache.http.HttpStatus;
 
-              import java.io.Serializable;
+                                import java.io.Serializable;
 
-              public class Codes implements HttpStatus, Serializable {
-              }
-              """,
-            """
-              import java.io.Serializable;
+                                public class Codes implements HttpStatus, Serializable {
+                                }
+                                """,
+                        """
+                                import java.io.Serializable;
 
-              public class Codes implements Serializable {
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class Client {
-                  boolean created(int code) {
-                      return code == Codes.SC_CREATED;
-                  }
-              }
-              """,
-            """
-              import org.apache.hc.core5.http.HttpStatus;
+                                public class Codes implements Serializable {
+                                }
+                                """
+                ),
+                //language=java
+                java(
+                        """
+                                class Client {
+                                    boolean created(int code) {
+                                        return code == Codes.SC_CREATED;
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.hc.core5.http.HttpStatus;
 
-              class Client {
-                  boolean created(int code) {
-                      return code == HttpStatus.SC_CREATED;
-                  }
-              }
-              """
-          )
+                                class Client {
+                                    boolean created(int code) {
+                                        return code == HttpStatus.SC_CREATED;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void qualifyAccessThroughInstance() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.http.HttpStatus;
+                //language=java
+                java(
+                        """
+                                import org.apache.http.HttpStatus;
 
-              class Codes implements HttpStatus {
-                  boolean ok(int code) {
-                      return code == this.SC_OK;
-                  }
-              }
-              """,
-            """
-              import org.apache.hc.core5.http.HttpStatus;
+                                class Codes implements HttpStatus {
+                                    boolean ok(int code) {
+                                        return code == this.SC_OK;
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.hc.core5.http.HttpStatus;
 
-              class Codes {
-                  boolean ok(int code) {
-                      return code == HttpStatus.SC_OK;
-                  }
-              }
-              """
-          )
+                                class Codes {
+                                    boolean ok(int code) {
+                                        return code == HttpStatus.SC_OK;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void interfaceExtendingHttpStatus() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.http.HttpStatus;
+                //language=java
+                java(
+                        """
+                                import org.apache.http.HttpStatus;
 
-              import java.io.Serializable;
+                                import java.io.Serializable;
 
-              interface Codes extends Serializable, HttpStatus {
-                  int SC_CUSTOM = SC_OK + 1000;
-              }
-              """,
-            """
-              import org.apache.hc.core5.http.HttpStatus;
+                                interface Codes extends Serializable, HttpStatus {
+                                    int SC_CUSTOM = SC_OK + 1000;
+                                }
+                                """,
+                        """
+                                import org.apache.hc.core5.http.HttpStatus;
 
-              import java.io.Serializable;
+                                import java.io.Serializable;
 
-              interface Codes extends Serializable {
-                  int SC_CUSTOM = HttpStatus.SC_OK + 1000;
-              }
-              """
-          )
+                                interface Codes extends Serializable {
+                                    int SC_CUSTOM = HttpStatus.SC_OK + 1000;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void noChangeForQualifiedOrStaticImportedConstants() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.http.HttpStatus;
+                //language=java
+                java(
+                        """
+                                import org.apache.http.HttpStatus;
 
-              import static org.apache.http.HttpStatus.SC_NOT_FOUND;
+                                import static org.apache.http.HttpStatus.SC_NOT_FOUND;
 
-              class A {
-                  boolean check(int code) {
-                      return code == HttpStatus.SC_OK || code == SC_NOT_FOUND;
-                  }
-              }
-              """,
-            """
-              import org.apache.hc.core5.http.HttpStatus;
+                                class A {
+                                    boolean check(int code) {
+                                        return code == HttpStatus.SC_OK || code == SC_NOT_FOUND;
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.hc.core5.http.HttpStatus;
 
-              import static org.apache.hc.core5.http.HttpStatus.SC_NOT_FOUND;
+                                import static org.apache.hc.core5.http.HttpStatus.SC_NOT_FOUND;
 
-              class A {
-                  boolean check(int code) {
-                      return code == HttpStatus.SC_OK || code == SC_NOT_FOUND;
-                  }
-              }
-              """
-          )
+                                class A {
+                                    boolean check(int code) {
+                                        return code == HttpStatus.SC_OK || code == SC_NOT_FOUND;
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

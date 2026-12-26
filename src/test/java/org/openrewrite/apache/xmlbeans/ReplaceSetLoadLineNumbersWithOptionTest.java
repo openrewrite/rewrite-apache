@@ -30,120 +30,120 @@ class ReplaceSetLoadLineNumbersWithOptionTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new ReplaceSetLoadLineNumbersWithOption())
-          .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "xmlbeans-2"))
-          .afterParser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "xmlbeans-5"));
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "xmlbeans-2"))
+                .afterParser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "xmlbeans-5"));
     }
 
     @DocumentExample
     @Test
     void endElement() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.xmlbeans.XmlOptions;
+                //language=java
+                java(
+                        """
+                                import org.apache.xmlbeans.XmlOptions;
 
-              class Load {
-                  XmlOptions options() {
-                      return new XmlOptions().setLoadLineNumbers(XmlOptions.LOAD_LINE_NUMBERS_END_ELEMENT).setLoadStripComments();
-                  }
-              }
-              """,
-            """
-              import org.apache.xmlbeans.XmlOptions;
+                                class Load {
+                                    XmlOptions options() {
+                                        return new XmlOptions().setLoadLineNumbers(XmlOptions.LOAD_LINE_NUMBERS_END_ELEMENT).setLoadStripComments();
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.xmlbeans.XmlOptions;
 
-              class Load {
-                  XmlOptions options() {
-                      return new XmlOptions().setLoadLineNumbersEndElement().setLoadStripComments();
-                  }
-              }
-              """
-          )
+                                class Load {
+                                    XmlOptions options() {
+                                        return new XmlOptions().setLoadLineNumbersEndElement().setLoadStripComments();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void lineNumbersKey() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.xmlbeans.XmlOptions;
+                //language=java
+                java(
+                        """
+                                import org.apache.xmlbeans.XmlOptions;
 
-              class Load {
-                  void configure(XmlOptions options) {
-                      options.setLoadLineNumbers(XmlOptions.LOAD_LINE_NUMBERS);
-                  }
-              }
-              """,
-            """
-              import org.apache.xmlbeans.XmlOptions;
+                                class Load {
+                                    void configure(XmlOptions options) {
+                                        options.setLoadLineNumbers(XmlOptions.LOAD_LINE_NUMBERS);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.xmlbeans.XmlOptions;
 
-              class Load {
-                  void configure(XmlOptions options) {
-                      options.setLoadLineNumbers();
-                  }
-              }
-              """
-          )
+                                class Load {
+                                    void configure(XmlOptions options) {
+                                        options.setLoadLineNumbers();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void staticImportedKey() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.xmlbeans.XmlOptions;
+                //language=java
+                java(
+                        """
+                                import org.apache.xmlbeans.XmlOptions;
 
-              import static org.apache.xmlbeans.XmlOptions.LOAD_LINE_NUMBERS_END_ELEMENT;
+                                import static org.apache.xmlbeans.XmlOptions.LOAD_LINE_NUMBERS_END_ELEMENT;
 
-              class Load {
-                  void configure(XmlOptions options) {
-                      options.setLoadLineNumbers(LOAD_LINE_NUMBERS_END_ELEMENT);
-                  }
-              }
-              """,
-            """
-              import org.apache.xmlbeans.XmlOptions;
+                                class Load {
+                                    void configure(XmlOptions options) {
+                                        options.setLoadLineNumbers(LOAD_LINE_NUMBERS_END_ELEMENT);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.xmlbeans.XmlOptions;
 
-              class Load {
-                  void configure(XmlOptions options) {
-                      options.setLoadLineNumbersEndElement();
-                  }
-              }
-              """
-          )
+                                class Load {
+                                    void configure(XmlOptions options) {
+                                        options.setLoadLineNumbersEndElement();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepsCallOnItsOwnLine() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.xmlbeans.XmlOptions;
+                //language=java
+                java(
+                        """
+                                import org.apache.xmlbeans.XmlOptions;
 
-              class Load {
-                  XmlOptions options() {
-                      return new XmlOptions().setLoadStripComments()
-                              .setLoadLineNumbers(XmlOptions.LOAD_LINE_NUMBERS_END_ELEMENT);
-                  }
-              }
-              """,
-            """
-              import org.apache.xmlbeans.XmlOptions;
+                                class Load {
+                                    XmlOptions options() {
+                                        return new XmlOptions().setLoadStripComments()
+                                                .setLoadLineNumbers(XmlOptions.LOAD_LINE_NUMBERS_END_ELEMENT);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.xmlbeans.XmlOptions;
 
-              class Load {
-                  XmlOptions options() {
-                      return new XmlOptions().setLoadStripComments()
-                              .setLoadLineNumbersEndElement();
-                  }
-              }
-              """
-          )
+                                class Load {
+                                    XmlOptions options() {
+                                        return new XmlOptions().setLoadStripComments()
+                                                .setLoadLineNumbersEndElement();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -153,55 +153,55 @@ class ReplaceSetLoadLineNumbersWithOptionTest implements RewriteTest {
         @Test
         void alreadyMigrated() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.apache.xmlbeans.XmlOptions;
+                    //language=java
+                    java(
+                            """
+                                    import org.apache.xmlbeans.XmlOptions;
 
-                  class Load {
-                      void configure(XmlOptions options) {
-                          options.setLoadLineNumbers();
-                      }
-                  }
-                  """
-              )
+                                    class Load {
+                                        void configure(XmlOptions options) {
+                                            options.setLoadLineNumbers();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void otherKey() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.apache.xmlbeans.XmlOptions;
+                    //language=java
+                    java(
+                            """
+                                    import org.apache.xmlbeans.XmlOptions;
 
-                  class Load {
-                      void configure(XmlOptions options) {
-                          options.setLoadLineNumbers(XmlOptions.LOAD_STRIP_COMMENTS);
-                      }
-                  }
-                  """
-              )
+                                    class Load {
+                                        void configure(XmlOptions options) {
+                                            options.setLoadLineNumbers(XmlOptions.LOAD_STRIP_COMMENTS);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void keyThatIsNoConstant() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.apache.xmlbeans.XmlOptions;
+                    //language=java
+                    java(
+                            """
+                                    import org.apache.xmlbeans.XmlOptions;
 
-                  class Load {
-                      void configure(XmlOptions options, String option) {
-                          options.setLoadLineNumbers(option);
-                          options.setLoadLineNumbers("LOAD_LINE_NUMBERS_END_ELEMENT");
-                      }
-                  }
-                  """
-              )
+                                    class Load {
+                                        void configure(XmlOptions options, String option) {
+                                            options.setLoadLineNumbers(option);
+                                            options.setLoadLineNumbers("LOAD_LINE_NUMBERS_END_ELEMENT");
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

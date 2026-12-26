@@ -103,7 +103,7 @@ public class MigrateStringEntityContentEncoding extends Recipe {
                     // the real 5.x API, then preserve the original constructor type spelling and arguments.
                     Cursor constructionCursor = new Cursor(new Cursor(new Cursor(blockCursor, declarations), variable), construction);
                     J.NewClass replacement = JavaTemplate.builder(
-                                    "new org.apache.hc.core5.http.io.entity.StringEntity(" +
+                            "new org.apache.hc.core5.http.io.entity.StringEntity(" +
                                     "#{any(java.lang.String)}, #{any(org.apache.hc.core5.http.ContentType)}, " +
                                     "#{any(java.lang.String)}, false)")
                             .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "httpcore5"))

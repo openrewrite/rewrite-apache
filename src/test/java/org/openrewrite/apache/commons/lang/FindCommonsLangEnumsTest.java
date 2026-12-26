@@ -29,71 +29,71 @@ class FindCommonsLangEnumsTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "commons-lang-2"))
-          .recipe(new FindCommonsLangEnums());
+                .recipe(new FindCommonsLangEnums());
     }
 
     @DocumentExample
     @Test
     void flagEnumsTypes() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.commons.lang.enums.EnumUtils;
-              import org.apache.commons.lang.enums.ValuedEnum;
+                //language=java
+                java(
+                        """
+                                import org.apache.commons.lang.enums.EnumUtils;
+                                import org.apache.commons.lang.enums.ValuedEnum;
 
-              import java.util.List;
+                                import java.util.List;
 
-              class Priority extends ValuedEnum {
-                  Priority(String name, int value) {
-                      super(name, value);
-                  }
+                                class Priority extends ValuedEnum {
+                                    Priority(String name, int value) {
+                                        super(name, value);
+                                    }
 
-                  static List<?> all() {
-                      return EnumUtils.getEnumList(Priority.class);
-                  }
-              }
-              """,
-            """
-              import org.apache.commons.lang.enums.EnumUtils;
-              import org.apache.commons.lang.enums.ValuedEnum;
+                                    static List<?> all() {
+                                        return EnumUtils.getEnumList(Priority.class);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.commons.lang.enums.EnumUtils;
+                                import org.apache.commons.lang.enums.ValuedEnum;
 
-              import java.util.List;
+                                import java.util.List;
 
-              class Priority extends /*~~(Commons Lang 3 has no `enums` package; replace with a Java `enum`)~~>*/ValuedEnum {
-                  Priority(String name, int value) {
-                      super(name, value);
-                  }
+                                class Priority extends /*~~(Commons Lang 3 has no `enums` package; replace with a Java `enum`)~~>*/ValuedEnum {
+                                    Priority(String name, int value) {
+                                        super(name, value);
+                                    }
 
-                  static List<?> all() {
-                      return /*~~(Commons Lang 3 has no `enums` package; replace with a Java `enum`)~~>*/EnumUtils.getEnumList(Priority.class);
-                  }
-              }
-              """
-          )
+                                    static List<?> all() {
+                                        return /*~~(Commons Lang 3 has no `enums` package; replace with a Java `enum`)~~>*/EnumUtils.getEnumList(Priority.class);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void flagFullyQualifiedReference() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Color extends org.apache.commons.lang.enums.Enum {
-                  Color(String name) {
-                      super(name);
-                  }
-              }
-              """,
-            """
-              class Color extends /*~~(Commons Lang 3 has no `enums` package; replace with a Java `enum`)~~>*/org.apache.commons.lang.enums.Enum {
-                  Color(String name) {
-                      super(name);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Color extends org.apache.commons.lang.enums.Enum {
+                                    Color(String name) {
+                                        super(name);
+                                    }
+                                }
+                                """,
+                        """
+                                class Color extends /*~~(Commons Lang 3 has no `enums` package; replace with a Java `enum`)~~>*/org.apache.commons.lang.enums.Enum {
+                                    Color(String name) {
+                                        super(name);
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

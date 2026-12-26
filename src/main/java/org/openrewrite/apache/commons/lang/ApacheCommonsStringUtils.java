@@ -32,7 +32,7 @@ public class ApacheCommonsStringUtils {
     public static class Abbreviate {
         @BeforeTemplate
         String before(@Matches(RepeatableArgumentMatcher.class) String s,
-                      @Matches(RepeatableArgumentMatcher.class) int width) {
+                @Matches(RepeatableArgumentMatcher.class) int width) {
             return StringUtils.abbreviate(s, width);
         }
 
@@ -177,7 +177,7 @@ public class ApacheCommonsStringUtils {
     public static class EqualsIgnoreCase {
         @BeforeTemplate
         boolean before(@Matches(RepeatableArgumentMatcher.class) String s,
-                       @Matches(RepeatableArgumentMatcher.class) String other) {
+                @Matches(RepeatableArgumentMatcher.class) String other) {
             return StringUtils.equalsIgnoreCase(s, other);
         }
 
@@ -335,8 +335,8 @@ public class ApacheCommonsStringUtils {
     //}
 
     @RecipeDescriptor(
-        name = "Replace `StringUtils.join(Iterable<? extends CharSequence>, String)` with JDK provided API",
-        description = "Replace Apache Commons `StringUtils.join(Iterable<? extends CharSequence> iterable, String separator)` with JDK provided API."
+            name = "Replace `StringUtils.join(Iterable<? extends CharSequence>, String)` with JDK provided API",
+            description = "Replace Apache Commons `StringUtils.join(Iterable<? extends CharSequence> iterable, String separator)` with JDK provided API."
     )
     public static class StringJoinSeparatorIterableCharSequence {
         @BeforeTemplate
@@ -424,7 +424,7 @@ public class ApacheCommonsStringUtils {
     public static class RemoveEnd {
         @BeforeTemplate
         String before(@Matches(RepeatableArgumentMatcher.class) String s,
-                      @Matches(RepeatableArgumentMatcher.class) String end) {
+                @Matches(RepeatableArgumentMatcher.class) String end) {
             return StringUtils.removeEnd(s, end);
         }
 
@@ -466,8 +466,8 @@ public class ApacheCommonsStringUtils {
     public static class Replace {
         @BeforeTemplate
         String before(@Matches(RepeatableArgumentMatcher.class) String s,
-                      @Matches(RepeatableArgumentMatcher.class) String search,
-                      @Matches(RepeatableArgumentMatcher.class) String replacement) {
+                @Matches(RepeatableArgumentMatcher.class) String search,
+                @Matches(RepeatableArgumentMatcher.class) String replacement) {
             return StringUtils.replace(s, search, replacement);
         }
 

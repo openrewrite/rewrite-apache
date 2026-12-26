@@ -44,15 +44,17 @@ public class UsePoolingAsyncClientConnectionManagerBuilder extends Recipe {
 
     // Methods that can be moved from PoolingAsyncClientConnectionManager to PoolingAsyncClientConnectionManagerBuilder
     // Some methods have different names on the builder
-    private static final Map<String, String> BUILDER_METHOD_MAPPINGS = new LinkedHashMap<String, String>() {{
-        put("setConnectionConfigResolver", "setConnectionConfigResolver");
-        put("setDefaultConnectionConfig", "setDefaultConnectionConfig");
-        put("setDefaultMaxPerRoute", "setMaxConnPerRoute");
-        put("setDefaultTlsConfig", "setDefaultTlsConfig");
-        put("setMaxTotal", "setMaxConnTotal");
-        put("setTlsConfigResolver", "setTlsConfigResolver");
-        put("setValidateAfterInactivity", "setValidateAfterInactivity");
-    }};
+    private static final Map<String, String> BUILDER_METHOD_MAPPINGS = new LinkedHashMap<String, String>() {
+        {
+            put("setConnectionConfigResolver", "setConnectionConfigResolver");
+            put("setDefaultConnectionConfig", "setDefaultConnectionConfig");
+            put("setDefaultMaxPerRoute", "setMaxConnPerRoute");
+            put("setDefaultTlsConfig", "setDefaultTlsConfig");
+            put("setMaxTotal", "setMaxConnTotal");
+            put("setTlsConfigResolver", "setTlsConfigResolver");
+            put("setValidateAfterInactivity", "setValidateAfterInactivity");
+        }
+    };
 
     String displayName = "Use `PoolingAsyncClientConnectionManagerBuilder` for configuration";
 

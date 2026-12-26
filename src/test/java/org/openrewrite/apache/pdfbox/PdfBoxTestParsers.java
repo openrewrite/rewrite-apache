@@ -54,16 +54,16 @@ final class PdfBoxTestParsers {
 
     private static RecipeSpec parsers(RecipeSpec spec, String[] testLibraries, String... otherArtifacts) {
         return spec
-          .parser(parser(testLibraries, otherArtifacts, "pdfbox-2", "fontbox-2", "xmpbox-2"))
-          .afterParser(parser(testLibraries, otherArtifacts, "pdfbox-3", "pdfbox-io-3", "fontbox-3", "xmpbox-3"))
-          .recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(ParserTypes.Off).build());
+                .parser(parser(testLibraries, otherArtifacts, "pdfbox-2", "fontbox-2", "xmpbox-2"))
+                .afterParser(parser(testLibraries, otherArtifacts, "pdfbox-3", "pdfbox-io-3", "fontbox-3", "xmpbox-3"))
+                .recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(ParserTypes.Off).build());
     }
 
     private static JavaParser.Builder<?, ?> parser(String[] testLibraries, String[] otherArtifacts, String... pdfBoxArtifacts) {
         List<String> artifacts = new ArrayList<>(Arrays.asList(pdfBoxArtifacts));
         artifacts.addAll(Arrays.asList(otherArtifacts));
         JavaParser.Builder<?, ?> parser = JavaParser.fromJavaVersion()
-          .classpathFromResources(new InMemoryExecutionContext(), artifacts.toArray(new String[0]));
+                .classpathFromResources(new InMemoryExecutionContext(), artifacts.toArray(new String[0]));
         if (testLibraries.length > 0) {
             JavaParser.dependenciesFromClasspath(testLibraries).forEach(parser::addClasspathEntry);
         }

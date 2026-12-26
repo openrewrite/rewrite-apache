@@ -33,111 +33,111 @@ class MigrateGlyphCallbacksTest implements RewriteTest {
     @Test
     void dropUnicodeParameter() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.pdfbox.pdmodel.font.PDFont;
-              import org.apache.pdfbox.text.PDFTextStripper;
-              import org.apache.pdfbox.util.Matrix;
-              import org.apache.pdfbox.util.Vector;
+                //language=java
+                java(
+                        """
+                                import org.apache.pdfbox.pdmodel.font.PDFont;
+                                import org.apache.pdfbox.text.PDFTextStripper;
+                                import org.apache.pdfbox.util.Matrix;
+                                import org.apache.pdfbox.util.Vector;
 
-              import java.io.IOException;
+                                import java.io.IOException;
 
-              class GlyphCounter extends PDFTextStripper {
-                  int glyphs;
+                                class GlyphCounter extends PDFTextStripper {
+                                    int glyphs;
 
-                  GlyphCounter() throws IOException {
-                  }
+                                    GlyphCounter() throws IOException {
+                                    }
 
-                  @Override
-                  protected void showGlyph(Matrix textRenderingMatrix, PDFont font, int code, String unicode,
-                                           Vector displacement) throws IOException {
-                      glyphs++;
-                      super.showGlyph(textRenderingMatrix, font, code, unicode, displacement);
-                  }
-              }
-              """,
-            """
-              import org.apache.pdfbox.pdmodel.font.PDFont;
-              import org.apache.pdfbox.text.PDFTextStripper;
-              import org.apache.pdfbox.util.Matrix;
-              import org.apache.pdfbox.util.Vector;
+                                    @Override
+                                    protected void showGlyph(Matrix textRenderingMatrix, PDFont font, int code, String unicode,
+                                                             Vector displacement) throws IOException {
+                                        glyphs++;
+                                        super.showGlyph(textRenderingMatrix, font, code, unicode, displacement);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.pdfbox.pdmodel.font.PDFont;
+                                import org.apache.pdfbox.text.PDFTextStripper;
+                                import org.apache.pdfbox.util.Matrix;
+                                import org.apache.pdfbox.util.Vector;
 
-              import java.io.IOException;
+                                import java.io.IOException;
 
-              class GlyphCounter extends PDFTextStripper {
-                  int glyphs;
+                                class GlyphCounter extends PDFTextStripper {
+                                    int glyphs;
 
-                  GlyphCounter() throws IOException {
-                  }
+                                    GlyphCounter() throws IOException {
+                                    }
 
-                  @Override
-                  protected void showGlyph(Matrix textRenderingMatrix, PDFont font, int code,
-                                           Vector displacement) throws IOException {
-                      glyphs++;
-                      super.showGlyph(textRenderingMatrix, font, code, displacement);
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    protected void showGlyph(Matrix textRenderingMatrix, PDFont font, int code,
+                                                             Vector displacement) throws IOException {
+                                        glyphs++;
+                                        super.showGlyph(textRenderingMatrix, font, code, displacement);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void getUnicodeWhereTheMethodUsesIt() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.pdfbox.contentstream.PDFGraphicsStreamEngine;
-              import org.apache.pdfbox.pdmodel.PDPage;
-              import org.apache.pdfbox.pdmodel.font.PDFont;
-              import org.apache.pdfbox.util.Matrix;
-              import org.apache.pdfbox.util.Vector;
+                //language=java
+                java(
+                        """
+                                import org.apache.pdfbox.contentstream.PDFGraphicsStreamEngine;
+                                import org.apache.pdfbox.pdmodel.PDPage;
+                                import org.apache.pdfbox.pdmodel.font.PDFont;
+                                import org.apache.pdfbox.util.Matrix;
+                                import org.apache.pdfbox.util.Vector;
 
-              import java.io.IOException;
-              import java.util.ArrayList;
-              import java.util.List;
+                                import java.io.IOException;
+                                import java.util.ArrayList;
+                                import java.util.List;
 
-              abstract class TextCollector extends PDFGraphicsStreamEngine {
-                  final List<String> text = new ArrayList<>();
+                                abstract class TextCollector extends PDFGraphicsStreamEngine {
+                                    final List<String> text = new ArrayList<>();
 
-                  TextCollector(PDPage page) {
-                      super(page);
-                  }
+                                    TextCollector(PDPage page) {
+                                        super(page);
+                                    }
 
-                  @Override
-                  protected void showFontGlyph(Matrix textRenderingMatrix, PDFont font, int code, String unicode, Vector displacement) throws IOException {
-                      text.add(unicode);
-                  }
-              }
-              """,
-            """
-              import org.apache.pdfbox.contentstream.PDFGraphicsStreamEngine;
-              import org.apache.pdfbox.pdmodel.PDPage;
-              import org.apache.pdfbox.pdmodel.font.PDFont;
-              import org.apache.pdfbox.util.Matrix;
-              import org.apache.pdfbox.util.Vector;
+                                    @Override
+                                    protected void showFontGlyph(Matrix textRenderingMatrix, PDFont font, int code, String unicode, Vector displacement) throws IOException {
+                                        text.add(unicode);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.pdfbox.contentstream.PDFGraphicsStreamEngine;
+                                import org.apache.pdfbox.pdmodel.PDPage;
+                                import org.apache.pdfbox.pdmodel.font.PDFont;
+                                import org.apache.pdfbox.util.Matrix;
+                                import org.apache.pdfbox.util.Vector;
 
-              import java.io.IOException;
-              import java.util.ArrayList;
-              import java.util.List;
+                                import java.io.IOException;
+                                import java.util.ArrayList;
+                                import java.util.List;
 
-              abstract class TextCollector extends PDFGraphicsStreamEngine {
-                  final List<String> text = new ArrayList<>();
+                                abstract class TextCollector extends PDFGraphicsStreamEngine {
+                                    final List<String> text = new ArrayList<>();
 
-                  TextCollector(PDPage page) {
-                      super(page);
-                  }
+                                    TextCollector(PDPage page) {
+                                        super(page);
+                                    }
 
-                  @Override
-                  protected void showFontGlyph(Matrix textRenderingMatrix, PDFont font, int code, Vector displacement) throws IOException {
-                      String unicode = font.toUnicode(code);
-                      text.add(unicode);
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    protected void showFontGlyph(Matrix textRenderingMatrix, PDFont font, int code, Vector displacement) throws IOException {
+                                        String unicode = font.toUnicode(code);
+                                        text.add(unicode);
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

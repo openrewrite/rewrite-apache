@@ -30,44 +30,44 @@ class UpgradeApacheCommonsMath_2_3Test implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "commons-math-2", "commons-math3"))
-          .recipeFromResources("org.openrewrite.apache.commons.math.UpgradeApacheCommonsMath_2_3");
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "commons-math-2", "commons-math3"))
+                .recipeFromResources("org.openrewrite.apache.commons.math.UpgradeApacheCommonsMath_2_3");
     }
 
     @DocumentExample
     @Test
     void apacheCommonsMath() {
         rewriteRun(
-          // ChangePackage keeps Commons Math 2's StatUtils.max, which throws no MathIllegalArgumentException
-          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder()
-            .parserTypedTrees(ParserTypes.Erasure).build()),
-          //language=java
-          java(
-            """
-              import org.apache.commons.math.Field;
-              import org.apache.commons.math.stat.StatUtils;
+                // ChangePackage keeps Commons Math 2's StatUtils.max, which throws no MathIllegalArgumentException
+                spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder()
+                        .parserTypedTrees(ParserTypes.Erasure).build()),
+                //language=java
+                java(
+                        """
+                                import org.apache.commons.math.Field;
+                                import org.apache.commons.math.stat.StatUtils;
 
-              class Test {
-                  static void helloApacheMath() {
-                     Field field = null;
-                     double[] data = new double[] { 25.1d, 35.2d };
-                     double max = StatUtils.max(data);
-                  }
-              }
-              """,
-            """
-              import org.apache.commons.math3.Field;
-              import org.apache.commons.math3.stat.StatUtils;
+                                class Test {
+                                    static void helloApacheMath() {
+                                       Field field = null;
+                                       double[] data = new double[] { 25.1d, 35.2d };
+                                       double max = StatUtils.max(data);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.commons.math3.Field;
+                                import org.apache.commons.math3.stat.StatUtils;
 
-              class Test {
-                  static void helloApacheMath() {
-                     Field field = null;
-                     double[] data = new double[] { 25.1d, 35.2d };
-                     double max = StatUtils.max(data);
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    static void helloApacheMath() {
+                                       Field field = null;
+                                       double[] data = new double[] { 25.1d, 35.2d };
+                                       double max = StatUtils.max(data);
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

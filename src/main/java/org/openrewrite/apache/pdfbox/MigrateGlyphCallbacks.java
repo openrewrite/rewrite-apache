@@ -62,7 +62,7 @@ public class MigrateGlyphCallbacks extends Recipe {
                 J.MethodDeclaration md = (J.MethodDeclaration) super.visitMethodDeclaration(method, ctx);
                 JavaType.Method type = md.getMethodType();
                 if (type == null || !withUnicode(type) || md.getParameters().size() != 5 ||
-                    !(md.getParameters().get(3) instanceof J.VariableDeclarations)) {
+                        !(md.getParameters().get(3) instanceof J.VariableDeclarations)) {
                     return md;
                 }
                 J.VariableDeclarations.NamedVariable unicode = ((J.VariableDeclarations) md.getParameters().get(3)).getVariables().get(0);
@@ -89,7 +89,7 @@ public class MigrateGlyphCallbacks extends Recipe {
                     return m;
                 }
                 return m.getPadding().withArguments(m.getPadding().getArguments().getPadding().withElements(
-                                ListUtils.map(m.getPadding().getArguments().getPadding().getElements(), (i, a) -> i == 3 ? null : a)))
+                        ListUtils.map(m.getPadding().getArguments().getPadding().getElements(), (i, a) -> i == 3 ? null : a)))
                         .withMethodType(withoutFourth(type));
             }
 

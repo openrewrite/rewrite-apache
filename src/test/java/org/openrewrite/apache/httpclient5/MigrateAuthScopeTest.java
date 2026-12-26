@@ -29,43 +29,43 @@ class MigrateAuthScopeTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
-            "httpclient-4",
-            "httpcore-4",
-            "httpclient5",
-            "httpcore5"))
-          .recipe(Environment.builder()
-            .scanRuntimeClasspath("org.openrewrite")
-            .build()
-            .activateRecipes("org.openrewrite.apache.httpclient5.UpgradeApacheHttpClient_5")
-          );
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
+                        "httpclient-4",
+                        "httpcore-4",
+                        "httpclient5",
+                        "httpcore5"))
+                .recipe(Environment.builder()
+                        .scanRuntimeClasspath("org.openrewrite")
+                        .build()
+                        .activateRecipes("org.openrewrite.apache.httpclient5.UpgradeApacheHttpClient_5")
+                );
     }
 
     @DocumentExample
     @Test
     void authScopeAnyTest() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            import org.apache.http.auth.AuthScope;
+                //language=java
+                java(
+                        """
+                                import org.apache.http.auth.AuthScope;
 
-            class A {
-                void method() {
-                    AuthScope any = AuthScope.ANY;
-                }
-            }
-            """,
-          """
-            import org.apache.hc.client5.http.auth.AuthScope;
+                                class A {
+                                    void method() {
+                                        AuthScope any = AuthScope.ANY;
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.hc.client5.http.auth.AuthScope;
 
-            class A {
-                void method() {
-                    AuthScope any = new AuthScope(null, -1);
-                }
-            }
-            """
-          )
+                                class A {
+                                    void method() {
+                                        AuthScope any = new AuthScope(null, -1);
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

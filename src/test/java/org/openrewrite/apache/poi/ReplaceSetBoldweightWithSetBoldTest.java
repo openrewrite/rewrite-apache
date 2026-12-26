@@ -28,8 +28,8 @@ class ReplaceSetBoldweightWithSetBoldTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .recipe(new ReplaceSetBoldweightWithSetBold())
-          .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "poi"));
+                .recipe(new ReplaceSetBoldweightWithSetBold())
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "poi"));
     }
 
     @DocumentExample
@@ -37,38 +37,38 @@ class ReplaceSetBoldweightWithSetBoldTest implements RewriteTest {
     void replaceSetBoldweightWithSetBoldShort() {
         //language=java
         rewriteRun(
-          java(
-            """
-              import org.apache.poi.ss.usermodel.Font;
+                java(
+                        """
+                                import org.apache.poi.ss.usermodel.Font;
 
-              class Test {
-                  void method(Font font) {
-                      font.setBoldweight((short) 700);
-                      font.setBoldweight(font.BOLDWEIGHT_BOLD);
-                      font.setBoldweight(Font.BOLDWEIGHT_BOLD);
+                                class Test {
+                                    void method(Font font) {
+                                        font.setBoldweight((short) 700);
+                                        font.setBoldweight(font.BOLDWEIGHT_BOLD);
+                                        font.setBoldweight(Font.BOLDWEIGHT_BOLD);
 
-                      font.setBoldweight((short) 400);
-                      font.setBoldweight(font.BOLDWEIGHT_NORMAL);
-                      font.setBoldweight(Font.BOLDWEIGHT_NORMAL);
-                  }
-              }
-              """,
-            """
-              import org.apache.poi.ss.usermodel.Font;
+                                        font.setBoldweight((short) 400);
+                                        font.setBoldweight(font.BOLDWEIGHT_NORMAL);
+                                        font.setBoldweight(Font.BOLDWEIGHT_NORMAL);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.poi.ss.usermodel.Font;
 
-              class Test {
-                  void method(Font font) {
-                      font.setBold(true);
-                      font.setBold(true);
-                      font.setBold(true);
+                                class Test {
+                                    void method(Font font) {
+                                        font.setBold(true);
+                                        font.setBold(true);
+                                        font.setBold(true);
 
-                      font.setBold(false);
-                      font.setBold(false);
-                      font.setBold(false);
-                  }
-              }
-              """
-          )
+                                        font.setBold(false);
+                                        font.setBold(false);
+                                        font.setBold(false);
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

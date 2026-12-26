@@ -28,7 +28,7 @@ public class CommonsHttpClient3Unmigrated extends DataTable<CommonsHttpClient3Un
         super(recipe,
                 "Commons HttpClient 3.x usage left unmigrated",
                 "Source files that use Commons HttpClient 3.x in a way the migration to HttpClient 4.5.x does not cover, " +
-                "with each reason. Such a file is left on 3.x as a whole.");
+                        "with each reason. Such a file is left on 3.x as a whole.");
     }
 
     @Value

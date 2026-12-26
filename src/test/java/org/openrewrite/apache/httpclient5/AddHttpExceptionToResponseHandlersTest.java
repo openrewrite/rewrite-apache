@@ -29,155 +29,155 @@ class AddHttpExceptionToResponseHandlersTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new AddHttpExceptionToResponseHandlers())
-          .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "httpcore5"));
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "httpcore5"));
     }
 
     @DocumentExample
     @Test
     void declaresHttpExceptionOnHandlersThatReadTheEntity() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.hc.core5.http.ClassicHttpResponse;
-              import org.apache.hc.core5.http.io.HttpClientResponseHandler;
-              import org.apache.hc.core5.http.io.entity.EntityUtils;
+                //language=java
+                java(
+                        """
+                                import org.apache.hc.core5.http.ClassicHttpResponse;
+                                import org.apache.hc.core5.http.io.HttpClientResponseHandler;
+                                import org.apache.hc.core5.http.io.entity.EntityUtils;
 
-              import java.io.IOException;
+                                import java.io.IOException;
 
-              class BodyHandler implements HttpClientResponseHandler<String> {
-                  @Override
-                  public String handleResponse(ClassicHttpResponse response) throws IOException {
-                      return EntityUtils.toString(response.getEntity());
-                  }
-              }
-              """,
-            """
-              import org.apache.hc.core5.http.ClassicHttpResponse;
-              import org.apache.hc.core5.http.HttpException;
-              import org.apache.hc.core5.http.io.HttpClientResponseHandler;
-              import org.apache.hc.core5.http.io.entity.EntityUtils;
+                                class BodyHandler implements HttpClientResponseHandler<String> {
+                                    @Override
+                                    public String handleResponse(ClassicHttpResponse response) throws IOException {
+                                        return EntityUtils.toString(response.getEntity());
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.hc.core5.http.ClassicHttpResponse;
+                                import org.apache.hc.core5.http.HttpException;
+                                import org.apache.hc.core5.http.io.HttpClientResponseHandler;
+                                import org.apache.hc.core5.http.io.entity.EntityUtils;
 
-              import java.io.IOException;
+                                import java.io.IOException;
 
-              class BodyHandler implements HttpClientResponseHandler<String> {
-                  @Override
-                  public String handleResponse(ClassicHttpResponse response) throws IOException, HttpException {
-                      return EntityUtils.toString(response.getEntity());
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              import org.apache.hc.core5.http.ClassicHttpResponse;
-              import org.apache.hc.core5.http.io.HttpClientResponseHandler;
-              import org.apache.hc.core5.http.io.entity.EntityUtils;
+                                class BodyHandler implements HttpClientResponseHandler<String> {
+                                    @Override
+                                    public String handleResponse(ClassicHttpResponse response) throws IOException, HttpException {
+                                        return EntityUtils.toString(response.getEntity());
+                                    }
+                                }
+                                """
+                ),
+                //language=java
+                java(
+                        """
+                                import org.apache.hc.core5.http.ClassicHttpResponse;
+                                import org.apache.hc.core5.http.io.HttpClientResponseHandler;
+                                import org.apache.hc.core5.http.io.entity.EntityUtils;
 
-              import java.io.IOException;
+                                import java.io.IOException;
 
-              class Handlers {
-                  HttpClientResponseHandler<String> bodyOrNull() {
-                      return new HttpClientResponseHandler<String>() {
-                          @Override
-                          public String handleResponse(ClassicHttpResponse response) {
-                              try {
-                                  return EntityUtils.toString(response.getEntity());
-                              } catch (IOException e) {
-                                  return null;
-                              }
-                          }
-                      };
-                  }
-              }
-              """,
-            """
-              import org.apache.hc.core5.http.ClassicHttpResponse;
-              import org.apache.hc.core5.http.HttpException;
-              import org.apache.hc.core5.http.io.HttpClientResponseHandler;
-              import org.apache.hc.core5.http.io.entity.EntityUtils;
+                                class Handlers {
+                                    HttpClientResponseHandler<String> bodyOrNull() {
+                                        return new HttpClientResponseHandler<String>() {
+                                            @Override
+                                            public String handleResponse(ClassicHttpResponse response) {
+                                                try {
+                                                    return EntityUtils.toString(response.getEntity());
+                                                } catch (IOException e) {
+                                                    return null;
+                                                }
+                                            }
+                                        };
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.hc.core5.http.ClassicHttpResponse;
+                                import org.apache.hc.core5.http.HttpException;
+                                import org.apache.hc.core5.http.io.HttpClientResponseHandler;
+                                import org.apache.hc.core5.http.io.entity.EntityUtils;
 
-              import java.io.IOException;
+                                import java.io.IOException;
 
-              class Handlers {
-                  HttpClientResponseHandler<String> bodyOrNull() {
-                      return new HttpClientResponseHandler<String>() {
-                          @Override
-                          public String handleResponse(ClassicHttpResponse response) throws HttpException {
-                              try {
-                                  return EntityUtils.toString(response.getEntity());
-                              } catch (IOException e) {
-                                  return null;
-                              }
-                          }
-                      };
-                  }
-              }
-              """
-          )
+                                class Handlers {
+                                    HttpClientResponseHandler<String> bodyOrNull() {
+                                        return new HttpClientResponseHandler<String>() {
+                                            @Override
+                                            public String handleResponse(ClassicHttpResponse response) throws HttpException {
+                                                try {
+                                                    return EntityUtils.toString(response.getEntity());
+                                                } catch (IOException e) {
+                                                    return null;
+                                                }
+                                            }
+                                        };
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void leavesMethodsThatNeedNoHttpExceptionDeclared() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.hc.core5.http.ClassicHttpResponse;
-              import org.apache.hc.core5.http.HttpEntity;
-              import org.apache.hc.core5.http.ParseException;
-              import org.apache.hc.core5.http.io.HttpClientResponseHandler;
-              import org.apache.hc.core5.http.io.entity.EntityUtils;
+                //language=java
+                java(
+                        """
+                                import org.apache.hc.core5.http.ClassicHttpResponse;
+                                import org.apache.hc.core5.http.HttpEntity;
+                                import org.apache.hc.core5.http.ParseException;
+                                import org.apache.hc.core5.http.io.HttpClientResponseHandler;
+                                import org.apache.hc.core5.http.io.entity.EntityUtils;
 
-              import java.io.IOException;
+                                import java.io.IOException;
 
-              class StatusHandler implements HttpClientResponseHandler<Integer> {
-                  @Override
-                  public Integer handleResponse(ClassicHttpResponse response) {
-                      return response.getCode();
-                  }
+                                class StatusHandler implements HttpClientResponseHandler<Integer> {
+                                    @Override
+                                    public Integer handleResponse(ClassicHttpResponse response) {
+                                        return response.getCode();
+                                    }
 
-                  String body(HttpEntity entity) throws IOException, ParseException {
-                      return EntityUtils.toString(entity);
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              import org.apache.hc.core5.http.ClassicHttpResponse;
-              import org.apache.hc.core5.http.HttpException;
-              import org.apache.hc.core5.http.io.HttpClientResponseHandler;
-              import org.apache.hc.core5.http.io.entity.EntityUtils;
+                                    String body(HttpEntity entity) throws IOException, ParseException {
+                                        return EntityUtils.toString(entity);
+                                    }
+                                }
+                                """
+                ),
+                //language=java
+                java(
+                        """
+                                import org.apache.hc.core5.http.ClassicHttpResponse;
+                                import org.apache.hc.core5.http.HttpException;
+                                import org.apache.hc.core5.http.io.HttpClientResponseHandler;
+                                import org.apache.hc.core5.http.io.entity.EntityUtils;
 
-              import java.io.IOException;
+                                import java.io.IOException;
 
-              class DeclaredHandler implements HttpClientResponseHandler<String> {
-                  @Override
-                  public String handleResponse(ClassicHttpResponse response) throws HttpException, IOException {
-                      return EntityUtils.toString(response.getEntity());
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              import org.apache.hc.core5.http.ClassicHttpResponse;
-              import org.apache.hc.core5.http.io.entity.EntityUtils;
+                                class DeclaredHandler implements HttpClientResponseHandler<String> {
+                                    @Override
+                                    public String handleResponse(ClassicHttpResponse response) throws HttpException, IOException {
+                                        return EntityUtils.toString(response.getEntity());
+                                    }
+                                }
+                                """
+                ),
+                //language=java
+                java(
+                        """
+                                import org.apache.hc.core5.http.ClassicHttpResponse;
+                                import org.apache.hc.core5.http.io.entity.EntityUtils;
 
-              import java.io.IOException;
+                                import java.io.IOException;
 
-              class NotAHandler {
-                  String handleResponse(ClassicHttpResponse response) throws IOException {
-                      return EntityUtils.toString(response.getEntity());
-                  }
-              }
-              """
-          )
+                                class NotAHandler {
+                                    String handleResponse(ClassicHttpResponse response) throws IOException {
+                                        return EntityUtils.toString(response.getEntity());
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

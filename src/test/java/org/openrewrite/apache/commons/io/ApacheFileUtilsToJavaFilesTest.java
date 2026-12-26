@@ -28,8 +28,8 @@ class ApacheFileUtilsToJavaFilesTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .recipe(new ApacheFileUtilsToJavaFiles())
-          .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "commons-io"));
+                .recipe(new ApacheFileUtilsToJavaFiles())
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "commons-io"));
     }
 
     @DocumentExample
@@ -37,51 +37,51 @@ class ApacheFileUtilsToJavaFilesTest implements RewriteTest {
     void convertTest() {
         //language=java
         rewriteRun(
-          java(
-            """
-              import org.apache.commons.io.FileUtils;
+                java(
+                        """
+                                import org.apache.commons.io.FileUtils;
 
-              import java.io.File;
-              import java.nio.charset.Charset;
-              import java.util.List;
+                                import java.io.File;
+                                import java.nio.charset.Charset;
+                                import java.util.List;
 
-              class A {
-                  byte[] readFileBytes(File file) {
-                      return FileUtils.readFileToByteArray(file);
-                  }
-                  List<String> readLines(File file) {
-                      return FileUtils.readLines(file);
-                  }
-                  List<String> readLinesWithCharset(File file, Charset charset) {
-                      return FileUtils.readLines(file, charset);
-                  }
-                  List<String> readLinesWithCharsetId(File file) {
-                      return FileUtils.readLines(file, "UTF_8");
-                  }
-              }
-              """,
-            """
-              import java.io.File;
-              import java.nio.charset.Charset;
-              import java.nio.file.Files;
-              import java.util.List;
+                                class A {
+                                    byte[] readFileBytes(File file) {
+                                        return FileUtils.readFileToByteArray(file);
+                                    }
+                                    List<String> readLines(File file) {
+                                        return FileUtils.readLines(file);
+                                    }
+                                    List<String> readLinesWithCharset(File file, Charset charset) {
+                                        return FileUtils.readLines(file, charset);
+                                    }
+                                    List<String> readLinesWithCharsetId(File file) {
+                                        return FileUtils.readLines(file, "UTF_8");
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.File;
+                                import java.nio.charset.Charset;
+                                import java.nio.file.Files;
+                                import java.util.List;
 
-              class A {
-                  byte[] readFileBytes(File file) {
-                      return Files.readAllBytes(file.toPath());
-                  }
-                  List<String> readLines(File file) {
-                      return Files.readAllLines(file.toPath());
-                  }
-                  List<String> readLinesWithCharset(File file, Charset charset) {
-                      return Files.readAllLines(file.toPath(), charset);
-                  }
-                  List<String> readLinesWithCharsetId(File file) {
-                      return Files.readAllLines(file.toPath(), Charset.forName("UTF_8"));
-                  }
-              }
-              """
-          )
+                                class A {
+                                    byte[] readFileBytes(File file) {
+                                        return Files.readAllBytes(file.toPath());
+                                    }
+                                    List<String> readLines(File file) {
+                                        return Files.readAllLines(file.toPath());
+                                    }
+                                    List<String> readLinesWithCharset(File file, Charset charset) {
+                                        return Files.readAllLines(file.toPath(), charset);
+                                    }
+                                    List<String> readLinesWithCharsetId(File file) {
+                                        return Files.readAllLines(file.toPath(), Charset.forName("UTF_8"));
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

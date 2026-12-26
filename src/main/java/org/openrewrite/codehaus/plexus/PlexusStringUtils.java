@@ -32,7 +32,7 @@ public class PlexusStringUtils {
     public static class Abbreviate {
         @BeforeTemplate
         String before(@Matches(RepeatableArgumentMatcher.class) String s,
-                      @Matches(RepeatableArgumentMatcher.class) int width) {
+                @Matches(RepeatableArgumentMatcher.class) int width) {
             return StringUtils.abbreviate(s, width);
         }
 
@@ -109,7 +109,7 @@ public class PlexusStringUtils {
     public static class EqualsIgnoreCase {
         @BeforeTemplate
         boolean before(@Matches(RepeatableArgumentMatcher.class) String s,
-                       @Matches(RepeatableArgumentMatcher.class) String other) {
+                @Matches(RepeatableArgumentMatcher.class) String other) {
             return StringUtils.equalsIgnoreCase(s, other);
         }
 
@@ -155,8 +155,8 @@ public class PlexusStringUtils {
     public static class Replace {
         @BeforeTemplate
         String before(@Matches(RepeatableArgumentMatcher.class) String s,
-                      @Matches(RepeatableArgumentMatcher.class) String search,
-                      @Matches(RepeatableArgumentMatcher.class) String replacement) {
+                @Matches(RepeatableArgumentMatcher.class) String search,
+                @Matches(RepeatableArgumentMatcher.class) String replacement) {
             return StringUtils.replace(s, search, replacement);
         }
 

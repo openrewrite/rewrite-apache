@@ -33,184 +33,184 @@ class MigrateRandomAccessReadsTest implements RewriteTest {
     @Test
     void readers() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.pdfbox.io.MemoryUsageSetting;
-              import org.apache.pdfbox.io.RandomAccessBuffer;
-              import org.apache.pdfbox.io.RandomAccessBufferedFileInputStream;
-              import org.apache.pdfbox.io.RandomAccessFile;
-              import org.apache.pdfbox.io.ScratchFile;
-              import org.apache.pdfbox.pdfparser.PDFParser;
+                //language=java
+                java(
+                        """
+                                import org.apache.pdfbox.io.MemoryUsageSetting;
+                                import org.apache.pdfbox.io.RandomAccessBuffer;
+                                import org.apache.pdfbox.io.RandomAccessBufferedFileInputStream;
+                                import org.apache.pdfbox.io.RandomAccessFile;
+                                import org.apache.pdfbox.io.ScratchFile;
+                                import org.apache.pdfbox.pdfparser.PDFParser;
 
-              import java.io.File;
-              import java.io.IOException;
-              import java.io.InputStream;
+                                import java.io.File;
+                                import java.io.IOException;
+                                import java.io.InputStream;
 
-              class A {
-                  void parse(File file, InputStream in, byte[] bytes) throws IOException {
-                      new PDFParser(new RandomAccessFile(file, "r"));
-                      new PDFParser(new RandomAccessBufferedFileInputStream(in), new ScratchFile(MemoryUsageSetting.setupTempFileOnly()));
-                      new PDFParser(new RandomAccessBuffer(bytes), "secret");
-                      new PDFParser(new RandomAccessBuffer(in));
-                      new RandomAccessBuffer().close();
-                      RandomAccessBuffer buffer = new RandomAccessBuffer();
-                      buffer.write(bytes);
-                  }
-              }
-              """,
-            """
-              import org.apache.pdfbox.io.RandomAccessReadBuffer;
-              import org.apache.pdfbox.io.RandomAccessReadBufferedFile;
-              import org.apache.pdfbox.io.RandomAccessReadWriteBuffer;
-              import org.apache.pdfbox.pdfparser.PDFParser;
+                                class A {
+                                    void parse(File file, InputStream in, byte[] bytes) throws IOException {
+                                        new PDFParser(new RandomAccessFile(file, "r"));
+                                        new PDFParser(new RandomAccessBufferedFileInputStream(in), new ScratchFile(MemoryUsageSetting.setupTempFileOnly()));
+                                        new PDFParser(new RandomAccessBuffer(bytes), "secret");
+                                        new PDFParser(new RandomAccessBuffer(in));
+                                        new RandomAccessBuffer().close();
+                                        RandomAccessBuffer buffer = new RandomAccessBuffer();
+                                        buffer.write(bytes);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.pdfbox.io.RandomAccessReadBuffer;
+                                import org.apache.pdfbox.io.RandomAccessReadBufferedFile;
+                                import org.apache.pdfbox.io.RandomAccessReadWriteBuffer;
+                                import org.apache.pdfbox.pdfparser.PDFParser;
 
-              import java.io.File;
-              import java.io.IOException;
-              import java.io.InputStream;
+                                import java.io.File;
+                                import java.io.IOException;
+                                import java.io.InputStream;
 
-              class A {
-                  void parse(File file, InputStream in, byte[] bytes) throws IOException {
-                      new PDFParser(new RandomAccessReadBufferedFile(file));
-                      new PDFParser(new RandomAccessReadBuffer(in));
-                      new PDFParser(new RandomAccessReadBuffer(bytes), "secret");
-                      new PDFParser(new RandomAccessReadBuffer(in));
-                      new RandomAccessReadWriteBuffer().close();
-                      RandomAccessReadWriteBuffer buffer = new RandomAccessReadWriteBuffer();
-                      buffer.write(bytes);
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void parse(File file, InputStream in, byte[] bytes) throws IOException {
+                                        new PDFParser(new RandomAccessReadBufferedFile(file));
+                                        new PDFParser(new RandomAccessReadBuffer(in));
+                                        new PDFParser(new RandomAccessReadBuffer(bytes), "secret");
+                                        new PDFParser(new RandomAccessReadBuffer(in));
+                                        new RandomAccessReadWriteBuffer().close();
+                                        RandomAccessReadWriteBuffer buffer = new RandomAccessReadWriteBuffer();
+                                        buffer.write(bytes);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void fontParsers() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.fontbox.ttf.OTFParser;
-              import org.apache.fontbox.ttf.OpenTypeFont;
-              import org.apache.fontbox.ttf.TTFParser;
-              import org.apache.fontbox.ttf.TrueTypeFont;
+                //language=java
+                java(
+                        """
+                                import org.apache.fontbox.ttf.OTFParser;
+                                import org.apache.fontbox.ttf.OpenTypeFont;
+                                import org.apache.fontbox.ttf.TTFParser;
+                                import org.apache.fontbox.ttf.TrueTypeFont;
 
-              import java.io.File;
-              import java.io.IOException;
-              import java.io.InputStream;
+                                import java.io.File;
+                                import java.io.IOException;
+                                import java.io.InputStream;
 
-              class A {
-                  void parse(File file, InputStream in, String path) throws IOException {
-                      TrueTypeFont a = new TTFParser().parse(file);
-                      TrueTypeFont b = new TTFParser().parse(in);
-                      OpenTypeFont c = new OTFParser().parse(path);
-                  }
-              }
-              """,
-            """
-              import org.apache.fontbox.ttf.OTFParser;
-              import org.apache.fontbox.ttf.OpenTypeFont;
-              import org.apache.fontbox.ttf.TTFParser;
-              import org.apache.fontbox.ttf.TrueTypeFont;
-              import org.apache.pdfbox.io.RandomAccessReadBuffer;
-              import org.apache.pdfbox.io.RandomAccessReadBufferedFile;
+                                class A {
+                                    void parse(File file, InputStream in, String path) throws IOException {
+                                        TrueTypeFont a = new TTFParser().parse(file);
+                                        TrueTypeFont b = new TTFParser().parse(in);
+                                        OpenTypeFont c = new OTFParser().parse(path);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.fontbox.ttf.OTFParser;
+                                import org.apache.fontbox.ttf.OpenTypeFont;
+                                import org.apache.fontbox.ttf.TTFParser;
+                                import org.apache.fontbox.ttf.TrueTypeFont;
+                                import org.apache.pdfbox.io.RandomAccessReadBuffer;
+                                import org.apache.pdfbox.io.RandomAccessReadBufferedFile;
 
-              import java.io.File;
-              import java.io.IOException;
-              import java.io.InputStream;
+                                import java.io.File;
+                                import java.io.IOException;
+                                import java.io.InputStream;
 
-              class A {
-                  void parse(File file, InputStream in, String path) throws IOException {
-                      TrueTypeFont a = new TTFParser().parse(new RandomAccessReadBufferedFile(file));
-                      TrueTypeFont b = new TTFParser().parse(new RandomAccessReadBuffer(in));
-                      OpenTypeFont c = new OTFParser().parse(new RandomAccessReadBufferedFile(path));
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void parse(File file, InputStream in, String path) throws IOException {
+                                        TrueTypeFont a = new TTFParser().parse(new RandomAccessReadBufferedFile(file));
+                                        TrueTypeFont b = new TTFParser().parse(new RandomAccessReadBuffer(in));
+                                        OpenTypeFont c = new OTFParser().parse(new RandomAccessReadBufferedFile(path));
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void mergerSources() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.pdfbox.multipdf.PDFMergerUtility;
+                //language=java
+                java(
+                        """
+                                import org.apache.pdfbox.multipdf.PDFMergerUtility;
 
-              import java.io.ByteArrayInputStream;
-              import java.io.InputStream;
+                                import java.io.ByteArrayInputStream;
+                                import java.io.InputStream;
 
-              class A {
-                  void add(PDFMergerUtility merger, byte[] pdf) {
-                      merger.addSource(new ByteArrayInputStream(pdf));
-                  }
+                                class A {
+                                    void add(PDFMergerUtility merger, byte[] pdf) {
+                                        merger.addSource(new ByteArrayInputStream(pdf));
+                                    }
 
-                  void addOrFail(PDFMergerUtility merger, InputStream in) throws Exception {
-                      merger.addSource(in);
-                  }
-              }
-              """,
-            """
-              import org.apache.pdfbox.io.RandomAccessReadBuffer;
-              import org.apache.pdfbox.multipdf.PDFMergerUtility;
+                                    void addOrFail(PDFMergerUtility merger, InputStream in) throws Exception {
+                                        merger.addSource(in);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.pdfbox.io.RandomAccessReadBuffer;
+                                import org.apache.pdfbox.multipdf.PDFMergerUtility;
 
-              import java.io.InputStream;
+                                import java.io.InputStream;
 
-              class A {
-                  void add(PDFMergerUtility merger, byte[] pdf) {
-                      merger.addSource(new RandomAccessReadBuffer(pdf));
-                  }
+                                class A {
+                                    void add(PDFMergerUtility merger, byte[] pdf) {
+                                        merger.addSource(new RandomAccessReadBuffer(pdf));
+                                    }
 
-                  void addOrFail(PDFMergerUtility merger, InputStream in) throws Exception {
-                      merger.addSource(new RandomAccessReadBuffer(in));
-                  }
-              }
-              """
-          )
+                                    void addOrFail(PDFMergerUtility merger, InputStream in) throws Exception {
+                                        merger.addSource(new RandomAccessReadBuffer(in));
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void leaveStreamSourceWhereReadingCouldFail() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.pdfbox.multipdf.PDFMergerUtility;
+                //language=java
+                java(
+                        """
+                                import org.apache.pdfbox.multipdf.PDFMergerUtility;
 
-              import java.io.InputStream;
+                                import java.io.InputStream;
 
-              class A {
-                  void add(PDFMergerUtility merger, InputStream in) {
-                      merger.addSource(in);
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void add(PDFMergerUtility merger, InputStream in) {
+                                        merger.addSource(in);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepReadWriteFile() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.pdfbox.io.RandomAccessFile;
+                //language=java
+                java(
+                        """
+                                import org.apache.pdfbox.io.RandomAccessFile;
 
-              import java.io.File;
-              import java.io.IOException;
+                                import java.io.File;
+                                import java.io.IOException;
 
-              class A {
-                  void open(File file) throws IOException {
-                      new RandomAccessFile(file, "rw").close();
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void open(File file) throws IOException {
+                                        new RandomAccessFile(file, "rw").close();
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

@@ -52,8 +52,8 @@ public class SystemUtilsIsJavaVersionAtLeastToJavaVersion extends Recipe {
 
     @Getter
     final String description = "Commons Lang 2.x compared Java versions as a `float` such as `1.4f` or an `int` such " +
-                               "as `140`; Commons Lang 3.x only accepts a `JavaVersion`. Calls whose argument is not a " +
-                               "literal that names a `JavaVersion` constant are left alone.";
+            "as `140`; Commons Lang 3.x only accepts a `JavaVersion`. Calls whose argument is not a " +
+            "literal that names a `JavaVersion` constant are left alone.";
 
     @Getter
     final Set<String> tags = new HashSet<>(Arrays.asList("apache", "commons", "lang"));

@@ -100,7 +100,7 @@ public class MigrateDocumentLoading extends Recipe {
                             if (memoryUsageSetting) {
                                 template.streamCache(argument);
                             } else if (i == 0 && "loadPDF".equals(loaderMethod) &&
-                                       TypeUtils.isOfClassType(parameterType, "java.io.InputStream")) {
+                                    TypeUtils.isOfClassType(parameterType, "java.io.InputStream")) {
                                 template.code("new ").type(RANDOM_ACCESS_READ_BUFFER).code("(")
                                         .expression(argument, parameterType).code(")");
                             } else {

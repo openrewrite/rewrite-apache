@@ -28,156 +28,156 @@ class AddTimeUnitArgumentTest implements RewriteTest {
     //language=java
     private static final SourceSpecs stubCode = java(
             """
-      import java.util.concurrent.TimeUnit;
+                    import java.util.concurrent.TimeUnit;
 
-      class A {
-          private long value;
-          private float foo;
-          private TimeUnit timeunit;
+                    class A {
+                        private long value;
+                        private float foo;
+                        private TimeUnit timeunit;
 
-          A method(int value) {
-              this.value = value;
-              this.timeunit = TimeUnit.MILLISECONDS;
-              return this;
-          }
+                        A method(int value) {
+                            this.value = value;
+                            this.timeunit = TimeUnit.MILLISECONDS;
+                            return this;
+                        }
 
-          A method(long value, TimeUnit timeunit) {
-              this.value = value;
-              this.timeunit = timeunit;
-              return this;
-          }
+                        A method(long value, TimeUnit timeunit) {
+                            this.value = value;
+                            this.timeunit = timeunit;
+                            return this;
+                        }
 
-          A method(int value, float foo) {
-              this.value = value;
-              this.foo = foo;
-              this.timeunit = TimeUnit.MILLISECONDS;
-              return this;
-          }
+                        A method(int value, float foo) {
+                            this.value = value;
+                            this.foo = foo;
+                            this.timeunit = TimeUnit.MILLISECONDS;
+                            return this;
+                        }
 
-          A method(long value, float foo, TimeUnit timeunit) {
-              this.value = value;
-              this.foo = foo;
-              this.timeunit = timeunit;
-              return this;
-          }
-      }
-      """ );
+                        A method(long value, float foo, TimeUnit timeunit) {
+                            this.value = value;
+                            this.foo = foo;
+                            this.timeunit = timeunit;
+                            return this;
+                        }
+                    }
+                    """);
 
     @DocumentExample
     @Test
     void addTimeUnitDefaultMilliseconds() {
         rewriteRun(
-          spec -> spec.recipe(new AddTimeUnitArgument("A method(int)", null)),
-          stubCode,
-          //language=java
-          java(
-                """
-            class B {
-                void test() {
-                    A a = new A();
-                    a.method(100);
-                }
-            }
-            """,
-          """
-            import java.util.concurrent.TimeUnit;
+                spec -> spec.recipe(new AddTimeUnitArgument("A method(int)", null)),
+                stubCode,
+                //language=java
+                java(
+                        """
+                                class B {
+                                    void test() {
+                                        A a = new A();
+                                        a.method(100);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.concurrent.TimeUnit;
 
-            class B {
-                void test() {
-                    A a = new A();
-                    a.method(100, TimeUnit.MILLISECONDS);
-                }
-            }
-            """
-          )
+                                class B {
+                                    void test() {
+                                        A a = new A();
+                                        a.method(100, TimeUnit.MILLISECONDS);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void addTimeUnitSpecificTimeUnit() {
         rewriteRun(
-          spec -> spec.recipe(new AddTimeUnitArgument("A method(int)", TimeUnit.SECONDS)),
-          stubCode,
-          //language=java
-          java(
-                """
-            class B {
-                void test() {
-                    A a = new A();
-                    a.method(100);
-                }
-            }
-            """,
-          """
-            import java.util.concurrent.TimeUnit;
+                spec -> spec.recipe(new AddTimeUnitArgument("A method(int)", TimeUnit.SECONDS)),
+                stubCode,
+                //language=java
+                java(
+                        """
+                                class B {
+                                    void test() {
+                                        A a = new A();
+                                        a.method(100);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.concurrent.TimeUnit;
 
-            class B {
-                void test() {
-                    A a = new A();
-                    a.method(100, TimeUnit.SECONDS);
-                }
-            }
-            """
-          )
+                                class B {
+                                    void test() {
+                                        A a = new A();
+                                        a.method(100, TimeUnit.SECONDS);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void arithmeticTimeoutArgument() {
         rewriteRun(
-          spec -> spec.recipe(new AddTimeUnitArgument("A method(int)", null)),
-          stubCode,
-          //language=java
-          java(
-                """
-            class B {
-                void test() {
-                    A a = new A();
-                    a.method(60 * 1000);
-                }
-            }
-            """,
-          """
-            import java.util.concurrent.TimeUnit;
+                spec -> spec.recipe(new AddTimeUnitArgument("A method(int)", null)),
+                stubCode,
+                //language=java
+                java(
+                        """
+                                class B {
+                                    void test() {
+                                        A a = new A();
+                                        a.method(60 * 1000);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.concurrent.TimeUnit;
 
-            class B {
-                void test() {
-                    A a = new A();
-                    a.method(60 * 1000, TimeUnit.MILLISECONDS);
-                }
-            }
-            """
-          )
+                                class B {
+                                    void test() {
+                                        A a = new A();
+                                        a.method(60 * 1000, TimeUnit.MILLISECONDS);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doesModifyMethodsWithMoreThanOneArgument() {
         rewriteRun(
-          spec -> spec.recipe(new AddTimeUnitArgument("A method(int, float)", null)),
-          //language=java
-          stubCode,
-          //language=java
-          java(
-                """
-            class B {
-                void test() {
-                    A a = new A();
-                    a.method(100, 1.0f);
-                }
-            }
-            """,
-          """
-            import java.util.concurrent.TimeUnit;
+                spec -> spec.recipe(new AddTimeUnitArgument("A method(int, float)", null)),
+                //language=java
+                stubCode,
+                //language=java
+                java(
+                        """
+                                class B {
+                                    void test() {
+                                        A a = new A();
+                                        a.method(100, 1.0f);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.concurrent.TimeUnit;
 
-            class B {
-                void test() {
-                    A a = new A();
-                    a.method(100, 1.0f, TimeUnit.MILLISECONDS);
-                }
-            }
-            """
-          )
+                                class B {
+                                    void test() {
+                                        A a = new A();
+                                        a.method(100, 1.0f, TimeUnit.MILLISECONDS);
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

@@ -29,56 +29,56 @@ class MigratePoolingHttpClientConnectionManagerCloseTest implements RewriteTest 
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
-            "httpclient-4",
-            "httpcore-4",
-            "httpclient5",
-            "httpcore5"))
-          .recipeFromResources("org.openrewrite.apache.httpclient5.UpgradeApacheHttpClient_5");
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
+                        "httpclient-4",
+                        "httpcore-4",
+                        "httpclient5",
+                        "httpcore5"))
+                .recipeFromResources("org.openrewrite.apache.httpclient5.UpgradeApacheHttpClient_5");
     }
 
     @DocumentExample
     @Test
     void closeExpiredAndIdleConnections() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.http.impl.conn.PoolingHttpClientConnectionManager;
+                //language=java
+                java(
+                        """
+                                import org.apache.http.impl.conn.PoolingHttpClientConnectionManager;
 
-              import java.util.List;
-              import java.util.concurrent.TimeUnit;
+                                import java.util.List;
+                                import java.util.concurrent.TimeUnit;
 
-              class A {
-                  private static final int CLOSE_IDLE_TIME_S = 30;
+                                class A {
+                                    private static final int CLOSE_IDLE_TIME_S = 30;
 
-                  void evict(List<PoolingHttpClientConnectionManager> connectionManagers) {
-                      for (PoolingHttpClientConnectionManager connectionManager : connectionManagers) {
-                          connectionManager.closeExpiredConnections();
-                          connectionManager.closeIdleConnections(CLOSE_IDLE_TIME_S, TimeUnit.SECONDS);
-                      }
-                  }
-              }
-              """,
-            """
-              import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
-              import org.apache.hc.core5.util.TimeValue;
+                                    void evict(List<PoolingHttpClientConnectionManager> connectionManagers) {
+                                        for (PoolingHttpClientConnectionManager connectionManager : connectionManagers) {
+                                            connectionManager.closeExpiredConnections();
+                                            connectionManager.closeIdleConnections(CLOSE_IDLE_TIME_S, TimeUnit.SECONDS);
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+                                import org.apache.hc.core5.util.TimeValue;
 
-              import java.util.List;
-              import java.util.concurrent.TimeUnit;
+                                import java.util.List;
+                                import java.util.concurrent.TimeUnit;
 
-              class A {
-                  private static final int CLOSE_IDLE_TIME_S = 30;
+                                class A {
+                                    private static final int CLOSE_IDLE_TIME_S = 30;
 
-                  void evict(List<PoolingHttpClientConnectionManager> connectionManagers) {
-                      for (PoolingHttpClientConnectionManager connectionManager : connectionManagers) {
-                          connectionManager.closeExpired();
-                          connectionManager.closeIdle(TimeValue.of(CLOSE_IDLE_TIME_S, TimeUnit.SECONDS));
-                      }
-                  }
-              }
-              """
-          )
+                                    void evict(List<PoolingHttpClientConnectionManager> connectionManagers) {
+                                        for (PoolingHttpClientConnectionManager connectionManager : connectionManagers) {
+                                            connectionManager.closeExpired();
+                                            connectionManager.closeIdle(TimeValue.of(CLOSE_IDLE_TIME_S, TimeUnit.SECONDS));
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

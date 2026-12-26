@@ -33,7 +33,7 @@ public class ReplaceSetCellType extends Recipe {
 
     @Getter
     final String description = "`Cell.setCellType()` can be configured with either an integer or a the `CellType` enumeration. " +
-      "It is clearer and less error-prone to use the `CellType` enumeration, so this recipe converts all `setCellType()` calls to use it.";
+            "It is clearer and less error-prone to use the `CellType` enumeration, so this recipe converts all `setCellType()` calls to use it.";
 
     private static final MethodMatcher SET_CELL_TYPE = new MethodMatcher("org.apache.poi.ss.usermodel.Cell#setCellType(..)");
 
@@ -92,8 +92,8 @@ public class ReplaceSetCellType extends Recipe {
                 }
                 JavaTemplate.Matcher matcher;
                 if ((matcher = numericLiteral.matcher(c)).find() ||
-                    (matcher = numericField.matcher(c)).find() ||
-                    (matcher = numericStaticField.matcher(c)).find()) {
+                        (matcher = numericField.matcher(c)).find() ||
+                        (matcher = numericStaticField.matcher(c)).find()) {
                     maybeAddImport("org.apache.poi.ss.usermodel.CellType");
                     m = JavaTemplate.builder("#{cell:any(org.apache.poi.ss.usermodel.Cell)}.setCellType(CellType.NUMERIC);")
                             .imports("org.apache.poi.ss.usermodel.CellType")
@@ -123,8 +123,8 @@ public class ReplaceSetCellType extends Recipe {
                 }
                 JavaTemplate.Matcher matcher;
                 if ((matcher = stringLiteral.matcher(c)).find() ||
-                    (matcher = stringField.matcher(c)).find() ||
-                    (matcher = stringStaticField.matcher(c)).find()) {
+                        (matcher = stringField.matcher(c)).find() ||
+                        (matcher = stringStaticField.matcher(c)).find()) {
                     maybeAddImport("org.apache.poi.ss.usermodel.CellType");
                     m = JavaTemplate.builder("#{cell:any(org.apache.poi.ss.usermodel.Cell)}.setCellType(CellType.STRING);")
                             .imports("org.apache.poi.ss.usermodel.CellType")
@@ -155,8 +155,8 @@ public class ReplaceSetCellType extends Recipe {
                 }
                 JavaTemplate.Matcher matcher;
                 if ((matcher = formulaLiteral.matcher(c)).find() ||
-                    (matcher = formulaField.matcher(c)).find() ||
-                    (matcher = formulaStaticField.matcher(c)).find()) {
+                        (matcher = formulaField.matcher(c)).find() ||
+                        (matcher = formulaStaticField.matcher(c)).find()) {
                     maybeAddImport("org.apache.poi.ss.usermodel.CellType");
                     m = JavaTemplate.builder("#{cell:any(org.apache.poi.ss.usermodel.Cell)}.setCellType(CellType.FORMULA);")
                             .imports("org.apache.poi.ss.usermodel.CellType")
@@ -187,8 +187,8 @@ public class ReplaceSetCellType extends Recipe {
                 }
                 JavaTemplate.Matcher matcher;
                 if ((matcher = blankLiteral.matcher(c)).find() ||
-                    (matcher = blankField.matcher(c)).find() ||
-                    (matcher = blankStaticField.matcher(c)).find()) {
+                        (matcher = blankField.matcher(c)).find() ||
+                        (matcher = blankStaticField.matcher(c)).find()) {
                     maybeAddImport("org.apache.poi.ss.usermodel.CellType");
                     m = JavaTemplate.builder("#{cell:any(org.apache.poi.ss.usermodel.Cell)}.setCellType(CellType.BLANK);")
                             .imports("org.apache.poi.ss.usermodel.CellType")
@@ -219,8 +219,8 @@ public class ReplaceSetCellType extends Recipe {
                 }
                 JavaTemplate.Matcher matcher;
                 if ((matcher = booleanLiteral.matcher(c)).find() ||
-                    (matcher = booleanField.matcher(c)).find() ||
-                    (matcher = booleanStaticField.matcher(c)).find()) {
+                        (matcher = booleanField.matcher(c)).find() ||
+                        (matcher = booleanStaticField.matcher(c)).find()) {
                     maybeAddImport("org.apache.poi.ss.usermodel.CellType");
                     m = JavaTemplate.builder("#{cell:any(org.apache.poi.ss.usermodel.Cell)}.setCellType(CellType.BOOLEAN);")
                             .imports("org.apache.poi.ss.usermodel.CellType")
@@ -251,8 +251,8 @@ public class ReplaceSetCellType extends Recipe {
                 }
                 JavaTemplate.Matcher matcher;
                 if ((matcher = errorLiteral.matcher(c)).find() ||
-                    (matcher = errorField.matcher(c)).find() ||
-                    (matcher = errorStaticField.matcher(c)).find()) {
+                        (matcher = errorField.matcher(c)).find() ||
+                        (matcher = errorStaticField.matcher(c)).find()) {
                     maybeAddImport("org.apache.poi.ss.usermodel.CellType");
                     m = JavaTemplate.builder("#{cell:any(org.apache.poi.ss.usermodel.Cell)}.setCellType(CellType.ERROR);")
                             .imports("org.apache.poi.ss.usermodel.CellType")

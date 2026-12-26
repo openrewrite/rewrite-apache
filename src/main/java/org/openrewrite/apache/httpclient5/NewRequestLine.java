@@ -35,10 +35,10 @@ public class NewRequestLine extends Recipe {
     String displayName = "Replaces deprecated `HttpRequestBase::getRequestLine()`";
 
     String description = "`HttpRequestBase::getStatusLine()` was deprecated in 4.x, " +
-                "so we replace it with `new RequestLine(HttpRequest)`. " +
-                "Ideally we will try to simply method chains for `getMethod`, `getUri` and `getProtocolVersion`, " +
-                "but there are some scenarios where `RequestLine` object is assigned or used directly, and we need to " +
-                "instantiate the object.";
+            "so we replace it with `new RequestLine(HttpRequest)`. " +
+            "Ideally we will try to simply method chains for `getMethod`, `getUri` and `getProtocolVersion`, " +
+            "but there are some scenarios where `RequestLine` object is assigned or used directly, and we need to " +
+            "instantiate the object.";
 
     private static final MethodMatcher MATCHER = new MethodMatcher("org.apache.http.client.methods.HttpRequestBase getRequestLine()");
 

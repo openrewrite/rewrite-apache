@@ -28,81 +28,81 @@ class StringEscapeUtilsWriterMethodsToCommonsTextTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
-            "commons-lang-2",
-            "commons-lang3",
-            "commons-text"))
-          .recipe(new StringEscapeUtilsWriterMethodsToCommonsText());
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
+                        "commons-lang-2",
+                        "commons-lang3",
+                        "commons-text"))
+                .recipe(new StringEscapeUtilsWriterMethodsToCommonsText());
     }
 
     @DocumentExample
     @Test
     void escapeXmlIntoWriter() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.commons.lang.StringEscapeUtils;
+                //language=java
+                java(
+                        """
+                                import org.apache.commons.lang.StringEscapeUtils;
 
-              import java.io.IOException;
-              import java.io.Writer;
+                                import java.io.IOException;
+                                import java.io.Writer;
 
-              class A {
-                  void f(Writer out, String url) throws IOException {
-                      StringEscapeUtils.escapeXml(out, url);
-                  }
-              }
-              """,
-            """
-              import org.apache.commons.text.StringEscapeUtils;
+                                class A {
+                                    void f(Writer out, String url) throws IOException {
+                                        StringEscapeUtils.escapeXml(out, url);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.commons.text.StringEscapeUtils;
 
-              import java.io.IOException;
-              import java.io.Writer;
+                                import java.io.IOException;
+                                import java.io.Writer;
 
-              class A {
-                  void f(Writer out, String url) throws IOException {
-                      StringEscapeUtils.ESCAPE_XML10.translate(url, out);
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void f(Writer out, String url) throws IOException {
+                                        StringEscapeUtils.ESCAPE_XML10.translate(url, out);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void otherMethodsAndKeepsStringVariants() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.commons.lang.StringEscapeUtils;
+                //language=java
+                java(
+                        """
+                                import org.apache.commons.lang.StringEscapeUtils;
 
-              import java.io.IOException;
-              import java.io.Writer;
+                                import java.io.IOException;
+                                import java.io.Writer;
 
-              class A {
-                  String f(Writer out, String s) throws IOException {
-                      StringEscapeUtils.unescapeHtml(out, s);
-                      StringEscapeUtils.escapeJavaScript(out, s);
-                      return StringEscapeUtils.escapeHtml(s);
-                  }
-              }
-              """,
-            """
-              import org.apache.commons.lang.StringEscapeUtils;
+                                class A {
+                                    String f(Writer out, String s) throws IOException {
+                                        StringEscapeUtils.unescapeHtml(out, s);
+                                        StringEscapeUtils.escapeJavaScript(out, s);
+                                        return StringEscapeUtils.escapeHtml(s);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.commons.lang.StringEscapeUtils;
 
-              import java.io.IOException;
-              import java.io.Writer;
+                                import java.io.IOException;
+                                import java.io.Writer;
 
-              class A {
-                  String f(Writer out, String s) throws IOException {
-                      org.apache.commons.text.StringEscapeUtils.UNESCAPE_HTML4.translate(s, out);
-                      org.apache.commons.text.StringEscapeUtils.ESCAPE_ECMASCRIPT.translate(s, out);
-                      return StringEscapeUtils.escapeHtml(s);
-                  }
-              }
-              """
-          )
+                                class A {
+                                    String f(Writer out, String s) throws IOException {
+                                        org.apache.commons.text.StringEscapeUtils.UNESCAPE_HTML4.translate(s, out);
+                                        org.apache.commons.text.StringEscapeUtils.ESCAPE_ECMASCRIPT.translate(s, out);
+                                        return StringEscapeUtils.escapeHtml(s);
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

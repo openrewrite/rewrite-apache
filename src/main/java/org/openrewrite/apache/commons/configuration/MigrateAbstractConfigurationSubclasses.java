@@ -80,7 +80,7 @@ public class MigrateAbstractConfigurationSubclasses extends Recipe {
                 J.ClassDeclaration c = super.visitClassDeclaration(classDecl, ctx);
                 JavaType.FullyQualified type = c.getType();
                 if (type == null || !extendsAbstractConfiguration(type) ||
-                    c.getKind() != J.ClassDeclaration.Kind.Type.Class) {
+                        c.getKind() != J.ClassDeclaration.Kind.Type.Class) {
                     return c;
                 }
                 Set<String> declared = new HashSet<>();
@@ -91,7 +91,7 @@ public class MigrateAbstractConfigurationSubclasses extends Recipe {
                 }
                 JavaType.FullyQualified supertype = type.getSupertype();
                 if (c.hasModifier(J.Modifier.Type.Abstract) || supertype == null ||
-                    !ABSTRACT_CONFIGURATION.equals(supertype.getFullyQualifiedName())) {
+                        !ABSTRACT_CONFIGURATION.equals(supertype.getFullyQualifiedName())) {
                     return c;
                 }
                 // 2.x made these abstract, which 1.x either had a default for or didn't have
@@ -136,7 +136,7 @@ public class MigrateAbstractConfigurationSubclasses extends Recipe {
                 JavaType.Method type = m.getMethodType();
                 String rename = type == null ? null : RENAMES.get(signature(type));
                 if (enclosing == null || rename == null || !type.getDeclaringType().getFullyQualifiedName().startsWith(PACKAGE) ||
-                    !overrides(enclosing, type)) {
+                        !overrides(enclosing, type)) {
                     return m;
                 }
                 JavaType.Method renamed = type.withName(rename);

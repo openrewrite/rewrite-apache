@@ -30,78 +30,78 @@ class MigrateStringEntityStringCharsetConstructorTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "httpcore-4"))
-          .recipeFromResources("org.openrewrite.apache.httpclient5.UpgradeApacheHttpClient_5");
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "httpcore-4"))
+                .recipeFromResources("org.openrewrite.apache.httpclient5.UpgradeApacheHttpClient_5");
     }
 
     @DocumentExample
     @Test
     void migratesWithin4xIfNotAlreadyMigratedTo5x() {
         rewriteRun(
-          spec -> spec.recipe(new MigrateStringEntityStringCharsetConstructor()),
-          //language=java
-          java(
-            """
-              import org.apache.http.entity.StringEntity;
+                spec -> spec.recipe(new MigrateStringEntityStringCharsetConstructor()),
+                //language=java
+                java(
+                        """
+                                import org.apache.http.entity.StringEntity;
 
-              class A {
-                  void method() {
-                      StringEntity utf8Entity = new StringEntity("a", "utf-8");
-                      StringEntity utf16Entity = new StringEntity("b", "utf-16");
-                      StringEntity anotherEntity = new StringEntity("utf-8", "utf-8");
-                  }
-              }
-              """,
-            """
-              import org.apache.http.entity.StringEntity;
+                                class A {
+                                    void method() {
+                                        StringEntity utf8Entity = new StringEntity("a", "utf-8");
+                                        StringEntity utf16Entity = new StringEntity("b", "utf-16");
+                                        StringEntity anotherEntity = new StringEntity("utf-8", "utf-8");
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.http.entity.StringEntity;
 
-              import java.nio.charset.StandardCharsets;
+                                import java.nio.charset.StandardCharsets;
 
-              class A {
-                  void method() {
-                      StringEntity utf8Entity = new StringEntity("a", StandardCharsets.UTF_8);
-                      StringEntity utf16Entity = new StringEntity("b", StandardCharsets.UTF_16);
-                      StringEntity anotherEntity = new StringEntity("utf-8", StandardCharsets.UTF_8);
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void method() {
+                                        StringEntity utf8Entity = new StringEntity("a", StandardCharsets.UTF_8);
+                                        StringEntity utf16Entity = new StringEntity("b", StandardCharsets.UTF_16);
+                                        StringEntity anotherEntity = new StringEntity("utf-8", StandardCharsets.UTF_8);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void migratesCharsetLiteralInConstructorToCharset() {
         rewriteRun(
-          // The call keeps the type of HttpCore 4's StringEntity(String, String) though its charset argument is a Charset
-          spec -> spec.afterParser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "httpcore5"))
-            .recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(ParserTypes.Off).build()),
-          //language=java
-          java(
-            """
-              import org.apache.http.entity.StringEntity;
+                // The call keeps the type of HttpCore 4's StringEntity(String, String) though its charset argument is a Charset
+                spec -> spec.afterParser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "httpcore5"))
+                        .recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(ParserTypes.Off).build()),
+                //language=java
+                java(
+                        """
+                                import org.apache.http.entity.StringEntity;
 
-              class A {
-                  void method() {
-                      StringEntity utf8Entity = new StringEntity("a", "utf-8");
-                      StringEntity utf16Entity = new StringEntity("b", "utf-16");
-                      StringEntity anotherEntity = new StringEntity("utf-8", "utf-8");
-                  }
-              }
-              """,
-            """
-              import org.apache.hc.core5.http.io.entity.StringEntity;
+                                class A {
+                                    void method() {
+                                        StringEntity utf8Entity = new StringEntity("a", "utf-8");
+                                        StringEntity utf16Entity = new StringEntity("b", "utf-16");
+                                        StringEntity anotherEntity = new StringEntity("utf-8", "utf-8");
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.hc.core5.http.io.entity.StringEntity;
 
-              import java.nio.charset.StandardCharsets;
+                                import java.nio.charset.StandardCharsets;
 
-              class A {
-                  void method() {
-                      StringEntity utf8Entity = new StringEntity("a", StandardCharsets.UTF_8);
-                      StringEntity utf16Entity = new StringEntity("b", StandardCharsets.UTF_16);
-                      StringEntity anotherEntity = new StringEntity("utf-8", StandardCharsets.UTF_8);
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void method() {
+                                        StringEntity utf8Entity = new StringEntity("a", StandardCharsets.UTF_8);
+                                        StringEntity utf16Entity = new StringEntity("b", StandardCharsets.UTF_16);
+                                        StringEntity anotherEntity = new StringEntity("utf-8", StandardCharsets.UTF_8);
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

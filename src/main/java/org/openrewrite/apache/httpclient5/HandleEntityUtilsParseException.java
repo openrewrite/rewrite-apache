@@ -123,7 +123,7 @@ public class HandleEntityUtilsParseException extends Recipe {
         for (Cursor c = cursor.getParentTreeCursor(); c != null && !(c.getValue() instanceof J.CompilationUnit); c = c.getParentTreeCursor()) {
             Object value = c.getValue();
             if (value instanceof J.Lambda || value instanceof J.ClassDeclaration ||
-                value instanceof J.NewClass && child == ((J.NewClass) value).getBody()) {
+                    value instanceof J.NewClass && child == ((J.NewClass) value).getBody()) {
                 // A lambda's functional interface decides what it may throw, and HttpClientResponseHandler allows
                 // ParseException; an initializer has no method to declare it on
                 return ioCatch;
@@ -185,10 +185,10 @@ public class HandleEntityUtilsParseException extends Recipe {
 
     private static boolean isSupertypeOfParseException(@Nullable JavaType type) {
         return TypeUtils.isOfClassType(type, PARSE_EXCEPTION) ||
-               TypeUtils.isOfClassType(type, "org.apache.hc.core5.http.ProtocolException") ||
-               TypeUtils.isOfClassType(type, "org.apache.hc.core5.http.HttpException") ||
-               TypeUtils.isOfClassType(type, "java.lang.Exception") ||
-               TypeUtils.isOfClassType(type, "java.lang.Throwable");
+                TypeUtils.isOfClassType(type, "org.apache.hc.core5.http.ProtocolException") ||
+                TypeUtils.isOfClassType(type, "org.apache.hc.core5.http.HttpException") ||
+                TypeUtils.isOfClassType(type, "java.lang.Exception") ||
+                TypeUtils.isOfClassType(type, "java.lang.Throwable");
     }
 
     private static boolean catchesExactly(J.Try.Catch aCatch, String exception) {
@@ -234,9 +234,9 @@ public class HandleEntityUtilsParseException extends Recipe {
             @Override
             public J.VariableDeclarations.NamedVariable visitVariable(J.VariableDeclarations.NamedVariable v, AtomicBoolean s) {
                 if (v.getInitializer() != null && isParameter(v.getInitializer()) &&
-                    !TypeUtils.isOfClassType(v.getType(), "java.lang.Exception") &&
-                    !TypeUtils.isOfClassType(v.getType(), "java.lang.Throwable") &&
-                    !TypeUtils.isOfClassType(v.getType(), "java.lang.Object")) {
+                        !TypeUtils.isOfClassType(v.getType(), "java.lang.Exception") &&
+                        !TypeUtils.isOfClassType(v.getType(), "java.lang.Throwable") &&
+                        !TypeUtils.isOfClassType(v.getType(), "java.lang.Object")) {
                     s.set(true);
                 }
                 return super.visitVariable(v, s);
@@ -273,8 +273,8 @@ public class HandleEntityUtilsParseException extends Recipe {
                         param = ((JavaType.Array) param).getElemType();
                     }
                     if (!TypeUtils.isOfClassType(param, "java.lang.Throwable") &&
-                        !TypeUtils.isOfClassType(param, "java.lang.Exception") &&
-                        !TypeUtils.isOfClassType(param, "java.lang.Object")) {
+                            !TypeUtils.isOfClassType(param, "java.lang.Exception") &&
+                            !TypeUtils.isOfClassType(param, "java.lang.Object")) {
                         s.set(true);
                     }
                 }

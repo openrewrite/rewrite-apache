@@ -29,57 +29,57 @@ class RemoveRedundantCatchAlternativesTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipeFromResources("org.openrewrite.apache.ignite.ChangeIgnite2ExceptionTypes")
-          .parser(JavaParser.fromJavaVersion()
-            .classpathFromResources(new InMemoryExecutionContext(), "cache-api", "ignite-core-2"))
-          .afterParser(JavaParser.fromJavaVersion()
-            .classpathFromResources(new InMemoryExecutionContext(), "ignite-api-3", "ignite-client-3"));
+                .parser(JavaParser.fromJavaVersion()
+                        .classpathFromResources(new InMemoryExecutionContext(), "cache-api", "ignite-core-2"))
+                .afterParser(JavaParser.fromJavaVersion()
+                        .classpathFromResources(new InMemoryExecutionContext(), "ignite-api-3", "ignite-client-3"));
     }
 
     @DocumentExample
     @Test
     void mergedExceptionsAreCaughtOnce() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.ignite.IgniteException;
-              import org.apache.ignite.client.ClientConnectionException;
-              import org.apache.ignite.client.ClientException;
+                //language=java
+                java(
+                        """
+                                import org.apache.ignite.IgniteException;
+                                import org.apache.ignite.client.ClientConnectionException;
+                                import org.apache.ignite.client.ClientException;
 
-              class Clients {
-                  void call(Runnable work) {
-                      try {
-                          work.run();
-                      } catch (ClientException | IgniteException e) {
-                          System.out.println(e.getMessage());
-                      }
-                      try {
-                          work.run();
-                      } catch (ClientConnectionException | IgniteException | IllegalStateException e) {
-                          System.out.println("failed");
-                      }
-                  }
-              }
-              """,
-            """
-              import org.apache.ignite.lang.IgniteException;
+                                class Clients {
+                                    void call(Runnable work) {
+                                        try {
+                                            work.run();
+                                        } catch (ClientException | IgniteException e) {
+                                            System.out.println(e.getMessage());
+                                        }
+                                        try {
+                                            work.run();
+                                        } catch (ClientConnectionException | IgniteException | IllegalStateException e) {
+                                            System.out.println("failed");
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.ignite.lang.IgniteException;
 
-              class Clients {
-                  void call(Runnable work) {
-                      try {
-                          work.run();
-                      } catch (IgniteException e) {
-                          System.out.println(e.getMessage());
-                      }
-                      try {
-                          work.run();
-                      } catch (IgniteException | IllegalStateException e) {
-                          System.out.println("failed");
-                      }
-                  }
-              }
-              """
-          )
+                                class Clients {
+                                    void call(Runnable work) {
+                                        try {
+                                            work.run();
+                                        } catch (IgniteException e) {
+                                            System.out.println(e.getMessage());
+                                        }
+                                        try {
+                                            work.run();
+                                        } catch (IgniteException | IllegalStateException e) {
+                                            System.out.println("failed");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

@@ -42,8 +42,8 @@ public class FindCommonsLangEnums extends Recipe {
 
     @Getter
     final String description = "Commons Lang 3 dropped the `org.apache.commons.lang.enums` package, so its `Enum`, " +
-                               "`ValuedEnum` and `EnumUtils` types have no direct replacement. " +
-                               "Flag their uses for a manual migration to Java `enum` types.";
+            "`ValuedEnum` and `EnumUtils` types have no direct replacement. " +
+            "Flag their uses for a manual migration to Java `enum` types.";
 
     @Getter
     final Set<String> tags = new HashSet<>(Arrays.asList("apache", "commons"));
@@ -70,9 +70,9 @@ public class FindCommonsLangEnums extends Recipe {
             private boolean isEnumsTypeReference(@Nullable JavaType type, String simpleName) {
                 JavaType.FullyQualified fq = TypeUtils.asFullyQualified(type);
                 return fq != null &&
-                       ENUMS_PACKAGE.equals(fq.getPackageName()) &&
-                       simpleName.equals(fq.getClassName()) &&
-                       getCursor().firstEnclosing(J.Import.class) == null;
+                        ENUMS_PACKAGE.equals(fq.getPackageName()) &&
+                        simpleName.equals(fq.getClassName()) &&
+                        getCursor().firstEnclosing(J.Import.class) == null;
             }
         });
     }

@@ -71,9 +71,9 @@ public class CollectionUtilsCardinalityToFrequency extends Recipe {
                             @Override
                             public J.Identifier visitIdentifier(J.Identifier identifier, boolean[] shadowed) {
                                 if (("java".equals(identifier.getSimpleName()) || "org".equals(identifier.getSimpleName())) &&
-                                    identifier.getFieldType() == null &&
-                                    (TypeUtils.asFullyQualified(identifier.getType()) != null ||
-                                     identifier.getType() instanceof JavaType.GenericTypeVariable)) {
+                                        identifier.getFieldType() == null &&
+                                        (TypeUtils.asFullyQualified(identifier.getType()) != null ||
+                                                identifier.getType() instanceof JavaType.GenericTypeVariable)) {
                                     shadowed[0] = true;
                                 }
                                 return identifier;
@@ -89,12 +89,12 @@ public class CollectionUtilsCardinalityToFrequency extends Recipe {
                     public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                         J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
                         if (!matcher.matches(m) || m.getArguments().size() != 2 ||
-                            m.getMethodType() == null || m.getMethodType().getParameterTypes().size() != 2 ||
-                            !hasOriginalDeclaration(m.getMethodType()) ||
-                            !TypeUtils.isOfClassType(m.getMethodType().getParameterTypes().get(1), "java.lang.Iterable") ||
-                            m.getTypeParameters() != null && !m.getTypeParameters().isEmpty() ||
-                            !isClassQualifier(m.getSelect()) ||
-                            !isStable(m.getArguments().get(0), true) || !isStable(m.getArguments().get(1), false)) {
+                                m.getMethodType() == null || m.getMethodType().getParameterTypes().size() != 2 ||
+                                !hasOriginalDeclaration(m.getMethodType()) ||
+                                !TypeUtils.isOfClassType(m.getMethodType().getParameterTypes().get(1), "java.lang.Iterable") ||
+                                m.getTypeParameters() != null && !m.getTypeParameters().isEmpty() ||
+                                !isClassQualifier(m.getSelect()) ||
+                                !isStable(m.getArguments().get(0), true) || !isStable(m.getArguments().get(1), false)) {
                             return m;
                         }
                         Set<String> namesInScope = VariableNameUtils.findNamesInScope(getCursor());
@@ -109,8 +109,8 @@ public class CollectionUtilsCardinalityToFrequency extends Recipe {
                         boolean nullElement = J.Literal.isLiteralValue(element, null);
                         JavaTemplate template = templates.computeIfAbsent(
                                 "org.apache.commons.collections4.IterableUtils.frequency(" +
-                                "java.util.Objects.requireNonNull(#{any()}), " +
-                                (nullElement ? "null" : "#{any()}") + ")",
+                                        "java.util.Objects.requireNonNull(#{any()}), " +
+                                        (nullElement ? "null" : "#{any()}") + ")",
                                 code -> JavaTemplate.builder(code)
                                         .javaParser(JavaParser.fromJavaVersion()
                                                 .classpathFromResources(ctx, "commons-collections4-4.4"))
@@ -172,8 +172,8 @@ public class CollectionUtilsCardinalityToFrequency extends Recipe {
                             }
                         }
                         if (declaration == null || !declaration.hasFlags(Flag.Static) ||
-                            declaration.getReturnType() != JavaType.Primitive.Int || declaration.getParameterTypes().size() != 2 ||
-                            !TypeUtils.isOfClassType(declaration.getParameterTypes().get(1), "java.lang.Iterable")) {
+                                declaration.getReturnType() != JavaType.Primitive.Int || declaration.getParameterTypes().size() != 2 ||
+                                !TypeUtils.isOfClassType(declaration.getParameterTypes().get(1), "java.lang.Iterable")) {
                             return false;
                         }
                         // Applied method types substitute O with the actual argument type. Check the declaration
@@ -181,8 +181,8 @@ public class CollectionUtilsCardinalityToFrequency extends Recipe {
                         JavaType first = declaration.getParameterTypes().get(0);
                         return TypeUtils.isOfClassType(first, "java.lang.Object") ||
                                 first instanceof JavaType.GenericTypeVariable &&
-                                ((JavaType.GenericTypeVariable) first).getBounds().stream()
-                                        .allMatch(bound -> TypeUtils.isOfClassType(bound, "java.lang.Object"));
+                                        ((JavaType.GenericTypeVariable) first).getBounds().stream()
+                                                .allMatch(bound -> TypeUtils.isOfClassType(bound, "java.lang.Object"));
                     }
                 });
     }

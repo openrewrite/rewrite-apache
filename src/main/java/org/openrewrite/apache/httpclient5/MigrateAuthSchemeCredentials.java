@@ -63,8 +63,8 @@ public class MigrateAuthSchemeCredentials extends Recipe {
                         continue;
                     }
                     b = JavaTemplate.builder(
-                                    "#{any(" + FQN_BASIC_SCHEME + ")}.initPreemptive(#{any(" + FQN_CREDENTIALS + ")});\n" +
-                                            "#{any(" + FQN_AUTH_EXCHANGE + ")}.select(#{any(" + FQN_AUTH_SCHEME + ")});")
+                            "#{any(" + FQN_BASIC_SCHEME + ")}.initPreemptive(#{any(" + FQN_CREDENTIALS + ")});\n" +
+                                    "#{any(" + FQN_AUTH_EXCHANGE + ")}.select(#{any(" + FQN_AUTH_SCHEME + ")});")
                             .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "httpclient5", "httpcore5"))
                             .build()
                             .apply(new Cursor(getCursor().getParent(), b), mi.getCoordinates().replace(),

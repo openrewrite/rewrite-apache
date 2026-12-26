@@ -51,7 +51,7 @@ public class MigrateListDelimiterMethods extends Recipe {
                 J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
                 JavaType.Method type = m.getMethodType();
                 if (type == null || !type.getDeclaringType().getFullyQualifiedName().startsWith(PACKAGE) ||
-                    type.getParameterTypes().size() != 1) {
+                        type.getParameterTypes().size() != 1) {
                     return m;
                 }
                 Expression argument = m.getArguments().get(0);

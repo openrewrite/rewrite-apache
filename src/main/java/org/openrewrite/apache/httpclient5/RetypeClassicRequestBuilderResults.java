@@ -49,7 +49,7 @@ public class RetypeClassicRequestBuilderResults extends Recipe {
                 J.VariableDeclarations vd = super.visitVariableDeclarations(multiVariable, ctx);
                 TypeTree typeExpression = vd.getTypeExpression();
                 if (typeExpression == null || vd.getVariables().size() != 1 ||
-                    !TypeUtils.isOfClassType(vd.getType(), FQN_HTTP_URI_REQUEST)) {
+                        !TypeUtils.isOfClassType(vd.getType(), FQN_HTTP_URI_REQUEST)) {
                     return vd;
                 }
                 Expression initializer = vd.getVariables().get(0).getInitializer();

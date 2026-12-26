@@ -31,11 +31,11 @@ class UseSystemLineSeparatorTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .recipe(Environment.builder()
-            .scanRuntimeClasspath("org.openrewrite.apache.commons.io")
-            .build()
-            .activateRecipes("org.openrewrite.apache.commons.io.UseSystemLineSeparator"))
-          .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "commons-io"));
+                .recipe(Environment.builder()
+                        .scanRuntimeClasspath("org.openrewrite.apache.commons.io")
+                        .build()
+                        .activateRecipes("org.openrewrite.apache.commons.io.UseSystemLineSeparator"))
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "commons-io"));
     }
 
 
@@ -44,49 +44,49 @@ class UseSystemLineSeparatorTest implements RewriteTest {
     void migratesQualifiedField() {
         //language=java
         rewriteRun(
-          java(
-            """
-              import org.apache.commons.io.IOUtils;
+                java(
+                        """
+                                import org.apache.commons.io.IOUtils;
 
-              class A {
-                  static String lineSeparator() {
-                      return IOUtils.LINE_SEPARATOR;
-                  }
-              }
-              """,
-            """
-              class A {
-                  static String lineSeparator() {
-                      return System.lineSeparator();
-                  }
-              }
-              """
-)
-);
+                                class A {
+                                    static String lineSeparator() {
+                                        return IOUtils.LINE_SEPARATOR;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    static String lineSeparator() {
+                                        return System.lineSeparator();
+                                    }
+                                }
+                                """
+                )
+        );
     }
 
     @Test
     void migratesStaticImportedField() {
         //language=java
         rewriteRun(
-          java(
-            """
-              import static org.apache.commons.io.IOUtils.LINE_SEPARATOR;
+                java(
+                        """
+                                import static org.apache.commons.io.IOUtils.LINE_SEPARATOR;
 
-              class A {
-                  static String lineSeparator() {
-                      return LINE_SEPARATOR;
-                  }
-              }
-              """,
-            """
-              class A {
-                  static String lineSeparator() {
-                      return System.lineSeparator();
-                  }
-              }
-              """
-          )
+                                class A {
+                                    static String lineSeparator() {
+                                        return LINE_SEPARATOR;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    static String lineSeparator() {
+                                        return System.lineSeparator();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -95,20 +95,20 @@ class UseSystemLineSeparatorTest implements RewriteTest {
     void migratesFieldInitializer() {
         //language=java
         rewriteRun(
-          java(
-            """
-              import org.apache.commons.io.IOUtils;
+                java(
+                        """
+                                import org.apache.commons.io.IOUtils;
 
-              class A {
-                  private final String LINE_SEPARATOR_AND_INDENTATION = IOUtils.LINE_SEPARATOR;
-              }
-              """,
-            """
-              class A {
-                  private final String LINE_SEPARATOR_AND_INDENTATION = System.lineSeparator();
-              }
-              """
-          )
+                                class A {
+                                    private final String LINE_SEPARATOR_AND_INDENTATION = IOUtils.LINE_SEPARATOR;
+                                }
+                                """,
+                        """
+                                class A {
+                                    private final String LINE_SEPARATOR_AND_INDENTATION = System.lineSeparator();
+                                }
+                                """
+                )
         );
     }
 
@@ -116,17 +116,17 @@ class UseSystemLineSeparatorTest implements RewriteTest {
     void ignoreUnrelatedFields() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class A {
-                  private static final String LINE_SEPARATOR = System.lineSeparator();
+                java(
+                        """
+                                class A {
+                                    private static final String LINE_SEPARATOR = System.lineSeparator();
 
-                  static String lineSeparator() {
-                      return LINE_SEPARATOR;
-                  }
-              }
-              """
-          )
+                                    static String lineSeparator() {
+                                        return LINE_SEPARATOR;
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

@@ -90,7 +90,7 @@ public class RemoveRedundantCatchAlternatives extends Recipe {
                 J.VariableDeclarations parameter = c.getParameter().getTree();
                 TypeTree typeExpression = parameter.getTypeExpression();
                 if (!(tryCatch.getParameter().getTree().getTypeExpression() instanceof J.MultiCatch) ||
-                    typeExpression == null || typeExpression instanceof J.MultiCatch || typeExpression.getType() == null) {
+                        typeExpression == null || typeExpression instanceof J.MultiCatch || typeExpression.getType() == null) {
                     return c;
                 }
                 JavaType type = typeExpression.getType();
@@ -128,6 +128,6 @@ public class RemoveRedundantCatchAlternatives extends Recipe {
             return otherComesFirst;
         }
         return otherType.getFullyQualifiedName().equals(SUPERTYPES.get(type.getFullyQualifiedName())) ||
-               TypeUtils.isAssignableTo(otherType.getFullyQualifiedName(), type);
+                TypeUtils.isAssignableTo(otherType.getFullyQualifiedName(), type);
     }
 }

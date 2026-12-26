@@ -106,7 +106,7 @@ public class MigrateTransactions extends Recipe {
                             if (args.size() >= 3) {
                                 maybeAddImport("org.apache.ignite.tx.TransactionOptions");
                                 return JavaTemplate.builder("#{any(org.apache.ignite.tx.IgniteTransactions)}" +
-                                                            ".begin(new TransactionOptions().timeoutMillis(#{any(long)}))")
+                                        ".begin(new TransactionOptions().timeoutMillis(#{any(long)}))")
                                         .imports("org.apache.ignite.tx.TransactionOptions")
                                         .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "ignite-api-3"))
                                         .build()
@@ -195,7 +195,7 @@ public class MigrateTransactions extends Recipe {
                         J.Try t = (J.Try) j;
                         String tx = transactionAmongResources(t);
                         if (tx == null ||
-                            transactionResource(t) != null && getCursor().getParentTreeCursor().getValue() instanceof J.Block) {
+                                transactionResource(t) != null && getCursor().getParentTreeCursor().getValue() instanceof J.Block) {
                             // visitBlock moves a transaction that is the only resource of a statement of a block
                             return j;
                         }
@@ -235,13 +235,13 @@ public class MigrateTransactions extends Recipe {
         }
         List<J.Try.Resource> resources = ((J.Try) statement).getResources();
         if (resources == null || resources.size() != 1 ||
-            !(resources.get(0).getVariableDeclarations() instanceof J.VariableDeclarations)) {
+                !(resources.get(0).getVariableDeclarations() instanceof J.VariableDeclarations)) {
             return null;
         }
         J.VariableDeclarations declaration = (J.VariableDeclarations) resources.get(0).getVariableDeclarations();
         if (declaration.getVariables().size() != 1 || declaration.getVariables().get(0).getInitializer() == null ||
-            !(TypeUtils.isOfClassType(declaration.getType(), TRANSACTION) ||
-              TypeUtils.isOfClassType(declaration.getType(), CLIENT_TRANSACTION))) {
+                !(TypeUtils.isOfClassType(declaration.getType(), TRANSACTION) ||
+                        TypeUtils.isOfClassType(declaration.getType(), CLIENT_TRANSACTION))) {
             return null;
         }
         return declaration;
@@ -262,13 +262,13 @@ public class MigrateTransactions extends Recipe {
         if (statement instanceof J.VariableDeclarations) {
             J.VariableDeclarations vd = (J.VariableDeclarations) statement;
             if (vd.getVariables().size() == 1 && isIgnite2Transaction(vd.getType()) &&
-                vd.getVariables().get(0).getInitializer() != null && !isNullLiteral(vd.getVariables().get(0).getInitializer())) {
+                    vd.getVariables().get(0).getInitializer() != null && !isNullLiteral(vd.getVariables().get(0).getInitializer())) {
                 return vd.getVariables().get(0).getSimpleName();
             }
         } else if (statement instanceof J.Assignment) {
             J.Assignment assignment = (J.Assignment) statement;
             if (assignment.getVariable() instanceof J.Identifier && isIgnite2Transaction(assignment.getVariable().getType()) &&
-                !isNullLiteral(assignment.getAssignment())) {
+                    !isNullLiteral(assignment.getAssignment())) {
                 return ((J.Identifier) assignment.getVariable()).getSimpleName();
             }
         }
@@ -316,7 +316,7 @@ public class MigrateTransactions extends Recipe {
         if (statement instanceof J.Try && ((J.Try) statement).getResources() != null) {
             for (J.Try.Resource resource : ((J.Try) statement).getResources()) {
                 if (resource.getVariableDeclarations() instanceof J.VariableDeclarations &&
-                    declares((J.VariableDeclarations) resource.getVariableDeclarations(), name)) {
+                        declares((J.VariableDeclarations) resource.getVariableDeclarations(), name)) {
                     return true;
                 }
             }
@@ -403,8 +403,8 @@ public class MigrateTransactions extends Recipe {
         }
         JavaType.FullyQualified declaringType = type.getDeclaringType();
         if (TypeUtils.isAssignableTo("org.apache.ignite.IgniteCache", declaringType) ||
-            TypeUtils.isAssignableTo("org.apache.ignite.client.ClientCache", declaringType) ||
-            "query".equals(method.getSimpleName()) && TypeUtils.isOfClassType(declaringType, "org.apache.ignite.client.IgniteClient")) {
+                TypeUtils.isAssignableTo("org.apache.ignite.client.ClientCache", declaringType) ||
+                "query".equals(method.getSimpleName()) && TypeUtils.isOfClassType(declaringType, "org.apache.ignite.client.IgniteClient")) {
             // Cache operations that were not given the transaction
             return true;
         }
@@ -422,14 +422,14 @@ public class MigrateTransactions extends Recipe {
 
     private static boolean isSameThreadApi(JavaType.FullyQualified type) {
         return !isCallback(type) && (type.getFullyQualifiedName().startsWith("org.apache.ignite.") ||
-                                     SAME_THREAD_PACKAGES.contains(type.getPackageName()));
+                SAME_THREAD_PACKAGES.contains(type.getPackageName()));
     }
 
     private static boolean isCallback(@Nullable JavaType type) {
         JavaType.FullyQualified fq = TypeUtils.asFullyQualified(type);
         return fq != null && ("java.util.function".equals(fq.getPackageName()) ||
-                              TypeUtils.isOfClassType(fq, "java.lang.Runnable") ||
-                              TypeUtils.isOfClassType(fq, "java.util.concurrent.Callable"));
+                TypeUtils.isOfClassType(fq, "java.lang.Runnable") ||
+                TypeUtils.isOfClassType(fq, "java.util.concurrent.Callable"));
     }
 
     private static String innerIndent(J.Try tryWithResources, String indent) {

@@ -55,7 +55,7 @@ public class MigrateDefaultHttpRequestRetryHandler extends Recipe {
     private static boolean isHandlerInstance(JavaType.@Nullable Variable field) {
         // A statically imported `StandardHttpRequestRetryHandler.INSTANCE` is owned by the importing type
         return field != null && "INSTANCE".equals(field.getName()) &&
-               (TypeUtils.isOfClassType(field.getOwner(), DEFAULT_HANDLER) || TypeUtils.isOfClassType(field.getOwner(), STANDARD_HANDLER));
+                (TypeUtils.isOfClassType(field.getOwner(), DEFAULT_HANDLER) || TypeUtils.isOfClassType(field.getOwner(), STANDARD_HANDLER));
     }
 
     private static J.Literal defaultRetryCount() {

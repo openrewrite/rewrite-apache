@@ -64,8 +64,8 @@ public class UseCSVFormatBuilder extends Recipe {
                 }
                 Object parent = getCursor().getParentTreeCursor().getValue();
                 if (parent instanceof J.MethodInvocation &&
-                    ((J.MethodInvocation) parent).getSelect() == method &&
-                    isDeprecatedWith((J.MethodInvocation) parent)) {
+                        ((J.MethodInvocation) parent).getSelect() == method &&
+                        isDeprecatedWith((J.MethodInvocation) parent)) {
                     // Not the outermost call of the chain; the outermost call rewrites the whole chain
                     return m;
                 }
@@ -95,7 +95,7 @@ public class UseCSVFormatBuilder extends Recipe {
             }
 
             private J.@Nullable MethodInvocation toSetter(J.MethodInvocation call, J.MethodInvocation select,
-                                                          JavaType.FullyQualified builderType, J.MethodInvocation m, ExecutionContext ctx) {
+                    JavaType.FullyQualified builderType, J.MethodInvocation m, ExecutionContext ctx) {
                 String name = call.getSimpleName();
                 if ("withFirstRecordAsHeader".equals(name)) {
                     J.MethodInvocation skipHeaderRecord = template("#{any(" + BUILDER + ")}.setHeader().setSkipHeaderRecord(true)", m, ctx, select);
@@ -148,7 +148,7 @@ public class UseCSVFormatBuilder extends Recipe {
         JavaType.Method mostSpecific = null;
         for (JavaType.Method candidate : builderType.getMethods()) {
             if (candidate.getName().equals(name) && isApplicable(candidate, argumentTypes) &&
-                (mostSpecific == null || isAssignable(mostSpecific.getParameterTypes(), candidate.getParameterTypes()))) {
+                    (mostSpecific == null || isAssignable(mostSpecific.getParameterTypes(), candidate.getParameterTypes()))) {
                 mostSpecific = candidate;
             }
         }

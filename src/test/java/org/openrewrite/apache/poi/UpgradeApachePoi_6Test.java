@@ -33,76 +33,76 @@ class UpgradeApachePoi_6Test implements RewriteTest {
     @Test
     void upgradeFromPoi5() {
         rewriteRun(
-          //language=xml
-          pomXml(
-            """
-              <project>
-                  <modelVersion>4.0.0</modelVersion>
-                  <groupId>org.example</groupId>
-                  <artifactId>example</artifactId>
-                  <version>1.0.0</version>
-                  <dependencies>
-                      <dependency>
-                          <groupId>org.apache.poi</groupId>
-                          <artifactId>poi</artifactId>
-                          <version>5.2.3</version>
-                      </dependency>
-                      <dependency>
-                          <groupId>org.apache.poi</groupId>
-                          <artifactId>poi-ooxml</artifactId>
-                          <version>5.2.3</version>
-                      </dependency>
-                  </dependencies>
-              </project>
-              """,
-            spec -> spec.after(pom -> assertThat(pom)
-              .contains("<artifactId>poi</artifactId>")
-              .contains("<artifactId>poi-ooxml</artifactId>")
-              .containsPattern("<version>6\\.\\d+\\.\\d+</version>")
-              .doesNotContain("<version>5.2.3</version>")
-              .actual())
-          )
+                //language=xml
+                pomXml(
+                        """
+                                <project>
+                                    <modelVersion>4.0.0</modelVersion>
+                                    <groupId>org.example</groupId>
+                                    <artifactId>example</artifactId>
+                                    <version>1.0.0</version>
+                                    <dependencies>
+                                        <dependency>
+                                            <groupId>org.apache.poi</groupId>
+                                            <artifactId>poi</artifactId>
+                                            <version>5.2.3</version>
+                                        </dependency>
+                                        <dependency>
+                                            <groupId>org.apache.poi</groupId>
+                                            <artifactId>poi-ooxml</artifactId>
+                                            <version>5.2.3</version>
+                                        </dependency>
+                                    </dependencies>
+                                </project>
+                                """,
+                        spec -> spec.after(pom -> assertThat(pom)
+                                .contains("<artifactId>poi</artifactId>")
+                                .contains("<artifactId>poi-ooxml</artifactId>")
+                                .containsPattern("<version>6\\.\\d+\\.\\d+</version>")
+                                .doesNotContain("<version>5.2.3</version>")
+                                .actual())
+                )
         );
     }
 
     @Test
     void upgradeFromPoi4ChainsEarlierMigrations() {
         rewriteRun(
-          //language=xml
-          pomXml(
-            """
-              <project>
-                  <modelVersion>4.0.0</modelVersion>
-                  <groupId>org.example</groupId>
-                  <artifactId>example</artifactId>
-                  <version>1.0.0</version>
-                  <dependencies>
-                      <dependency>
-                          <groupId>org.apache.poi</groupId>
-                          <artifactId>poi-ooxml</artifactId>
-                          <version>4.1.2</version>
-                      </dependency>
-                      <dependency>
-                          <groupId>org.apache.poi</groupId>
-                          <artifactId>poi-ooxml-schemas</artifactId>
-                          <version>4.1.2</version>
-                      </dependency>
-                      <dependency>
-                          <groupId>org.apache.poi</groupId>
-                          <artifactId>ooxml-security</artifactId>
-                          <version>1.1</version>
-                      </dependency>
-                  </dependencies>
-              </project>
-              """,
-            spec -> spec.after(pom -> assertThat(pom)
-              .contains("<artifactId>poi-ooxml</artifactId>")
-              .contains("<artifactId>poi-ooxml-lite</artifactId>")
-              .doesNotContain("<artifactId>poi-ooxml-schemas</artifactId>")
-              .doesNotContain("<artifactId>ooxml-security</artifactId>")
-              .containsPattern("<version>6\\.\\d+\\.\\d+</version>")
-              .actual())
-          )
+                //language=xml
+                pomXml(
+                        """
+                                <project>
+                                    <modelVersion>4.0.0</modelVersion>
+                                    <groupId>org.example</groupId>
+                                    <artifactId>example</artifactId>
+                                    <version>1.0.0</version>
+                                    <dependencies>
+                                        <dependency>
+                                            <groupId>org.apache.poi</groupId>
+                                            <artifactId>poi-ooxml</artifactId>
+                                            <version>4.1.2</version>
+                                        </dependency>
+                                        <dependency>
+                                            <groupId>org.apache.poi</groupId>
+                                            <artifactId>poi-ooxml-schemas</artifactId>
+                                            <version>4.1.2</version>
+                                        </dependency>
+                                        <dependency>
+                                            <groupId>org.apache.poi</groupId>
+                                            <artifactId>ooxml-security</artifactId>
+                                            <version>1.1</version>
+                                        </dependency>
+                                    </dependencies>
+                                </project>
+                                """,
+                        spec -> spec.after(pom -> assertThat(pom)
+                                .contains("<artifactId>poi-ooxml</artifactId>")
+                                .contains("<artifactId>poi-ooxml-lite</artifactId>")
+                                .doesNotContain("<artifactId>poi-ooxml-schemas</artifactId>")
+                                .doesNotContain("<artifactId>ooxml-security</artifactId>")
+                                .containsPattern("<version>6\\.\\d+\\.\\d+</version>")
+                                .actual())
+                )
         );
     }
 }

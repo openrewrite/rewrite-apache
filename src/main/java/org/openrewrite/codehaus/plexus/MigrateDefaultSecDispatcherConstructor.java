@@ -60,7 +60,7 @@ public class MigrateDefaultSecDispatcherConstructor extends Recipe {
             public J visitNewClass(J.NewClass newClass, ExecutionContext ctx) {
                 J.NewClass nc = (J.NewClass) super.visitNewClass(newClass, ctx);
                 if (!TypeUtils.isOfClassType(nc.getClazz() == null ? null : nc.getClazz().getType(), DEFAULT_SEC_DISPATCHER) ||
-                    !hasNoArguments(nc.getArguments())) {
+                        !hasNoArguments(nc.getArguments())) {
                     return nc;
                 }
                 J.Block body = nc.getBody();
@@ -111,7 +111,7 @@ public class MigrateDefaultSecDispatcherConstructor extends Recipe {
                         // an initializer left empty goes, and so does a body left empty
                         newBody = newBody.withStatements(ListUtils.filter(newBody.getStatements(), s ->
                                 !(s instanceof J.Block && ((J.Block) s).getStatements().isEmpty() &&
-                                ((J.Block) s).getEnd().getComments().isEmpty())));
+                                        ((J.Block) s).getEnd().getComments().isEmpty())));
                         doAfterVisit(new RemovePlexusCipherExceptionCatch().getVisitor());
                     }
                     if (!newBody.getStatements().isEmpty() || !newBody.getEnd().getComments().isEmpty()) {
@@ -129,7 +129,7 @@ public class MigrateDefaultSecDispatcherConstructor extends Recipe {
                 }
                 J.ClassDeclaration enclosing = getCursor().firstEnclosing(J.ClassDeclaration.class);
                 if (enclosing == null || enclosing.getExtends() == null ||
-                    !TypeUtils.isOfClassType(enclosing.getExtends().getType(), DEFAULT_SEC_DISPATCHER)) {
+                        !TypeUtils.isOfClassType(enclosing.getExtends().getType(), DEFAULT_SEC_DISPATCHER)) {
                     return md;
                 }
                 List<Statement> statements = md.getBody().getStatements();
@@ -137,7 +137,7 @@ public class MigrateDefaultSecDispatcherConstructor extends Recipe {
                 if (!statements.isEmpty() && statements.get(0) instanceof J.MethodInvocation) {
                     J.MethodInvocation first = (J.MethodInvocation) statements.get(0);
                     if ("this".equals(first.getSimpleName()) ||
-                        "super".equals(first.getSimpleName()) && !hasNoArguments(first.getArguments())) {
+                            "super".equals(first.getSimpleName()) && !hasNoArguments(first.getArguments())) {
                         return md;
                     }
                     if ("super".equals(first.getSimpleName())) {
@@ -252,9 +252,9 @@ public class MigrateDefaultSecDispatcherConstructor extends Recipe {
                         Object parent = getCursor().getParentTreeCursor().getValue();
                         Cursor grandParentCursor = getCursor().getParentTreeCursor().getParentTreeCursor();
                         boolean direct = parent == block ||
-                                         parent instanceof J.Block && grandParentCursor.getValue() instanceof J.Try &&
-                                         grandParentCursor.getParentTreeCursor().getValue() == block &&
-                                         ((J.Try) grandParentCursor.getValue()).getBody() == parent;
+                                parent instanceof J.Block && grandParentCursor.getValue() instanceof J.Try &&
+                                        grandParentCursor.getParentTreeCursor().getValue() == block &&
+                                        ((J.Try) grandParentCursor.getValue()).getBody() == parent;
                         if (!direct) {
                             f.set(true);
                         }
@@ -277,7 +277,7 @@ public class MigrateDefaultSecDispatcherConstructor extends Recipe {
 
         private static boolean isCipherAssignment(Statement statement) {
             return statement instanceof J.Assignment &&
-                   "_cipher".equals(assignedField(((J.Assignment) statement).getVariable()));
+                    "_cipher".equals(assignedField(((J.Assignment) statement).getVariable()));
         }
 
         private static @Nullable String assignedField(Expression variable) {
@@ -287,7 +287,7 @@ public class MigrateDefaultSecDispatcherConstructor extends Recipe {
                 fieldType = ((J.Identifier) variable).getFieldType();
                 name = ((J.Identifier) variable).getSimpleName();
             } else if (variable instanceof J.FieldAccess && ((J.FieldAccess) variable).getTarget() instanceof J.Identifier &&
-                       "this".equals(((J.Identifier) ((J.FieldAccess) variable).getTarget()).getSimpleName())) {
+                    "this".equals(((J.Identifier) ((J.FieldAccess) variable).getTarget()).getSimpleName())) {
                 fieldType = ((J.FieldAccess) variable).getName().getFieldType();
                 name = ((J.FieldAccess) variable).getSimpleName();
             }
@@ -308,7 +308,7 @@ public class MigrateDefaultSecDispatcherConstructor extends Recipe {
             if (value instanceof J.NewClass) {
                 J.NewClass nc = (J.NewClass) value;
                 if (nc.getBody() != null || nc.getEnclosing() != null || nc.getMethodType() == null ||
-                    inTry && !DEFAULT_PLEXUS_CIPHER_CONSTRUCTOR.matches(nc) && !nc.getMethodType().getThrownExceptions().isEmpty()) {
+                        inTry && !DEFAULT_PLEXUS_CIPHER_CONSTRUCTOR.matches(nc) && !nc.getMethodType().getThrownExceptions().isEmpty()) {
                     return false;
                 }
                 for (Expression argument : nc.getArguments()) {
@@ -332,10 +332,10 @@ public class MigrateDefaultSecDispatcherConstructor extends Recipe {
             }
             // a parameter of the constructor
             return constructor != null && value instanceof J.Identifier &&
-                   fieldType.getOwner() instanceof JavaType.Method &&
-                   constructor.getParameters().stream().anyMatch(p -> p instanceof J.VariableDeclarations &&
-                           ((J.VariableDeclarations) p).getVariables().stream().anyMatch(v ->
-                                   v.getSimpleName().equals(((J.Identifier) value).getSimpleName())));
+                    fieldType.getOwner() instanceof JavaType.Method &&
+                    constructor.getParameters().stream().anyMatch(p -> p instanceof J.VariableDeclarations &&
+                            ((J.VariableDeclarations) p).getVariables().stream().anyMatch(v ->
+                                    v.getSimpleName().equals(((J.Identifier) value).getSimpleName())));
         }
 
         J.Block removeFrom(J.Block block) {
