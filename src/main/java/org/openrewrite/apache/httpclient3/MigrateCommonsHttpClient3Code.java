@@ -379,7 +379,7 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<@Nullable 
             List<Statement> statements = b.getStatements();
             return b.withStatements(ListUtils.flatMap(statements, (i, statement) -> {
                 if (!(statement instanceof J.Block) || !unwrapped.contains(statement.getId()) ||
-                    declaresNameDeclaredIn((J.Block) statement, statements.subList(i + 1, statements.size()))) {
+                        declaresNameDeclaredIn((J.Block) statement, statements.subList(i + 1, statements.size()))) {
                     return statement;
                 }
                 List<Statement> inner = ((J.Block) statement).getStatements();
@@ -469,7 +469,7 @@ public class MigrateCommonsHttpClient3Code extends ScanningRecipe<Set<@Nullable 
                 // 4.x `Header` is not a `NameValuePair`, so these are declared on `Header` itself
                 // The select may already be a 4.x `Header`, such as a read of a response header
                 String type = TypeUtils.isOfClassType(m.getSelect().getType(), PACKAGE + ".Header") ||
-                              TypeUtils.isOfClassType(m.getSelect().getType(), "org.apache.http.Header") ?
+                        TypeUtils.isOfClassType(m.getSelect().getType(), "org.apache.http.Header") ?
                         "org.apache.http.Header" : "org.apache.http.NameValuePair";
                 return replace(m, "#{any(" + type + ")}." + m.getSimpleName() + "()", ctx, args);
             }

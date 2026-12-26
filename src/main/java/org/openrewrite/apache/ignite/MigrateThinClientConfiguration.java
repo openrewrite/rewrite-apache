@@ -310,7 +310,7 @@ public class MigrateThinClientConfiguration extends Recipe {
         if (statement instanceof J.VariableDeclarations) {
             J.VariableDeclarations vd = (J.VariableDeclarations) statement;
             if (vd.getVariables().size() == 1 && TypeUtils.isOfClassType(vd.getType(), CLIENT_CONFIGURATION) &&
-                vd.getVariables().get(0).getInitializer() != null) {
+                    vd.getVariables().get(0).getInitializer() != null) {
                 return vd.getVariables().get(0);
             }
         }
@@ -337,16 +337,16 @@ public class MigrateThinClientConfiguration extends Recipe {
         while (e instanceof J.MethodInvocation) {
             J.MethodInvocation mi = (J.MethodInvocation) e;
             if (mi.getMethodType() == null || !TypeUtils.isOfClassType(mi.getMethodType().getDeclaringType(), CLIENT_CONFIGURATION) ||
-                !mi.getSimpleName().startsWith("set")) {
+                    !mi.getSimpleName().startsWith("set")) {
                 return false;
             }
             chain.add(0, mi);
             e = mi.getSelect();
         }
         boolean startsWithConfiguration = e instanceof J.NewClass &&
-                                          TypeUtils.isOfClassType(e.getType(), CLIENT_CONFIGURATION) &&
-                                          ((J.NewClass) e).getBody() == null &&
-                                          ((J.NewClass) e).getArguments().stream().allMatch(J.Empty.class::isInstance);
+                TypeUtils.isOfClassType(e.getType(), CLIENT_CONFIGURATION) &&
+                ((J.NewClass) e).getBody() == null &&
+                ((J.NewClass) e).getArguments().stream().allMatch(J.Empty.class::isInstance);
         if (!(onVariable ? e instanceof J.Identifier : startsWithConfiguration)) {
             return false;
         }

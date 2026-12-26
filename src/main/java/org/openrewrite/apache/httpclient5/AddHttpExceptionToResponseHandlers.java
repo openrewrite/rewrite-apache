@@ -61,7 +61,7 @@ public class AddHttpExceptionToResponseHandlers extends Recipe {
             public J.MethodDeclaration visitMethodDeclaration(J.MethodDeclaration method, ExecutionContext ctx) {
                 J.MethodDeclaration md = super.visitMethodDeclaration(method, ctx);
                 if (!"handleResponse".equals(md.getSimpleName()) || !inResponseHandler() ||
-                    declaresParseException(md) || !readsEntity(md)) {
+                        declaresParseException(md) || !readsEntity(md)) {
                     return md;
                 }
                 maybeAddImport(FQN_HTTP_EXCEPTION);
@@ -86,7 +86,7 @@ public class AddHttpExceptionToResponseHandlers extends Recipe {
                     return TypeUtils.isAssignableTo(FQN_RESPONSE_HANDLER, ((J.ClassDeclaration) enclosing).getType());
                 }
                 return enclosing instanceof J.NewClass && ((J.NewClass) enclosing).getClazz() != null &&
-                       TypeUtils.isAssignableTo(FQN_RESPONSE_HANDLER, ((J.NewClass) enclosing).getClazz().getType());
+                        TypeUtils.isAssignableTo(FQN_RESPONSE_HANDLER, ((J.NewClass) enclosing).getClazz().getType());
             }
         });
     }

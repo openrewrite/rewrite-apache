@@ -32,256 +32,256 @@ class IsNotEmptyToJdkTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
-          "commons-lang3",
-          "plexus-utils",
-          "maven-shared-utils"))
-          .recipe(new IsNotEmptyToJdk());
+                "commons-lang3",
+                "plexus-utils",
+                "maven-shared-utils"))
+                .recipe(new IsNotEmptyToJdk());
     }
 
     @DocumentExample
     @Test
     void exampleUse() {
         rewriteRun(
-          // language=java
-          java(
-                """
-            import org.apache.commons.lang3.StringUtils;
+                // language=java
+                java(
+                        """
+                                import org.apache.commons.lang3.StringUtils;
 
-            class A {
-                boolean test(String first) {
-                    return StringUtils.isEmpty(first);
-                }
-            }
-            """,
-          """
-            class A {
-                boolean test(String first) {
-                    return first == null || first.isEmpty();
-                }
-            }
-            """
-          ));
+                                class A {
+                                    boolean test(String first) {
+                                        return StringUtils.isEmpty(first);
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    boolean test(String first) {
+                                        return first == null || first.isEmpty();
+                                    }
+                                }
+                                """
+                ));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {
-      "org.apache.commons.lang3.StringUtils",
-      "org.apache.maven.shared.utils.StringUtils",
-      "org.codehaus.plexus.util.StringUtils"
+            "org.apache.commons.lang3.StringUtils",
+            "org.apache.maven.shared.utils.StringUtils",
+            "org.codehaus.plexus.util.StringUtils"
     })
     void trim(String import_) {
         // language=java
         rewriteRun(
-          java(
-            """
-              import %s;
+                java(
+                        """
+                                import %s;
 
-              class A {
-                  boolean test(String first) {
-                      boolean a = StringUtils.isEmpty(first.trim());
-                      boolean b = !StringUtils.isEmpty(first.trim());
-                      boolean c = StringUtils.isNotEmpty(first.trim());
-                      boolean d = !StringUtils.isNotEmpty(first.trim()); // yeah, this is weird, but not worth cleaning up
-                      boolean e = StringUtils.isEmpty(foo().trim()); // Not guaranteed safe to replace
-                  }
-                  String foo() {
-                      return "foo";
-                  }
-              }
-              """.formatted(import_),
-            """
-              import %s;
+                                class A {
+                                    boolean test(String first) {
+                                        boolean a = StringUtils.isEmpty(first.trim());
+                                        boolean b = !StringUtils.isEmpty(first.trim());
+                                        boolean c = StringUtils.isNotEmpty(first.trim());
+                                        boolean d = !StringUtils.isNotEmpty(first.trim()); // yeah, this is weird, but not worth cleaning up
+                                        boolean e = StringUtils.isEmpty(foo().trim()); // Not guaranteed safe to replace
+                                    }
+                                    String foo() {
+                                        return "foo";
+                                    }
+                                }
+                                """.formatted(import_),
+                        """
+                                import %s;
 
-              class A {
-                  boolean test(String first) {
-                      boolean a = first.trim().isEmpty();
-                      boolean b = !first.trim().isEmpty();
-                      boolean c = !first.trim().isEmpty();
-                      boolean d = !!first.trim().isEmpty(); // yeah, this is weird, but not worth cleaning up
-                      boolean e = StringUtils.isEmpty(foo().trim()); // Not guaranteed safe to replace
-                  }
-                  String foo() {
-                      return "foo";
-                  }
-              }
-              """.formatted(import_)
-          )
+                                class A {
+                                    boolean test(String first) {
+                                        boolean a = first.trim().isEmpty();
+                                        boolean b = !first.trim().isEmpty();
+                                        boolean c = !first.trim().isEmpty();
+                                        boolean d = !!first.trim().isEmpty(); // yeah, this is weird, but not worth cleaning up
+                                        boolean e = StringUtils.isEmpty(foo().trim()); // Not guaranteed safe to replace
+                                    }
+                                    String foo() {
+                                        return "foo";
+                                    }
+                                }
+                                """.formatted(import_)
+                )
         );
     }
 
     @CsvSource(delimiter = '#', commentCharacter = '\0', textBlock = """
-      org.apache.commons.lang3.StringUtils # StringUtils.isEmpty(first) # first == null || first.isEmpty()
-      org.apache.commons.lang3.StringUtils # StringUtils.isEmpty(field) # field == null || field.isEmpty()
-      org.apache.commons.lang3.StringUtils # StringUtils.isEmpty(this.field) # this.field == null || this.field.isEmpty()
-      org.apache.commons.lang3.StringUtils # StringUtils.isNotEmpty(first) # first != null && !first.isEmpty()
-      org.apache.maven.shared.utils.StringUtils # StringUtils.isEmpty(first) # first == null || first.isEmpty()
-      org.apache.maven.shared.utils.StringUtils # StringUtils.isNotEmpty(first) # first != null && !first.isEmpty()
-      org.codehaus.plexus.util.StringUtils # StringUtils.isEmpty(first) # first == null || first.isEmpty()
-      org.codehaus.plexus.util.StringUtils # StringUtils.isNotEmpty(first) # first != null && !first.isEmpty()
-      """)
+            org.apache.commons.lang3.StringUtils # StringUtils.isEmpty(first) # first == null || first.isEmpty()
+            org.apache.commons.lang3.StringUtils # StringUtils.isEmpty(field) # field == null || field.isEmpty()
+            org.apache.commons.lang3.StringUtils # StringUtils.isEmpty(this.field) # this.field == null || this.field.isEmpty()
+            org.apache.commons.lang3.StringUtils # StringUtils.isNotEmpty(first) # first != null && !first.isEmpty()
+            org.apache.maven.shared.utils.StringUtils # StringUtils.isEmpty(first) # first == null || first.isEmpty()
+            org.apache.maven.shared.utils.StringUtils # StringUtils.isNotEmpty(first) # first != null && !first.isEmpty()
+            org.codehaus.plexus.util.StringUtils # StringUtils.isEmpty(first) # first == null || first.isEmpty()
+            org.codehaus.plexus.util.StringUtils # StringUtils.isNotEmpty(first) # first != null && !first.isEmpty()
+            """)
     @ParameterizedTest
     void replaceDirectUse(String classname, String beforeLine, String afterLine) {
         // language=java
         rewriteRun(
-          java(
-            """
-              import %s;
+                java(
+                        """
+                                import %s;
 
-              class A {
-                  String field = "foo";
-                  boolean test(String first) {
-                      return %s;
-                  }
-              }
-              """.formatted(classname, beforeLine),
-            """
-              class A {
-                  String field = "foo";
-                  boolean test(String first) {
-                      return %s;
-                  }
-              }
-              """.formatted(afterLine)));
+                                class A {
+                                    String field = "foo";
+                                    boolean test(String first) {
+                                        return %s;
+                                    }
+                                }
+                                """.formatted(classname, beforeLine),
+                        """
+                                class A {
+                                    String field = "foo";
+                                    boolean test(String first) {
+                                        return %s;
+                                    }
+                                }
+                                """.formatted(afterLine)));
     }
 
     @CsvSource(delimiter = '#', commentCharacter = '\0', textBlock = """
-      org.apache.commons.lang3.StringUtils # !StringUtils.isEmpty(first) # !(first == null || first.isEmpty())
-      org.apache.commons.lang3.StringUtils # !StringUtils.isNotEmpty(first) # !(first != null && !first.isEmpty())
-      org.apache.commons.lang3.StringUtils # !(StringUtils.isEmpty(first)) # !(first == null || first.isEmpty())
-      org.apache.commons.lang3.StringUtils # !(StringUtils.isNotEmpty(first)) # !(first != null && !first.isEmpty())
-      org.apache.maven.shared.utils.StringUtils # !StringUtils.isEmpty(first) # !(first == null || first.isEmpty())
-      org.apache.maven.shared.utils.StringUtils # !StringUtils.isNotEmpty(first) # !(first != null && !first.isEmpty())
-      org.codehaus.plexus.util.StringUtils # !StringUtils.isEmpty(first) # !(first == null || first.isEmpty())
-      org.codehaus.plexus.util.StringUtils # !StringUtils.isNotEmpty(first) # !(first != null && !first.isEmpty())
-      """)
+            org.apache.commons.lang3.StringUtils # !StringUtils.isEmpty(first) # !(first == null || first.isEmpty())
+            org.apache.commons.lang3.StringUtils # !StringUtils.isNotEmpty(first) # !(first != null && !first.isEmpty())
+            org.apache.commons.lang3.StringUtils # !(StringUtils.isEmpty(first)) # !(first == null || first.isEmpty())
+            org.apache.commons.lang3.StringUtils # !(StringUtils.isNotEmpty(first)) # !(first != null && !first.isEmpty())
+            org.apache.maven.shared.utils.StringUtils # !StringUtils.isEmpty(first) # !(first == null || first.isEmpty())
+            org.apache.maven.shared.utils.StringUtils # !StringUtils.isNotEmpty(first) # !(first != null && !first.isEmpty())
+            org.codehaus.plexus.util.StringUtils # !StringUtils.isEmpty(first) # !(first == null || first.isEmpty())
+            org.codehaus.plexus.util.StringUtils # !StringUtils.isNotEmpty(first) # !(first != null && !first.isEmpty())
+            """)
     @ParameterizedTest
     void replaceNegated(String classname, String beforeLine, String afterLine) {
         // language=java
         rewriteRun(
-          java(
-            """
-              import %s;
+                java(
+                        """
+                                import %s;
 
-              class A {
-                  boolean test(String first) {
-                      return %s;
-                  }
-              }
-              """.formatted(classname, beforeLine),
-            """
-              class A {
-                  boolean test(String first) {
-                      return %s;
-                  }
-              }
-              """.formatted(afterLine)));
+                                class A {
+                                    boolean test(String first) {
+                                        return %s;
+                                    }
+                                }
+                                """.formatted(classname, beforeLine),
+                        """
+                                class A {
+                                    boolean test(String first) {
+                                        return %s;
+                                    }
+                                }
+                                """.formatted(afterLine)));
     }
 
     @Test
     void convertSimpleGetters() {
         // language=java
         rewriteRun(
-          java(
-            """
-              class B {
-                  String field;
-                  String getField() {
-                      return field;
-                  }
-              }
-              """
-          ),
-          java(
-            """
-              import org.apache.commons.lang3.StringUtils;
+                java(
+                        """
+                                class B {
+                                    String field;
+                                    String getField() {
+                                        return field;
+                                    }
+                                }
+                                """
+                ),
+                java(
+                        """
+                                import org.apache.commons.lang3.StringUtils;
 
-              class A {
-                  boolean test(B b) {
-                      return StringUtils.isEmpty(b.getField());
-                  }
-              }
-              """,
-            """
-              class A {
-                  boolean test(B b) {
-                      return b.getField() == null || b.getField().isEmpty();
-                  }
-              }
-              """
-          )
+                                class A {
+                                    boolean test(B b) {
+                                        return StringUtils.isEmpty(b.getField());
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    boolean test(B b) {
+                                        return b.getField() == null || b.getField().isEmpty();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceNestedInsideOtherCall() {
         rewriteRun(
-          // language=java
-          java(
-            """
-              import org.apache.commons.lang3.StringUtils;
+                // language=java
+                java(
+                        """
+                                import org.apache.commons.lang3.StringUtils;
 
-              class A {
-                  void test(String first) {
-                      System.out.println(StringUtils.isEmpty(first));
-                  }
-              }
-              """,
-            """
-              class A {
-                  void test(String first) {
-                      System.out.println(first == null || first.isEmpty());
-                  }
-              }
-              """
-          ));
+                                class A {
+                                    void test(String first) {
+                                        System.out.println(StringUtils.isEmpty(first));
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    void test(String first) {
+                                        System.out.println(first == null || first.isEmpty());
+                                    }
+                                }
+                                """
+                ));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {
-      "StringUtils.isEmpty(builder)",
-      "StringUtils.isNotEmpty(builder)",
-      "StringUtils.isEmpty(sequence)",
-      "StringUtils.isNotEmpty(sequence)"
+            "StringUtils.isEmpty(builder)",
+            "StringUtils.isNotEmpty(builder)",
+            "StringUtils.isEmpty(sequence)",
+            "StringUtils.isNotEmpty(sequence)"
     })
     void retainNonStringCharSequence(String beforeLine) {
         // language=java
         rewriteRun(
-          java(
-            """
-              import org.apache.commons.lang3.StringUtils;
+                java(
+                        """
+                                import org.apache.commons.lang3.StringUtils;
 
-              class A {
-                  boolean test(StringBuilder builder, CharSequence sequence) {
-                      return %s;
-                  }
-              }
-              """.formatted(beforeLine)));
+                                class A {
+                                    boolean test(StringBuilder builder, CharSequence sequence) {
+                                        return %s;
+                                    }
+                                }
+                                """.formatted(beforeLine)));
     }
 
     @CsvSource(delimiter = '#', commentCharacter = '\0', textBlock = """
-      org.apache.commons.lang3.StringUtils # StringUtils.isEmpty(foo())
-      org.apache.commons.lang3.StringUtils # StringUtils.isEmpty(first + second)
-      org.apache.commons.lang3.StringUtils # StringUtils.isNotEmpty(foo())
-      org.apache.commons.lang3.StringUtils # StringUtils.isNotEmpty(first + second)
-      org.apache.maven.shared.utils.StringUtils # StringUtils.isEmpty(foo())
-      org.codehaus.plexus.util.StringUtils # StringUtils.isEmpty(foo())
-      """)
+            org.apache.commons.lang3.StringUtils # StringUtils.isEmpty(foo())
+            org.apache.commons.lang3.StringUtils # StringUtils.isEmpty(first + second)
+            org.apache.commons.lang3.StringUtils # StringUtils.isNotEmpty(foo())
+            org.apache.commons.lang3.StringUtils # StringUtils.isNotEmpty(first + second)
+            org.apache.maven.shared.utils.StringUtils # StringUtils.isEmpty(foo())
+            org.codehaus.plexus.util.StringUtils # StringUtils.isEmpty(foo())
+            """)
     @ParameterizedTest
     void retainComplexUse(String classname, String beforeLine) {
         // language=java
         rewriteRun(
-          java(
-            """
-              import %s;
+                java(
+                        """
+                                import %s;
 
-              class A {
-                  boolean test(String first, String second) {
-                      return %s;
-                  }
-                  private String foo() {
-                      return "foo";
-                  }
-              }
-              """.formatted(classname, beforeLine)));
+                                class A {
+                                    boolean test(String first, String second) {
+                                        return %s;
+                                    }
+                                    private String foo() {
+                                        return "foo";
+                                    }
+                                }
+                                """.formatted(classname, beforeLine)));
     }
 }

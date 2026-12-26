@@ -35,55 +35,55 @@ class MigrateQuickSortTest implements RewriteTest {
     @Test
     void sortWithIterativeMergeSort() {
         rewriteRun(
-          // QuickSort was removed in a PDFBox 2.0 release before the one the tests parse with
-          spec -> spec.parser(JavaParser.fromJavaVersion()
-            .classpathFromResources(new InMemoryExecutionContext(), "pdfbox-2")
-            //language=java
-            .dependsOn(
-              """
-                package org.apache.pdfbox.util;
+                // QuickSort was removed in a PDFBox 2.0 release before the one the tests parse with
+                spec -> spec.parser(JavaParser.fromJavaVersion()
+                        .classpathFromResources(new InMemoryExecutionContext(), "pdfbox-2")
+                        //language=java
+                        .dependsOn(
+                                """
+                                        package org.apache.pdfbox.util;
 
-                import java.util.Comparator;
-                import java.util.List;
+                                        import java.util.Comparator;
+                                        import java.util.List;
 
-                public final class QuickSort {
-                    public static <T> void sort(List<T> list, Comparator<T> cmp) {
-                    }
+                                        public final class QuickSort {
+                                            public static <T> void sort(List<T> list, Comparator<T> cmp) {
+                                            }
 
-                    public static <T extends Comparable<? super T>> void sort(List<T> list) {
-                    }
-                }
-                """
-            )),
-          //language=java
-          java(
-            """
-              import org.apache.pdfbox.util.QuickSort;
+                                            public static <T extends Comparable<? super T>> void sort(List<T> list) {
+                                            }
+                                        }
+                                        """
+                        )),
+                //language=java
+                java(
+                        """
+                                import org.apache.pdfbox.util.QuickSort;
 
-              import java.util.Comparator;
-              import java.util.List;
+                                import java.util.Comparator;
+                                import java.util.List;
 
-              class A {
-                  void sort(List<String> words) {
-                      QuickSort.sort(words, Comparator.reverseOrder());
-                      QuickSort.sort(words);
-                  }
-              }
-              """,
-            """
-              import org.apache.pdfbox.util.IterativeMergeSort;
+                                class A {
+                                    void sort(List<String> words) {
+                                        QuickSort.sort(words, Comparator.reverseOrder());
+                                        QuickSort.sort(words);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.pdfbox.util.IterativeMergeSort;
 
-              import java.util.Comparator;
-              import java.util.List;
+                                import java.util.Comparator;
+                                import java.util.List;
 
-              class A {
-                  void sort(List<String> words) {
-                      IterativeMergeSort.sort(words, Comparator.reverseOrder());
-                      IterativeMergeSort.sort(words, Comparator.naturalOrder());
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void sort(List<String> words) {
+                                        IterativeMergeSort.sort(words, Comparator.reverseOrder());
+                                        IterativeMergeSort.sort(words, Comparator.naturalOrder());
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

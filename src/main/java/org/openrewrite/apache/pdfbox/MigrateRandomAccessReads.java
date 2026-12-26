@@ -98,8 +98,8 @@ public class MigrateRandomAccessReads extends Recipe {
                         J.VariableDeclarations v = (J.VariableDeclarations) super.visitVariableDeclarations(multiVariable, ctx);
                         // A buffer created empty is written to, which a RandomAccessReadBuffer can't be
                         if (v.getTypeExpression() == null || !TypeUtils.isOfClassType(v.getTypeExpression().getType(), IO + "RandomAccessBuffer") ||
-                            !v.getVariables().stream().allMatch(variable -> variable.getInitializer() instanceof J.NewClass &&
-                                    TypeUtils.isOfClassType(variable.getInitializer().getType(), IO + "RandomAccessReadWriteBuffer"))) {
+                                !v.getVariables().stream().allMatch(variable -> variable.getInitializer() instanceof J.NewClass &&
+                                        TypeUtils.isOfClassType(variable.getInitializer().getType(), IO + "RandomAccessReadWriteBuffer"))) {
                             return v;
                         }
                         JavaType.ShallowClass readWrite = JavaType.ShallowClass.build(IO + "RandomAccessReadWriteBuffer");
@@ -122,12 +122,12 @@ public class MigrateRandomAccessReads extends Recipe {
                         } else if (NEW_RANDOM_ACCESS_BUFFER_FROM.matches(n) || NEW_BUFFERED_FILE_INPUT_STREAM.matches(n)) {
                             JavaType parameterType = constructor.getParameterTypes().get(0);
                             boolean inMemory = parameterType instanceof JavaType.Array ||
-                                               "java.io.InputStream".equals(parameterType.toString());
+                                    "java.io.InputStream".equals(parameterType.toString());
                             template.type(inMemory ? RANDOM_ACCESS_READ_BUFFER : RANDOM_ACCESS_READ_BUFFERED_FILE)
                                     .code("(").expression(args.get(0), parameterType).code(")");
                         } else if (NEW_RANDOM_ACCESS_FILE.matches(n) && isReadMode(args.get(1)) &&
-                                   // RandomAccessFile threw FileNotFoundException, RandomAccessReadBufferedFile throws IOException
-                                   ioExceptionHandled(getCursor())) {
+                                // RandomAccessFile threw FileNotFoundException, RandomAccessReadBufferedFile throws IOException
+                                ioExceptionHandled(getCursor())) {
                             template.type(RANDOM_ACCESS_READ_BUFFERED_FILE)
                                     .code("(").expression(args.get(0), "java.io.File").code(")");
                         } else if (NEW_PDF_PARSER_WITH_SCRATCH_FILE.matches(n)) {
@@ -159,7 +159,7 @@ public class MigrateRandomAccessReads extends Recipe {
                             JavaType parameterType = methodType.getParameterTypes().get(0);
                             boolean stream = "java.io.InputStream".equals(parameterType.toString());
                             if (!stream && !"java.io.File".equals(parameterType.toString()) &&
-                                !"java.lang.String".equals(parameterType.toString())) {
+                                    !"java.lang.String".equals(parameterType.toString())) {
                                 return m;
                             }
                             template.type(stream ? RANDOM_ACCESS_READ_BUFFER : RANDOM_ACCESS_READ_BUFFERED_FILE)

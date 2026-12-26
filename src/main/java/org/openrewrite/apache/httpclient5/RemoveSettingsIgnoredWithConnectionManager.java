@@ -94,7 +94,7 @@ public class RemoveSettingsIgnoredWithConnectionManager extends Recipe {
                     Set<String> names = removed.get(statement.getId());
                     return names == null ? statement : Comments.of(new Cursor(getCursor(), statement)).<Statement>comment(
                             " TODO: HttpClient 4 ignored " + String.join(", ", names) + " next to setConnectionManager; " +
-                            "configure TLS on that connection manager if it should apply");
+                                    "configure TLS on that connection manager if it should apply");
                 }));
             }
 

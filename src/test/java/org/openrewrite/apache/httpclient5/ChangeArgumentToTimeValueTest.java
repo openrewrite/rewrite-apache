@@ -31,123 +31,123 @@ class ChangeArgumentToTimeValueTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.parser(JavaParser.fromJavaVersion()
-          .classpathFromResources(new InMemoryExecutionContext(), "httpcore5")
-          //language=java
-          .dependsOn(
-            """
-            import org.apache.hc.core5.util.TimeValue;
+                .classpathFromResources(new InMemoryExecutionContext(), "httpcore5")
+                //language=java
+                .dependsOn(
+                        """
+                                import org.apache.hc.core5.util.TimeValue;
 
-            import java.util.concurrent.TimeUnit;
+                                import java.util.concurrent.TimeUnit;
 
-            class A {
-                private TimeValue storedValue;
+                                class A {
+                                    private TimeValue storedValue;
 
-                void method(long value) {
-                    storedValue = TimeValue.ofMilliseconds(value);
-                }
+                                    void method(long value) {
+                                        storedValue = TimeValue.ofMilliseconds(value);
+                                    }
 
-                void method(TimeValue value) {
-                    storedValue = value;
-                }
+                                    void method(TimeValue value) {
+                                        storedValue = value;
+                                    }
 
-                void method(long value, TimeUnit unit) {
-                    storedValue = TimeValue.of(value, unit);
-                }
-            }
-            """
-          ));
+                                    void method(long value, TimeUnit unit) {
+                                        storedValue = TimeValue.of(value, unit);
+                                    }
+                                }
+                                """
+                ));
     }
 
     @DocumentExample
     @Test
     void changeArgumentToTimeValueDefaultMilliseconds() {
         rewriteRun(
-          spec -> spec.recipe(new ChangeArgumentToTimeValue("A method(long)", null)),
-          //language=java
-          java(
-            """
-              class B {
-                  void test() {
-                      A a = new A();
-                      a.method(100);
-                  }
-              }
-              """,
-            """
-              import org.apache.hc.core5.util.TimeValue;
+                spec -> spec.recipe(new ChangeArgumentToTimeValue("A method(long)", null)),
+                //language=java
+                java(
+                        """
+                                class B {
+                                    void test() {
+                                        A a = new A();
+                                        a.method(100);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.hc.core5.util.TimeValue;
 
-              import java.util.concurrent.TimeUnit;
+                                import java.util.concurrent.TimeUnit;
 
-              class B {
-                  void test() {
-                      A a = new A();
-                      a.method(TimeValue.of(100, TimeUnit.MILLISECONDS));
-                  }
-              }
-              """
-          )
+                                class B {
+                                    void test() {
+                                        A a = new A();
+                                        a.method(TimeValue.of(100, TimeUnit.MILLISECONDS));
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void changeArgumentToTimeValueWithTimeUnitProvided() {
         rewriteRun(
-          spec -> spec.recipe(new ChangeArgumentToTimeValue("A method(long)", TimeUnit.SECONDS)),
-          //language=java
-          java(
-            """
-              class B {
-                  void test() {
-                      A a = new A();
-                      a.method(100);
-                  }
-              }
-              """,
-            """
-              import org.apache.hc.core5.util.TimeValue;
+                spec -> spec.recipe(new ChangeArgumentToTimeValue("A method(long)", TimeUnit.SECONDS)),
+                //language=java
+                java(
+                        """
+                                class B {
+                                    void test() {
+                                        A a = new A();
+                                        a.method(100);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.hc.core5.util.TimeValue;
 
-              import java.util.concurrent.TimeUnit;
+                                import java.util.concurrent.TimeUnit;
 
-              class B {
-                  void test() {
-                      A a = new A();
-                      a.method(TimeValue.of(100, TimeUnit.SECONDS));
-                  }
-              }
-              """
-          )
+                                class B {
+                                    void test() {
+                                        A a = new A();
+                                        a.method(TimeValue.of(100, TimeUnit.SECONDS));
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void changeArgumentsToTimeValueWithLongAndTimeUnit() {
         rewriteRun(
-          spec -> spec.recipe(new ChangeArgumentToTimeValue("A method(long, java.util.concurrent.TimeUnit)", null)),
-          //language=java
-          java(
-            """
-              import java.util.concurrent.TimeUnit;
+                spec -> spec.recipe(new ChangeArgumentToTimeValue("A method(long, java.util.concurrent.TimeUnit)", null)),
+                //language=java
+                java(
+                        """
+                                import java.util.concurrent.TimeUnit;
 
-              class B {
-                  void test() {
-                      A a = new A();
-                      a.method(100, TimeUnit.SECONDS);
-                  }
-              }
-              """,
-            """
-              import org.apache.hc.core5.util.TimeValue;
+                                class B {
+                                    void test() {
+                                        A a = new A();
+                                        a.method(100, TimeUnit.SECONDS);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.hc.core5.util.TimeValue;
 
-              import java.util.concurrent.TimeUnit;
+                                import java.util.concurrent.TimeUnit;
 
-              class B {
-                  void test() {
-                      A a = new A();
-                      a.method(TimeValue.of(100, TimeUnit.SECONDS));
-                  }
-              }
-              """
-          )
+                                class B {
+                                    void test() {
+                                        A a = new A();
+                                        a.method(TimeValue.of(100, TimeUnit.SECONDS));
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

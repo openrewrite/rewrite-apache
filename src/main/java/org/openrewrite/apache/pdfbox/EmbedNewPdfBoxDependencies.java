@@ -111,6 +111,6 @@ public class EmbedNewPdfBoxDependencies extends Recipe {
         }
         String space = m.group(4).isEmpty() || ";".equals(m.group(4)) ? m.group(2) : m.group(5);
         return instruction.substring(0, m.end(3)) + (clause ? "," : "|") + space + dependency +
-               instruction.substring(m.end(3));
+                instruction.substring(m.end(3));
     }
 }

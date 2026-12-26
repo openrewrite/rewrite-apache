@@ -59,8 +59,8 @@ public class StringEscapeUtilsWriterMethodsToCommonsText extends Recipe {
 
     @Getter
     final String description = "Commons Lang 3 dropped the `StringEscapeUtils` methods that take a `Writer`. " +
-                               "Replace `escapeXml(writer, str)` and its siblings with the matching Commons Text " +
-                               "translator, as in `StringEscapeUtils.ESCAPE_XML10.translate(str, writer)`.";
+            "Replace `escapeXml(writer, str)` and its siblings with the matching Commons Text " +
+            "translator, as in `StringEscapeUtils.ESCAPE_XML10.translate(str, writer)`.";
 
     @Getter
     final Set<String> tags = new HashSet<>(Arrays.asList("apache", "commons"));

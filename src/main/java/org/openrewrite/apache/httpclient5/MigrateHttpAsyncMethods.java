@@ -159,8 +159,8 @@ public class MigrateHttpAsyncMethods extends Recipe {
                 J.ParameterizedType consumer = (J.ParameterizedType) typeTree;
                 JavaType.FullyQualified consumerType = TypeUtils.asFullyQualified(consumer.getClazz().getType());
                 if (consumerType == null || consumer.getTypeParameters() == null || consumer.getTypeParameters().size() != 1 ||
-                    !TypeUtils.isOfClassType(consumerType, FQN_OLD_RESPONSE_CONSUMER) &&
-                    !TypeUtils.isOfClassType(consumerType, FQN_RESPONSE_CONSUMER)) {
+                        !TypeUtils.isOfClassType(consumerType, FQN_OLD_RESPONSE_CONSUMER) &&
+                                !TypeUtils.isOfClassType(consumerType, FQN_RESPONSE_CONSUMER)) {
                     return null;
                 }
                 maybeRemoveImport("org.apache.http.HttpResponse");

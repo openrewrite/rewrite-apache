@@ -31,27 +31,27 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .parser(JavaParser.fromJavaVersion().classpath("commons-codec"))
-          .recipeFromResources("org.openrewrite.apache.commons.codec.ReplaceDeprecatedMethods");
+                .parser(JavaParser.fromJavaVersion().classpath("commons-codec"))
+                .recipeFromResources("org.openrewrite.apache.commons.codec.ReplaceDeprecatedMethods");
     }
 
     private static SourceSpecs commonsCodec(String version, SourceSpecs... sources) {
         SourceSpecs[] all = new SourceSpecs[sources.length + 1];
         all[0] = pomXml(
-          """
-            <project>
-                <groupId>com.example</groupId>
-                <artifactId>app</artifactId>
-                <version>1</version>
-                <dependencies>
-                    <dependency>
-                        <groupId>commons-codec</groupId>
-                        <artifactId>commons-codec</artifactId>
-                        <version>%s</version>
-                    </dependency>
-                </dependencies>
-            </project>
-            """.formatted(version));
+                """
+                        <project>
+                            <groupId>com.example</groupId>
+                            <artifactId>app</artifactId>
+                            <version>1</version>
+                            <dependencies>
+                                <dependency>
+                                    <groupId>commons-codec</groupId>
+                                    <artifactId>commons-codec</artifactId>
+                                    <version>%s</version>
+                                </dependency>
+                            </dependencies>
+                        </project>
+                        """.formatted(version));
         System.arraycopy(sources, 0, all, 1, sources.length);
         return mavenProject("app", all);
     }
@@ -60,54 +60,54 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
     @Test
     void digestUtilsAndBase64() {
         rewriteRun(
-          commonsCodec("1.15",
-            java(
-              """
-                import org.apache.commons.codec.binary.Base64;
-                import org.apache.commons.codec.digest.DigestUtils;
+                commonsCodec("1.15",
+                        java(
+                                """
+                                        import org.apache.commons.codec.binary.Base64;
+                                        import org.apache.commons.codec.digest.DigestUtils;
 
-                import java.io.IOException;
-                import java.io.InputStream;
-                import java.security.MessageDigest;
+                                        import java.io.IOException;
+                                        import java.io.InputStream;
+                                        import java.security.MessageDigest;
 
-                class Test {
-                    MessageDigest digest = DigestUtils.getShaDigest();
+                                        class Test {
+                                            MessageDigest digest = DigestUtils.getShaDigest();
 
-                    void test(String s, byte[] bytes, InputStream in) throws IOException {
-                        byte[] a = DigestUtils.sha(s);
-                        byte[] b = DigestUtils.sha(bytes);
-                        byte[] c = DigestUtils.sha(in);
-                        String d = DigestUtils.shaHex(s);
-                        String e = DigestUtils.shaHex(bytes);
-                        String f = DigestUtils.shaHex(in);
-                        boolean g = Base64.isArrayByteBase64(bytes);
-                    }
-                }
-                """,
-              """
-                import org.apache.commons.codec.binary.Base64;
-                import org.apache.commons.codec.digest.DigestUtils;
+                                            void test(String s, byte[] bytes, InputStream in) throws IOException {
+                                                byte[] a = DigestUtils.sha(s);
+                                                byte[] b = DigestUtils.sha(bytes);
+                                                byte[] c = DigestUtils.sha(in);
+                                                String d = DigestUtils.shaHex(s);
+                                                String e = DigestUtils.shaHex(bytes);
+                                                String f = DigestUtils.shaHex(in);
+                                                boolean g = Base64.isArrayByteBase64(bytes);
+                                            }
+                                        }
+                                        """,
+                                """
+                                        import org.apache.commons.codec.binary.Base64;
+                                        import org.apache.commons.codec.digest.DigestUtils;
 
-                import java.io.IOException;
-                import java.io.InputStream;
-                import java.security.MessageDigest;
+                                        import java.io.IOException;
+                                        import java.io.InputStream;
+                                        import java.security.MessageDigest;
 
-                class Test {
-                    MessageDigest digest = DigestUtils.getSha1Digest();
+                                        class Test {
+                                            MessageDigest digest = DigestUtils.getSha1Digest();
 
-                    void test(String s, byte[] bytes, InputStream in) throws IOException {
-                        byte[] a = DigestUtils.sha1(s);
-                        byte[] b = DigestUtils.sha1(bytes);
-                        byte[] c = DigestUtils.sha1(in);
-                        String d = DigestUtils.sha1Hex(s);
-                        String e = DigestUtils.sha1Hex(bytes);
-                        String f = DigestUtils.sha1Hex(in);
-                        boolean g = Base64.isBase64(bytes);
-                    }
-                }
-                """
-            )
-          )
+                                            void test(String s, byte[] bytes, InputStream in) throws IOException {
+                                                byte[] a = DigestUtils.sha1(s);
+                                                byte[] b = DigestUtils.sha1(bytes);
+                                                byte[] c = DigestUtils.sha1(in);
+                                                String d = DigestUtils.sha1Hex(s);
+                                                String e = DigestUtils.sha1Hex(bytes);
+                                                String f = DigestUtils.sha1Hex(in);
+                                                boolean g = Base64.isBase64(bytes);
+                                            }
+                                        }
+                                        """
+                        )
+                )
         );
     }
 
@@ -116,19 +116,19 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
         @Test
         void before17() {
             rewriteRun(
-              commonsCodec("1.6",
-                java(
-                  """
-                    import org.apache.commons.codec.digest.DigestUtils;
+                    commonsCodec("1.6",
+                            java(
+                                    """
+                                            import org.apache.commons.codec.digest.DigestUtils;
 
-                    class Test {
-                        String hash(String s) {
-                            return DigestUtils.shaHex(s);
-                        }
-                    }
-                    """
-                )
-              )
+                                            class Test {
+                                                String hash(String s) {
+                                                    return DigestUtils.shaHex(s);
+                                                }
+                                            }
+                                            """
+                            )
+                    )
             );
         }
     }

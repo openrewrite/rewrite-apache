@@ -30,165 +30,165 @@ class AbstractLogEnabledToSlf4jTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new AbstractLogEnabledToSlf4j())
-          .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "plexus-container-default"))
-          .afterParser(JavaParser.fromJavaVersion().classpath("slf4j-api"));
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "plexus-container-default"))
+                .afterParser(JavaParser.fromJavaVersion().classpath("slf4j-api"));
     }
 
     @DocumentExample
     @Test
     void addAndUseLoggerField() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.codehaus.plexus.logging.AbstractLogEnabled;
-              import org.codehaus.plexus.logging.Logger;
+                //language=java
+                java(
+                        """
+                                import org.codehaus.plexus.logging.AbstractLogEnabled;
+                                import org.codehaus.plexus.logging.Logger;
 
-              class A extends AbstractLogEnabled {
-                  void method() {
-                      getLogger().info("Hello");
-                  }
-                  void method2() {
-                      Logger log = getLogger();
-                      log.info("Hello");
-                  }
-              }
-              """,
-            """
-              import org.slf4j.Logger;
-              import org.slf4j.LoggerFactory;
+                                class A extends AbstractLogEnabled {
+                                    void method() {
+                                        getLogger().info("Hello");
+                                    }
+                                    void method2() {
+                                        Logger log = getLogger();
+                                        log.info("Hello");
+                                    }
+                                }
+                                """,
+                        """
+                                import org.slf4j.Logger;
+                                import org.slf4j.LoggerFactory;
 
-              class A {
-                  private static final Logger LOGGER = LoggerFactory.getLogger(A.class);
+                                class A {
+                                    private static final Logger LOGGER = LoggerFactory.getLogger(A.class);
 
-                  void method() {
-                      LOGGER.info("Hello");
-                  }
-                  void method2() {
-                      Logger log = LOGGER;
-                      log.info("Hello");
-                  }
-              }
-              """
-          )
+                                    void method() {
+                                        LOGGER.info("Hello");
+                                    }
+                                    void method2() {
+                                        Logger log = LOGGER;
+                                        log.info("Hello");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotAddFieldIfNotUsed() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.codehaus.plexus.logging.AbstractLogEnabled;
+                //language=java
+                java(
+                        """
+                                import org.codehaus.plexus.logging.AbstractLogEnabled;
 
-              class A extends AbstractLogEnabled {
-              }
-              """,
-            """
-              class A {
-              }
-              """
-          )
+                                class A extends AbstractLogEnabled {
+                                }
+                                """,
+                        """
+                                class A {
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void renameFatal() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.codehaus.plexus.logging.AbstractLogEnabled;
-              import org.codehaus.plexus.logging.Logger;
+                //language=java
+                java(
+                        """
+                                import org.codehaus.plexus.logging.AbstractLogEnabled;
+                                import org.codehaus.plexus.logging.Logger;
 
-              class A extends AbstractLogEnabled {
-                  void method() {
-                      if (getLogger().isFatalErrorEnabled()) {
-                          getLogger().fatalError("Hello");
-                      }
-                  }
-              }
-              """,
-            """
-              import org.slf4j.Logger;
-              import org.slf4j.LoggerFactory;
+                                class A extends AbstractLogEnabled {
+                                    void method() {
+                                        if (getLogger().isFatalErrorEnabled()) {
+                                            getLogger().fatalError("Hello");
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import org.slf4j.Logger;
+                                import org.slf4j.LoggerFactory;
 
-              class A {
-                  private static final Logger LOGGER = LoggerFactory.getLogger(A.class);
+                                class A {
+                                    private static final Logger LOGGER = LoggerFactory.getLogger(A.class);
 
-                  void method() {
-                      if (LOGGER.isErrorEnabled()) {
-                          LOGGER.error("Hello");
-                      }
-                  }
-              }
-              """
-          )
+                                    void method() {
+                                        if (LOGGER.isErrorEnabled()) {
+                                            LOGGER.error("Hello");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeLineWrap() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.codehaus.plexus.logging.AbstractLogEnabled;
-              import org.codehaus.plexus.logging.Logger;
+                //language=java
+                java(
+                        """
+                                import org.codehaus.plexus.logging.AbstractLogEnabled;
+                                import org.codehaus.plexus.logging.Logger;
 
-              class A extends AbstractLogEnabled {
-                  void method() {
-                      getLogger()
-                          .info("Really long line that caused the previous line to be wrapped, but looks odd with field");
-                  }
-              }
-              """,
-            """
-              import org.slf4j.Logger;
-              import org.slf4j.LoggerFactory;
+                                class A extends AbstractLogEnabled {
+                                    void method() {
+                                        getLogger()
+                                            .info("Really long line that caused the previous line to be wrapped, but looks odd with field");
+                                    }
+                                }
+                                """,
+                        """
+                                import org.slf4j.Logger;
+                                import org.slf4j.LoggerFactory;
 
-              class A {
-                  private static final Logger LOGGER = LoggerFactory.getLogger(A.class);
+                                class A {
+                                    private static final Logger LOGGER = LoggerFactory.getLogger(A.class);
 
-                  void method() {
-                      LOGGER.info("Really long line that caused the previous line to be wrapped, but looks odd with field");
-                  }
-              }
-              """
-          )
+                                    void method() {
+                                        LOGGER.info("Really long line that caused the previous line to be wrapped, but looks odd with field");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeLocalVariableDeclaration() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.codehaus.plexus.logging.AbstractLogEnabled;
-              import org.codehaus.plexus.logging.Logger;
+                //language=java
+                java(
+                        """
+                                import org.codehaus.plexus.logging.AbstractLogEnabled;
+                                import org.codehaus.plexus.logging.Logger;
 
-              class A extends AbstractLogEnabled {
-                  void method() {
-                      Logger logger = getLogger();
-                      logger.info("Hello");
-                  }
-              }
-              """,
-            """
-              import org.slf4j.Logger;
-              import org.slf4j.LoggerFactory;
+                                class A extends AbstractLogEnabled {
+                                    void method() {
+                                        Logger logger = getLogger();
+                                        logger.info("Hello");
+                                    }
+                                }
+                                """,
+                        """
+                                import org.slf4j.Logger;
+                                import org.slf4j.LoggerFactory;
 
-              class A {
-                  private static final Logger LOGGER = LoggerFactory.getLogger(A.class);
+                                class A {
+                                    private static final Logger LOGGER = LoggerFactory.getLogger(A.class);
 
-                  void method() {
-                      LOGGER.info("Hello");
-                  }
-              }
-              """
-          )
+                                    void method() {
+                                        LOGGER.info("Hello");
+                                    }
+                                }
+                                """
+                )
         );
     }
 

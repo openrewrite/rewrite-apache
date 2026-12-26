@@ -78,7 +78,7 @@ public class MigrateHierarchicalConfigurations extends Recipe {
             public J.NewClass visitNewClass(J.NewClass newClass, ExecutionContext ctx) {
                 J.NewClass n = super.visitNewClass(newClass, ctx);
                 if (n.getBody() != null || n.getClazz() == null ||
-                    !TypeUtils.isOfClassType(n.getClazz().getType(), HIERARCHICAL_CONFIGURATION)) {
+                        !TypeUtils.isOfClassType(n.getClazz().getType(), HIERARCHICAL_CONFIGURATION)) {
                     return n;
                 }
                 // 1.x had a constructor without parameters and one that copied another hierarchical configuration
@@ -128,7 +128,7 @@ public class MigrateHierarchicalConfigurations extends Recipe {
             @SuppressWarnings("unchecked")
             private <T extends J> T parameterize(T tree) {
                 if (!(tree instanceof J.Identifier || tree instanceof J.FieldAccess) ||
-                    !TypeUtils.isOfClassType(((TypeTree) tree).getType(), HIERARCHICAL_CONFIGURATION)) {
+                        !TypeUtils.isOfClassType(((TypeTree) tree).getType(), HIERARCHICAL_CONFIGURATION)) {
                     return tree;
                 }
                 maybeAddImport(IMMUTABLE_NODE);

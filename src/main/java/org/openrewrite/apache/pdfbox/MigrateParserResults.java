@@ -88,15 +88,15 @@ public class MigrateParserResults extends Recipe {
                             int first = using.get(0);
                             J.@Nullable Identifier assigned = uses == 1 ? null : assignedFrom(statements.get(first), parser);
                             if (first == i + 1 && (uses == 1 || assigned != null) &&
-                                evaluatedOnce(statements.get(first), getters(statements.get(first), parser).get(0))) {
+                                    evaluatedOnce(statements.get(first), getters(statements.get(first), parser).get(0))) {
                                 // Parse where the result is got, right after, as in `PDDocument document = parser.parse()`
                                 Statement withParse = (Statement) new ParseInsteadOfGet(parser)
                                         .visitNonNull(statements.get(first), ctx, blockCursor);
                                 b = b.withStatements(ListUtils.map(b.getStatements(), (index, s) ->
                                         index == parseIndex ? null :
-                                        index == first ? withParse :
-                                        index > first && assigned != null ? (Statement) new UseVariable(parser, assigned).visitNonNull(s, ctx, blockCursor) :
-                                        s));
+                                                index == first ? withParse :
+                                                        index > first && assigned != null ? (Statement) new UseVariable(parser, assigned).visitNonNull(s, ctx, blockCursor) :
+                                                                s));
                                 // The statement after the parse now has its index
                                 i--;
                             } else {
@@ -118,8 +118,8 @@ public class MigrateParserResults extends Recipe {
                                 J.Identifier variable = declaration.getVariables().get(0).getName();
                                 b = b.withStatements(ListUtils.map(b.getStatements(), (index, s) ->
                                         index == parseIndex ? declaration :
-                                        index > parseIndex ? (Statement) new UseVariable(parser, variable).visitNonNull(s, ctx, blockCursor) :
-                                        s));
+                                                index > parseIndex ? (Statement) new UseVariable(parser, variable).visitNonNull(s, ctx, blockCursor) :
+                                                        s));
                             }
                         }
                         return b;
@@ -129,7 +129,7 @@ public class MigrateParserResults extends Recipe {
                         if (statement instanceof J.MethodInvocation) {
                             J.MethodInvocation m = (J.MethodInvocation) statement;
                             if ((PDF_PARSER_PARSE.matches(m) || STREAM_PARSER_PARSE.matches(m)) &&
-                                m.getSelect() instanceof J.Identifier) {
+                                    m.getSelect() instanceof J.Identifier) {
                                 JavaType.Variable variable = ((J.Identifier) m.getSelect()).getFieldType();
                                 if (variable != null && variable.getOwner() instanceof JavaType.Method) {
                                     return variable;
@@ -145,13 +145,13 @@ public class MigrateParserResults extends Recipe {
                      */
                     private J.@Nullable Identifier assignedFrom(Statement statement, JavaType.Variable parser) {
                         if (statement instanceof J.VariableDeclarations &&
-                            ((J.VariableDeclarations) statement).getVariables().size() == 1) {
+                                ((J.VariableDeclarations) statement).getVariables().size() == 1) {
                             J.VariableDeclarations.NamedVariable variable = ((J.VariableDeclarations) statement).getVariables().get(0);
                             Expression initializer = variable.getInitializer();
                             if (initializer instanceof J.MethodInvocation &&
-                                (GET_PD_DOCUMENT.matches(initializer) || GET_TOKENS.matches(initializer)) &&
-                                isParser(((J.MethodInvocation) initializer).getSelect(), parser) &&
-                                TypeUtils.isOfType(variable.getType(), initializer.getType())) {
+                                    (GET_PD_DOCUMENT.matches(initializer) || GET_TOKENS.matches(initializer)) &&
+                                    isParser(((J.MethodInvocation) initializer).getSelect(), parser) &&
+                                    TypeUtils.isOfType(variable.getType(), initializer.getType())) {
                                 return variable.getName();
                             }
                         }
@@ -202,16 +202,16 @@ public class MigrateParserResults extends Recipe {
         for (Cursor c = path.getParentTreeCursor(); ; c = c.getParentTreeCursor()) {
             Object parent = c.getValue();
             if (parent instanceof J.If && ((J.If) parent).getIfCondition() != child ||
-                parent instanceof J.Ternary && ((J.Ternary) parent).getCondition() != child ||
-                parent instanceof J.Binary && ((J.Binary) parent).getLeft() != child &&
-                (((J.Binary) parent).getOperator() == J.Binary.Type.And || ((J.Binary) parent).getOperator() == J.Binary.Type.Or) ||
-                parent instanceof J.Switch && ((J.Switch) parent).getSelector() != child ||
-                parent instanceof J.SwitchExpression && ((J.SwitchExpression) parent).getSelector() != child ||
-                parent instanceof J.Try && (((J.Try) parent).getResources() == null || !((J.Try) parent).getCatches().isEmpty() ||
-                                            ((J.Try) parent).getFinally() != null || ((J.Try) parent).getBody() == child) ||
-                parent instanceof Loop || parent instanceof J.Lambda || parent instanceof J.Assert ||
-                parent instanceof J.ClassDeclaration || parent instanceof J.MethodDeclaration ||
-                parent instanceof J.NewClass && ((J.NewClass) parent).getBody() == child) {
+                    parent instanceof J.Ternary && ((J.Ternary) parent).getCondition() != child ||
+                    parent instanceof J.Binary && ((J.Binary) parent).getLeft() != child &&
+                            (((J.Binary) parent).getOperator() == J.Binary.Type.And || ((J.Binary) parent).getOperator() == J.Binary.Type.Or) ||
+                    parent instanceof J.Switch && ((J.Switch) parent).getSelector() != child ||
+                    parent instanceof J.SwitchExpression && ((J.SwitchExpression) parent).getSelector() != child ||
+                    parent instanceof J.Try && (((J.Try) parent).getResources() == null || !((J.Try) parent).getCatches().isEmpty() ||
+                            ((J.Try) parent).getFinally() != null || ((J.Try) parent).getBody() == child) ||
+                    parent instanceof Loop || parent instanceof J.Lambda || parent instanceof J.Assert ||
+                    parent instanceof J.ClassDeclaration || parent instanceof J.MethodDeclaration ||
+                    parent instanceof J.NewClass && ((J.NewClass) parent).getBody() == child) {
                 return false;
             }
             if (parent == statement) {
@@ -241,7 +241,7 @@ public class MigrateParserResults extends Recipe {
             @Override
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, List<J.MethodInvocation> found) {
                 if (isParser(method.getSelect(), parser) &&
-                    (GET_PD_DOCUMENT.matches(method) || GET_DOCUMENT.matches(method) || GET_TOKENS.matches(method))) {
+                        (GET_PD_DOCUMENT.matches(method) || GET_DOCUMENT.matches(method) || GET_TOKENS.matches(method))) {
                     found.add(method);
                 }
                 return super.visitMethodInvocation(method, found);

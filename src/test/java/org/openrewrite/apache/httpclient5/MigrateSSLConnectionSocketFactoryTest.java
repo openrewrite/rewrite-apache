@@ -29,147 +29,147 @@ class MigrateSSLConnectionSocketFactoryTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.parser(JavaParser.fromJavaVersion()
-            .classpathFromResources(new InMemoryExecutionContext(),
-              "httpclient-4",
-              "httpcore-4",
-              "httpclient5",
-              "httpcore5"))
-          .recipeFromResources("org.openrewrite.apache.httpclient5.UpgradeApacheHttpClient_5");
+                .classpathFromResources(new InMemoryExecutionContext(),
+                        "httpclient-4",
+                        "httpcore-4",
+                        "httpclient5",
+                        "httpcore5"))
+                .recipeFromResources("org.openrewrite.apache.httpclient5.UpgradeApacheHttpClient_5");
     }
 
     @DocumentExample
     @Test
     void migratesToDefaultClientTlsStrategy() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import javax.net.ssl.SSLContext;
+                //language=java
+                java(
+                        """
+                                import javax.net.ssl.SSLContext;
 
-              import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
-              import org.apache.http.impl.client.HttpClients;
-              import org.apache.http.ssl.SSLContexts;
+                                import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
+                                import org.apache.http.impl.client.HttpClients;
+                                import org.apache.http.ssl.SSLContexts;
 
-              class HttpClientManager {
-                  void create() {
-                      SSLContext sslContext = SSLContexts.createDefault();
-                      SSLConnectionSocketFactory sslConnectionSocketFactory = new SSLConnectionSocketFactory(sslContext);
-                      HttpClients.custom().setSSLSocketFactory(sslConnectionSocketFactory).build();
-                  }
-              }
-              """,
-            """
-              import javax.net.ssl.SSLContext;
+                                class HttpClientManager {
+                                    void create() {
+                                        SSLContext sslContext = SSLContexts.createDefault();
+                                        SSLConnectionSocketFactory sslConnectionSocketFactory = new SSLConnectionSocketFactory(sslContext);
+                                        HttpClients.custom().setSSLSocketFactory(sslConnectionSocketFactory).build();
+                                    }
+                                }
+                                """,
+                        """
+                                import javax.net.ssl.SSLContext;
 
-              import org.apache.hc.client5.http.impl.classic.HttpClients;
-              import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
-              import org.apache.hc.client5.http.io.HttpClientConnectionManager;
-              import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
-              import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
-              import org.apache.hc.core5.ssl.SSLContexts;
+                                import org.apache.hc.client5.http.impl.classic.HttpClients;
+                                import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+                                import org.apache.hc.client5.http.io.HttpClientConnectionManager;
+                                import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
+                                import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
+                                import org.apache.hc.core5.ssl.SSLContexts;
 
-              class HttpClientManager {
-                  void create() {
-                      SSLContext sslContext = SSLContexts.createDefault();
-                      TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext);
-                      HttpClientConnectionManager cm = PoolingHttpClientConnectionManagerBuilder.create().setTlsSocketStrategy(tlsSocketStrategy).build();
-                      HttpClients.custom().setConnectionManager(cm).build();
-                  }
-              }
-              """
-          )
+                                class HttpClientManager {
+                                    void create() {
+                                        SSLContext sslContext = SSLContexts.createDefault();
+                                        TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext);
+                                        HttpClientConnectionManager cm = PoolingHttpClientConnectionManagerBuilder.create().setTlsSocketStrategy(tlsSocketStrategy).build();
+                                        HttpClients.custom().setConnectionManager(cm).build();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replacesHttpClient4SSLConnectionSocketFactory() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
+                //language=java
+                java(
+                        """
+                                import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
 
-              import javax.net.ssl.SSLContext;
+                                import javax.net.ssl.SSLContext;
 
-              class HttpClientManager {
-                  void create(SSLContext sslContext) {
-                      SSLConnectionSocketFactory sslConnectionSocketFactory = new SSLConnectionSocketFactory(sslContext);
-                  }
-              }
-              """,
-            """
-              import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
-              import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
+                                class HttpClientManager {
+                                    void create(SSLContext sslContext) {
+                                        SSLConnectionSocketFactory sslConnectionSocketFactory = new SSLConnectionSocketFactory(sslContext);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
+                                import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
 
-              import javax.net.ssl.SSLContext;
+                                import javax.net.ssl.SSLContext;
 
-              class HttpClientManager {
-                  void create(SSLContext sslContext) {
-                      TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext);
-                  }
-              }
-              """
-          )
+                                class HttpClientManager {
+                                    void create(SSLContext sslContext) {
+                                        TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replacesHttpClient5DeprecatedSSLConnectionSocketFactory() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.hc.client5.http.ssl.SSLConnectionSocketFactory;
+                //language=java
+                java(
+                        """
+                                import org.apache.hc.client5.http.ssl.SSLConnectionSocketFactory;
 
-              import javax.net.ssl.SSLContext;
+                                import javax.net.ssl.SSLContext;
 
-              class HttpClientManager {
-                  void create(SSLContext sslContext) {
-                      SSLConnectionSocketFactory sslConnectionSocketFactory = new SSLConnectionSocketFactory(sslContext);
-                  }
-              }
-              """,
-            """
-              import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
-              import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
+                                class HttpClientManager {
+                                    void create(SSLContext sslContext) {
+                                        SSLConnectionSocketFactory sslConnectionSocketFactory = new SSLConnectionSocketFactory(sslContext);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
+                                import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
 
-              import javax.net.ssl.SSLContext;
+                                import javax.net.ssl.SSLContext;
 
-              class HttpClientManager {
-                  void create(SSLContext sslContext) {
-                      TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext);
-                  }
-              }
-              """
-          )
+                                class HttpClientManager {
+                                    void create(SSLContext sslContext) {
+                                        TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void alreadyUsesTlsSocketStrategy() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import javax.net.ssl.SSLContext;
+                //language=java
+                java(
+                        """
+                                import javax.net.ssl.SSLContext;
 
-              import org.apache.hc.client5.http.impl.classic.HttpClients;
-              import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
-              import org.apache.hc.client5.http.io.HttpClientConnectionManager;
-              import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
-              import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
-              import org.apache.hc.core5.ssl.SSLContexts;
+                                import org.apache.hc.client5.http.impl.classic.HttpClients;
+                                import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+                                import org.apache.hc.client5.http.io.HttpClientConnectionManager;
+                                import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
+                                import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
+                                import org.apache.hc.core5.ssl.SSLContexts;
 
-              class HttpClientManager {
-                  void create() {
-                      SSLContext sslContext = SSLContexts.createDefault();
-                      TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext);
-                      HttpClientConnectionManager cm = PoolingHttpClientConnectionManagerBuilder.create().setTlsSocketStrategy(tlsSocketStrategy).build();
-                      HttpClients.custom().setConnectionManager(cm).build();
-                  }
-              }
-              """
-          )
+                                class HttpClientManager {
+                                    void create() {
+                                        SSLContext sslContext = SSLContexts.createDefault();
+                                        TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext);
+                                        HttpClientConnectionManager cm = PoolingHttpClientConnectionManagerBuilder.create().setTlsSocketStrategy(tlsSocketStrategy).build();
+                                        HttpClients.custom().setConnectionManager(cm).build();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -178,353 +178,353 @@ class MigrateSSLConnectionSocketFactoryTest implements RewriteTest {
         // This test verifies that when SSLConnectionSocketFactory is created with SSLContext and HostnameVerifier,
         // the recipe fully migrates to DefaultClientTlsStrategy with connection manager setup.
         rewriteRun(
-          //language=java
-          java(
-            """
-              import javax.net.ssl.HostnameVerifier;
-              import javax.net.ssl.SSLContext;
+                //language=java
+                java(
+                        """
+                                import javax.net.ssl.HostnameVerifier;
+                                import javax.net.ssl.SSLContext;
 
-              import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
-              import org.apache.http.impl.client.HttpClients;
-              import org.apache.http.ssl.SSLContexts;
+                                import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
+                                import org.apache.http.impl.client.HttpClients;
+                                import org.apache.http.ssl.SSLContexts;
 
-              class HttpClientManager {
-                  void create() {
-                      SSLContext sslContext = SSLContexts.createDefault();
-                      HostnameVerifier customHostnameVerifier = (hostname, session) -> true;
-                      SSLConnectionSocketFactory sslConnectionSocketFactory = new SSLConnectionSocketFactory(sslContext, customHostnameVerifier);
-                      HttpClients.custom().setSSLSocketFactory(sslConnectionSocketFactory).build();
-                  }
-              }
-              """,
-            """
-              import javax.net.ssl.HostnameVerifier;
-              import javax.net.ssl.SSLContext;
+                                class HttpClientManager {
+                                    void create() {
+                                        SSLContext sslContext = SSLContexts.createDefault();
+                                        HostnameVerifier customHostnameVerifier = (hostname, session) -> true;
+                                        SSLConnectionSocketFactory sslConnectionSocketFactory = new SSLConnectionSocketFactory(sslContext, customHostnameVerifier);
+                                        HttpClients.custom().setSSLSocketFactory(sslConnectionSocketFactory).build();
+                                    }
+                                }
+                                """,
+                        """
+                                import javax.net.ssl.HostnameVerifier;
+                                import javax.net.ssl.SSLContext;
 
-              import org.apache.hc.client5.http.impl.classic.HttpClients;
-              import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
-              import org.apache.hc.client5.http.io.HttpClientConnectionManager;
-              import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
-              import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
-              import org.apache.hc.core5.ssl.SSLContexts;
+                                import org.apache.hc.client5.http.impl.classic.HttpClients;
+                                import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+                                import org.apache.hc.client5.http.io.HttpClientConnectionManager;
+                                import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
+                                import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
+                                import org.apache.hc.core5.ssl.SSLContexts;
 
-              class HttpClientManager {
-                  void create() {
-                      SSLContext sslContext = SSLContexts.createDefault();
-                      HostnameVerifier customHostnameVerifier = (hostname, session) -> true;
-                      TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext, customHostnameVerifier);
-                      HttpClientConnectionManager cm = PoolingHttpClientConnectionManagerBuilder.create().setTlsSocketStrategy(tlsSocketStrategy).build();
-                      HttpClients.custom().setConnectionManager(cm).build();
-                  }
-              }
-              """
-          )
+                                class HttpClientManager {
+                                    void create() {
+                                        SSLContext sslContext = SSLContexts.createDefault();
+                                        HostnameVerifier customHostnameVerifier = (hostname, session) -> true;
+                                        TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext, customHostnameVerifier);
+                                        HttpClientConnectionManager cm = PoolingHttpClientConnectionManagerBuilder.create().setTlsSocketStrategy(tlsSocketStrategy).build();
+                                        HttpClients.custom().setConnectionManager(cm).build();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void migratesInsideTryBlock() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import javax.net.ssl.SSLContext;
+                //language=java
+                java(
+                        """
+                                import javax.net.ssl.SSLContext;
 
-              import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
-              import org.apache.http.impl.client.HttpClients;
-              import org.apache.http.ssl.SSLContexts;
+                                import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
+                                import org.apache.http.impl.client.HttpClients;
+                                import org.apache.http.ssl.SSLContexts;
 
-              class HttpClientManager {
-                  void create() {
-                      try {
-                          SSLContext sslContext = SSLContexts.createDefault();
-                          SSLConnectionSocketFactory sslConnectionSocketFactory = new SSLConnectionSocketFactory(sslContext);
-                          HttpClients.custom().setSSLSocketFactory(sslConnectionSocketFactory).build();
-                      } catch (Exception e) {
-                      }
-                  }
-              }
-              """,
-            """
-              import javax.net.ssl.SSLContext;
+                                class HttpClientManager {
+                                    void create() {
+                                        try {
+                                            SSLContext sslContext = SSLContexts.createDefault();
+                                            SSLConnectionSocketFactory sslConnectionSocketFactory = new SSLConnectionSocketFactory(sslContext);
+                                            HttpClients.custom().setSSLSocketFactory(sslConnectionSocketFactory).build();
+                                        } catch (Exception e) {
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import javax.net.ssl.SSLContext;
 
-              import org.apache.hc.client5.http.impl.classic.HttpClients;
-              import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
-              import org.apache.hc.client5.http.io.HttpClientConnectionManager;
-              import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
-              import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
-              import org.apache.hc.core5.ssl.SSLContexts;
+                                import org.apache.hc.client5.http.impl.classic.HttpClients;
+                                import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+                                import org.apache.hc.client5.http.io.HttpClientConnectionManager;
+                                import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
+                                import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
+                                import org.apache.hc.core5.ssl.SSLContexts;
 
-              class HttpClientManager {
-                  void create() {
-                      try {
-                          SSLContext sslContext = SSLContexts.createDefault();
-                          TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext);
-                          HttpClientConnectionManager cm = PoolingHttpClientConnectionManagerBuilder.create().setTlsSocketStrategy(tlsSocketStrategy).build();
-                          HttpClients.custom().setConnectionManager(cm).build();
-                      } catch (Exception e) {
-                      }
-                  }
-              }
-              """
-          )
+                                class HttpClientManager {
+                                    void create() {
+                                        try {
+                                            SSLContext sslContext = SSLContexts.createDefault();
+                                            TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext);
+                                            HttpClientConnectionManager cm = PoolingHttpClientConnectionManagerBuilder.create().setTlsSocketStrategy(tlsSocketStrategy).build();
+                                            HttpClients.custom().setConnectionManager(cm).build();
+                                        } catch (Exception e) {
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void migratesInsideIfBlock() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import javax.net.ssl.SSLContext;
+                //language=java
+                java(
+                        """
+                                import javax.net.ssl.SSLContext;
 
-              import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
-              import org.apache.http.impl.client.HttpClients;
-              import org.apache.http.ssl.SSLContexts;
+                                import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
+                                import org.apache.http.impl.client.HttpClients;
+                                import org.apache.http.ssl.SSLContexts;
 
-              class HttpClientManager {
-                  void create(boolean secure) {
-                      if (secure) {
-                          SSLContext sslContext = SSLContexts.createDefault();
-                          SSLConnectionSocketFactory sslConnectionSocketFactory = new SSLConnectionSocketFactory(sslContext);
-                          HttpClients.custom().setSSLSocketFactory(sslConnectionSocketFactory).build();
-                      }
-                  }
-              }
-              """,
-            """
-              import javax.net.ssl.SSLContext;
+                                class HttpClientManager {
+                                    void create(boolean secure) {
+                                        if (secure) {
+                                            SSLContext sslContext = SSLContexts.createDefault();
+                                            SSLConnectionSocketFactory sslConnectionSocketFactory = new SSLConnectionSocketFactory(sslContext);
+                                            HttpClients.custom().setSSLSocketFactory(sslConnectionSocketFactory).build();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import javax.net.ssl.SSLContext;
 
-              import org.apache.hc.client5.http.impl.classic.HttpClients;
-              import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
-              import org.apache.hc.client5.http.io.HttpClientConnectionManager;
-              import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
-              import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
-              import org.apache.hc.core5.ssl.SSLContexts;
+                                import org.apache.hc.client5.http.impl.classic.HttpClients;
+                                import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+                                import org.apache.hc.client5.http.io.HttpClientConnectionManager;
+                                import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
+                                import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
+                                import org.apache.hc.core5.ssl.SSLContexts;
 
-              class HttpClientManager {
-                  void create(boolean secure) {
-                      if (secure) {
-                          SSLContext sslContext = SSLContexts.createDefault();
-                          TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext);
-                          HttpClientConnectionManager cm = PoolingHttpClientConnectionManagerBuilder.create().setTlsSocketStrategy(tlsSocketStrategy).build();
-                          HttpClients.custom().setConnectionManager(cm).build();
-                      }
-                  }
-              }
-              """
-          )
+                                class HttpClientManager {
+                                    void create(boolean secure) {
+                                        if (secure) {
+                                            SSLContext sslContext = SSLContexts.createDefault();
+                                            TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext);
+                                            HttpClientConnectionManager cm = PoolingHttpClientConnectionManagerBuilder.create().setTlsSocketStrategy(tlsSocketStrategy).build();
+                                            HttpClients.custom().setConnectionManager(cm).build();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doesNotAddConnectionManagerWhenStrategyIsInLambdaAndBuilderOutside() {
         rewriteRun(
-          // Keeps setSSLSocketFactory, which HttpClient 5 removed
-          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().compilableOutput(false).build()),
-          //language=java
-          java(
-            """
-              import javax.net.ssl.SSLContext;
+                // Keeps setSSLSocketFactory, which HttpClient 5 removed
+                spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().compilableOutput(false).build()),
+                //language=java
+                java(
+                        """
+                                import javax.net.ssl.SSLContext;
 
-              import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
-              import org.apache.http.impl.client.HttpClients;
+                                import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
+                                import org.apache.http.impl.client.HttpClients;
 
-              class HttpClientManager {
-                  void create(SSLContext sslContext, SSLConnectionSocketFactory existing) {
-                      Runnable r = () -> {
-                          SSLConnectionSocketFactory sslConnectionSocketFactory = new SSLConnectionSocketFactory(sslContext);
-                      };
-                      HttpClients.custom().setSSLSocketFactory(existing).build();
-                  }
-              }
-              """,
-            """
-              import javax.net.ssl.SSLContext;
+                                class HttpClientManager {
+                                    void create(SSLContext sslContext, SSLConnectionSocketFactory existing) {
+                                        Runnable r = () -> {
+                                            SSLConnectionSocketFactory sslConnectionSocketFactory = new SSLConnectionSocketFactory(sslContext);
+                                        };
+                                        HttpClients.custom().setSSLSocketFactory(existing).build();
+                                    }
+                                }
+                                """,
+                        """
+                                import javax.net.ssl.SSLContext;
 
-              import org.apache.hc.client5.http.impl.classic.HttpClients;
-              import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
-              import org.apache.hc.client5.http.ssl.SSLConnectionSocketFactory;
-              import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
+                                import org.apache.hc.client5.http.impl.classic.HttpClients;
+                                import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
+                                import org.apache.hc.client5.http.ssl.SSLConnectionSocketFactory;
+                                import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
 
-              class HttpClientManager {
-                  void create(SSLContext sslContext, SSLConnectionSocketFactory existing) {
-                      Runnable r = () -> {
-                          TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext);
-                      };
-                      HttpClients.custom().setSSLSocketFactory(existing).build();
-                  }
-              }
-              """
-          )
+                                class HttpClientManager {
+                                    void create(SSLContext sslContext, SSLConnectionSocketFactory existing) {
+                                        Runnable r = () -> {
+                                            TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext);
+                                        };
+                                        HttpClients.custom().setSSLSocketFactory(existing).build();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void migratesBuilderInsideLambda() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Supplier;
-              import javax.net.ssl.SSLContext;
+                //language=java
+                java(
+                        """
+                                import java.util.function.Supplier;
+                                import javax.net.ssl.SSLContext;
 
-              import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
-              import org.apache.http.impl.client.CloseableHttpClient;
-              import org.apache.http.impl.client.HttpClients;
+                                import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
+                                import org.apache.http.impl.client.CloseableHttpClient;
+                                import org.apache.http.impl.client.HttpClients;
 
-              class HttpClientManager {
-                  Supplier<CloseableHttpClient> create(SSLContext sslContext) {
-                      SSLConnectionSocketFactory sslConnectionSocketFactory = new SSLConnectionSocketFactory(sslContext);
-                      return () -> HttpClients.custom().setSSLSocketFactory(sslConnectionSocketFactory).build();
-                  }
-              }
-              """,
-            """
-              import java.util.function.Supplier;
-              import javax.net.ssl.SSLContext;
+                                class HttpClientManager {
+                                    Supplier<CloseableHttpClient> create(SSLContext sslContext) {
+                                        SSLConnectionSocketFactory sslConnectionSocketFactory = new SSLConnectionSocketFactory(sslContext);
+                                        return () -> HttpClients.custom().setSSLSocketFactory(sslConnectionSocketFactory).build();
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.function.Supplier;
+                                import javax.net.ssl.SSLContext;
 
-              import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
-              import org.apache.hc.client5.http.impl.classic.HttpClients;
-              import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
-              import org.apache.hc.client5.http.io.HttpClientConnectionManager;
-              import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
-              import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
+                                import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+                                import org.apache.hc.client5.http.impl.classic.HttpClients;
+                                import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+                                import org.apache.hc.client5.http.io.HttpClientConnectionManager;
+                                import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
+                                import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
 
-              class HttpClientManager {
-                  Supplier<CloseableHttpClient> create(SSLContext sslContext) {
-                      TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext);
-                      HttpClientConnectionManager cm = PoolingHttpClientConnectionManagerBuilder.create().setTlsSocketStrategy(tlsSocketStrategy).build();
-                      return () -> HttpClients.custom().setConnectionManager(cm).build();
-                  }
-              }
-              """
-          )
+                                class HttpClientManager {
+                                    Supplier<CloseableHttpClient> create(SSLContext sslContext) {
+                                        TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext);
+                                        HttpClientConnectionManager cm = PoolingHttpClientConnectionManagerBuilder.create().setTlsSocketStrategy(tlsSocketStrategy).build();
+                                        return () -> HttpClients.custom().setConnectionManager(cm).build();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void addsConnectionManagerWhenExistingOneHasDifferentName() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import javax.net.ssl.SSLContext;
+                //language=java
+                java(
+                        """
+                                import javax.net.ssl.SSLContext;
 
-              import org.apache.hc.client5.http.io.HttpClientConnectionManager;
-              import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
-              import org.apache.http.impl.client.HttpClients;
+                                import org.apache.hc.client5.http.io.HttpClientConnectionManager;
+                                import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
+                                import org.apache.http.impl.client.HttpClients;
 
-              class HttpClientManager {
-                  void create(SSLContext sslContext, HttpClientConnectionManager pool, boolean secure) {
-                      HttpClientConnectionManager connectionManager = pool;
-                      if (secure) {
-                          SSLConnectionSocketFactory sslConnectionSocketFactory = new SSLConnectionSocketFactory(sslContext);
-                          HttpClients.custom().setSSLSocketFactory(sslConnectionSocketFactory).build();
-                      }
-                  }
-              }
-              """,
-            """
-              import javax.net.ssl.SSLContext;
-              import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
-              import org.apache.hc.client5.http.io.HttpClientConnectionManager;
-              import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
-              import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
-              import org.apache.hc.client5.http.impl.classic.HttpClients;
+                                class HttpClientManager {
+                                    void create(SSLContext sslContext, HttpClientConnectionManager pool, boolean secure) {
+                                        HttpClientConnectionManager connectionManager = pool;
+                                        if (secure) {
+                                            SSLConnectionSocketFactory sslConnectionSocketFactory = new SSLConnectionSocketFactory(sslContext);
+                                            HttpClients.custom().setSSLSocketFactory(sslConnectionSocketFactory).build();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import javax.net.ssl.SSLContext;
+                                import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+                                import org.apache.hc.client5.http.io.HttpClientConnectionManager;
+                                import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
+                                import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
+                                import org.apache.hc.client5.http.impl.classic.HttpClients;
 
-              class HttpClientManager {
-                  void create(SSLContext sslContext, HttpClientConnectionManager pool, boolean secure) {
-                      HttpClientConnectionManager connectionManager = pool;
-                      if (secure) {
-                          TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext);
-                          HttpClientConnectionManager cm = PoolingHttpClientConnectionManagerBuilder.create().setTlsSocketStrategy(tlsSocketStrategy).build();
-                          HttpClients.custom().setConnectionManager(cm).build();
-                      }
-                  }
-              }
-              """
-          )
+                                class HttpClientManager {
+                                    void create(SSLContext sslContext, HttpClientConnectionManager pool, boolean secure) {
+                                        HttpClientConnectionManager connectionManager = pool;
+                                        if (secure) {
+                                            TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext);
+                                            HttpClientConnectionManager cm = PoolingHttpClientConnectionManagerBuilder.create().setTlsSocketStrategy(tlsSocketStrategy).build();
+                                            HttpClients.custom().setConnectionManager(cm).build();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void ignoresConnectionManagerDeclaredAfterNestedBlock() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import javax.net.ssl.SSLContext;
+                //language=java
+                java(
+                        """
+                                import javax.net.ssl.SSLContext;
 
-              import org.apache.hc.client5.http.io.HttpClientConnectionManager;
-              import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
-              import org.apache.http.impl.client.HttpClients;
+                                import org.apache.hc.client5.http.io.HttpClientConnectionManager;
+                                import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
+                                import org.apache.http.impl.client.HttpClients;
 
-              class HttpClientManager {
-                  void create(SSLContext sslContext, HttpClientConnectionManager pool, boolean secure) {
-                      if (secure) {
-                          SSLConnectionSocketFactory sslConnectionSocketFactory = new SSLConnectionSocketFactory(sslContext);
-                          HttpClients.custom().setSSLSocketFactory(sslConnectionSocketFactory).build();
-                      }
-                      HttpClientConnectionManager cm = pool;
-                  }
-              }
-              """,
-            """
-              import javax.net.ssl.SSLContext;
-              import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
-              import org.apache.hc.client5.http.io.HttpClientConnectionManager;
-              import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
-              import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
-              import org.apache.hc.client5.http.impl.classic.HttpClients;
+                                class HttpClientManager {
+                                    void create(SSLContext sslContext, HttpClientConnectionManager pool, boolean secure) {
+                                        if (secure) {
+                                            SSLConnectionSocketFactory sslConnectionSocketFactory = new SSLConnectionSocketFactory(sslContext);
+                                            HttpClients.custom().setSSLSocketFactory(sslConnectionSocketFactory).build();
+                                        }
+                                        HttpClientConnectionManager cm = pool;
+                                    }
+                                }
+                                """,
+                        """
+                                import javax.net.ssl.SSLContext;
+                                import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+                                import org.apache.hc.client5.http.io.HttpClientConnectionManager;
+                                import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
+                                import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
+                                import org.apache.hc.client5.http.impl.classic.HttpClients;
 
-              class HttpClientManager {
-                  void create(SSLContext sslContext, HttpClientConnectionManager pool, boolean secure) {
-                      if (secure) {
-                          TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext);
-                          HttpClientConnectionManager cm = PoolingHttpClientConnectionManagerBuilder.create().setTlsSocketStrategy(tlsSocketStrategy).build();
-                          HttpClients.custom().setConnectionManager(cm).build();
-                      }
-                      HttpClientConnectionManager cm = pool;
-                  }
-              }
-              """
-          )
+                                class HttpClientManager {
+                                    void create(SSLContext sslContext, HttpClientConnectionManager pool, boolean secure) {
+                                        if (secure) {
+                                            TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext);
+                                            HttpClientConnectionManager cm = PoolingHttpClientConnectionManagerBuilder.create().setTlsSocketStrategy(tlsSocketStrategy).build();
+                                            HttpClients.custom().setConnectionManager(cm).build();
+                                        }
+                                        HttpClientConnectionManager cm = pool;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceAllowAllHostnameVerifier() {
         rewriteRun(
-          // ChangePackage and ChangeType keep HttpClient 4's members on the types they rename
-          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
-          //language=java
-          java(
-            """
-              import javax.net.ssl.SSLContext;
+                // ChangePackage and ChangeType keep HttpClient 4's members on the types they rename
+                spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
+                //language=java
+                java(
+                        """
+                                import javax.net.ssl.SSLContext;
 
-              import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
+                                import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
 
-              class A {
-                  SSLConnectionSocketFactory socketFactory(SSLContext sslContext) {
-                      return new SSLConnectionSocketFactory(sslContext, SSLConnectionSocketFactory.ALLOW_ALL_HOSTNAME_VERIFIER);
-                  }
-              }
-              """,
-            """
-              import javax.net.ssl.SSLContext;
+                                class A {
+                                    SSLConnectionSocketFactory socketFactory(SSLContext sslContext) {
+                                        return new SSLConnectionSocketFactory(sslContext, SSLConnectionSocketFactory.ALLOW_ALL_HOSTNAME_VERIFIER);
+                                    }
+                                }
+                                """,
+                        """
+                                import javax.net.ssl.SSLContext;
 
-              import org.apache.hc.client5.http.ssl.NoopHostnameVerifier;
-              import org.apache.hc.client5.http.ssl.SSLConnectionSocketFactory;
+                                import org.apache.hc.client5.http.ssl.NoopHostnameVerifier;
+                                import org.apache.hc.client5.http.ssl.SSLConnectionSocketFactory;
 
-              class A {
-                  SSLConnectionSocketFactory socketFactory(SSLContext sslContext) {
-                      return new SSLConnectionSocketFactory(sslContext, NoopHostnameVerifier.INSTANCE);
-                  }
-              }
-              """
-          )
+                                class A {
+                                    SSLConnectionSocketFactory socketFactory(SSLContext sslContext) {
+                                        return new SSLConnectionSocketFactory(sslContext, NoopHostnameVerifier.INSTANCE);
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

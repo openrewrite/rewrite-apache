@@ -33,75 +33,75 @@ class MigrateMemoryUsageSettingsTest implements RewriteTest {
     @Test
     void mergeAndSplit() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.pdfbox.io.MemoryUsageSetting;
-              import org.apache.pdfbox.multipdf.PDFMergerUtility;
-              import org.apache.pdfbox.multipdf.Splitter;
+                //language=java
+                java(
+                        """
+                                import org.apache.pdfbox.io.MemoryUsageSetting;
+                                import org.apache.pdfbox.multipdf.PDFMergerUtility;
+                                import org.apache.pdfbox.multipdf.Splitter;
 
-              import java.io.File;
-              import java.io.IOException;
+                                import java.io.File;
+                                import java.io.IOException;
 
-              class A {
-                  void merge(PDFMergerUtility merger, Splitter splitter, File tmp) throws IOException {
-                      merger.mergeDocuments(MemoryUsageSetting.setupMainMemoryOnly());
-                      merger.mergeDocuments(MemoryUsageSetting.setupMixed(1_000_000L).setTempDir(tmp));
-                      merger.mergeDocuments(null);
-                      merger.mergeDocuments();
-                      splitter.setMemoryUsageSetting(MemoryUsageSetting.setupTempFileOnly());
-                  }
-              }
-              """,
-            """
-              import org.apache.pdfbox.io.IOUtils;
-              import org.apache.pdfbox.io.MemoryUsageSetting;
-              import org.apache.pdfbox.multipdf.PDFMergerUtility;
-              import org.apache.pdfbox.multipdf.Splitter;
+                                class A {
+                                    void merge(PDFMergerUtility merger, Splitter splitter, File tmp) throws IOException {
+                                        merger.mergeDocuments(MemoryUsageSetting.setupMainMemoryOnly());
+                                        merger.mergeDocuments(MemoryUsageSetting.setupMixed(1_000_000L).setTempDir(tmp));
+                                        merger.mergeDocuments(null);
+                                        merger.mergeDocuments();
+                                        splitter.setMemoryUsageSetting(MemoryUsageSetting.setupTempFileOnly());
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.pdfbox.io.IOUtils;
+                                import org.apache.pdfbox.io.MemoryUsageSetting;
+                                import org.apache.pdfbox.multipdf.PDFMergerUtility;
+                                import org.apache.pdfbox.multipdf.Splitter;
 
-              import java.io.File;
-              import java.io.IOException;
+                                import java.io.File;
+                                import java.io.IOException;
 
-              class A {
-                  void merge(PDFMergerUtility merger, Splitter splitter, File tmp) throws IOException {
-                      merger.mergeDocuments(IOUtils.createMemoryOnlyStreamCache());
-                      merger.mergeDocuments(MemoryUsageSetting.setupMixed(1_000_000L).setTempDir(tmp).streamCache);
-                      merger.mergeDocuments(null);
-                      merger.mergeDocuments(IOUtils.createMemoryOnlyStreamCache());
-                      splitter.setStreamCacheCreateFunction(IOUtils.createTempFileOnlyStreamCache());
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void merge(PDFMergerUtility merger, Splitter splitter, File tmp) throws IOException {
+                                        merger.mergeDocuments(IOUtils.createMemoryOnlyStreamCache());
+                                        merger.mergeDocuments(MemoryUsageSetting.setupMixed(1_000_000L).setTempDir(tmp).streamCache);
+                                        merger.mergeDocuments(null);
+                                        merger.mergeDocuments(IOUtils.createMemoryOnlyStreamCache());
+                                        splitter.setStreamCacheCreateFunction(IOUtils.createTempFileOnlyStreamCache());
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void newDocument() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.pdfbox.io.MemoryUsageSetting;
-              import org.apache.pdfbox.pdmodel.PDDocument;
+                //language=java
+                java(
+                        """
+                                import org.apache.pdfbox.io.MemoryUsageSetting;
+                                import org.apache.pdfbox.pdmodel.PDDocument;
 
-              class A {
-                  PDDocument create(MemoryUsageSetting setting) {
-                      return new PDDocument(setting);
-                  }
-              }
-              """,
-            """
-              import org.apache.pdfbox.io.MemoryUsageSetting;
-              import org.apache.pdfbox.pdmodel.PDDocument;
+                                class A {
+                                    PDDocument create(MemoryUsageSetting setting) {
+                                        return new PDDocument(setting);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.pdfbox.io.MemoryUsageSetting;
+                                import org.apache.pdfbox.pdmodel.PDDocument;
 
-              class A {
-                  PDDocument create(MemoryUsageSetting setting) {
-                      return new PDDocument(setting.streamCache);
-                  }
-              }
-              """
-          )
+                                class A {
+                                    PDDocument create(MemoryUsageSetting setting) {
+                                        return new PDDocument(setting.streamCache);
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

@@ -76,7 +76,7 @@ public class FindSonatypePlexusCipherInClassicPlexusContainer extends ScanningRe
                 MavenResolutionResult maven = tree.getMarkers().findFirst(MavenResolutionResult.class).map(currentMrr -> MavenExecutionContextView.view(ctx).getResolutionResult(currentMrr)).orElse(null);
                 if (maven != null) {
                     if (maven.findDependencies(CLASSIC_CONTAINER[0], CLASSIC_CONTAINER[1], null).isEmpty() ||
-                        Arrays.stream(SISU_PLEXUS).anyMatch(ga -> !maven.findDependencies(ga[0], ga[1], null).isEmpty())) {
+                            Arrays.stream(SISU_PLEXUS).anyMatch(ga -> !maven.findDependencies(ga[0], ga[1], null).isEmpty())) {
                         return tree;
                     }
                     if (SONATYPE_ARTIFACTS.stream().anyMatch(a -> !maven.findDependencies(SONATYPE_PLEXUS, a, null).isEmpty())) {
@@ -86,8 +86,8 @@ public class FindSonatypePlexusCipherInClassicPlexusContainer extends ScanningRe
                 }
                 tree.getMarkers().findFirst(GradleProject.class).ifPresent(gradle -> {
                     if (resolves(gradle, CLASSIC_CONTAINER[0], CLASSIC_CONTAINER[1]) &&
-                        Arrays.stream(SISU_PLEXUS).noneMatch(ga -> resolves(gradle, ga[0], ga[1])) &&
-                        SONATYPE_ARTIFACTS.stream().anyMatch(a -> resolves(gradle, SONATYPE_PLEXUS, a))) {
+                            Arrays.stream(SISU_PLEXUS).noneMatch(ga -> resolves(gradle, ga[0], ga[1])) &&
+                            SONATYPE_ARTIFACTS.stream().anyMatch(a -> resolves(gradle, SONATYPE_PLEXUS, a))) {
                         classicModules.add(gradle.getName());
                     }
                 });
@@ -113,8 +113,8 @@ public class FindSonatypePlexusCipherInClassicPlexusContainer extends ScanningRe
             return TreeVisitor.noop();
         }
         String message = "Not migrated, as " + String.join(", ", classicModules) +
-                         (classicModules.size() == 1 ? " runs" : " run") +
-                         " a classic Plexus container, which can't create the components of 2.0";
+                (classicModules.size() == 1 ? " runs" : " run") +
+                " a classic Plexus container, which can't create the components of 2.0";
         MavenIsoVisitor<ExecutionContext> maven = new MavenIsoVisitor<ExecutionContext>() {
             @Override
             public Xml.Tag visitTag(Xml.Tag tag, ExecutionContext ctx) {

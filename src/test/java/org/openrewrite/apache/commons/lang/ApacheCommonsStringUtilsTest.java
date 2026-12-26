@@ -32,246 +32,246 @@ class ApacheCommonsStringUtilsTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "commons-lang3"))
-          .recipe(new ApacheCommonsStringUtilsRecipes());
+                .recipe(new ApacheCommonsStringUtilsRecipes());
     }
 
     @DocumentExample
     @Test
     void ubertest() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.commons.lang3.StringUtils;
+                //language=java
+                java(
+                        """
+                                import org.apache.commons.lang3.StringUtils;
 
-              class Foo {
-                  void bar(String in, CharSequence cs) {
-                      // Reuse output variables for readability
-                      String[] array;
-                      boolean bool;
-                      int integer;
-                      String string;
+                                class Foo {
+                                    void bar(String in, CharSequence cs) {
+                                        // Reuse output variables for readability
+                                        String[] array;
+                                        boolean bool;
+                                        int integer;
+                                        String string;
 
-                      // Test all methods in alphabetical order to only execute the slow recipes once
-                      string = StringUtils.abbreviate(in, 10);
-                      string = StringUtils.capitalize(in);
-                      string = StringUtils.center(in, 10);
-                      string = StringUtils.center(in, 10, ' ');
-                      string = StringUtils.center(in, 10, " ");
-                      string = StringUtils.chomp(in);
-                      string = StringUtils.chop(in);
+                                        // Test all methods in alphabetical order to only execute the slow recipes once
+                                        string = StringUtils.abbreviate(in, 10);
+                                        string = StringUtils.capitalize(in);
+                                        string = StringUtils.center(in, 10);
+                                        string = StringUtils.center(in, 10, ' ');
+                                        string = StringUtils.center(in, 10, " ");
+                                        string = StringUtils.chomp(in);
+                                        string = StringUtils.chop(in);
 
-                      bool = StringUtils.contains(in, "search");
+                                        bool = StringUtils.contains(in, "search");
 
-                      integer = StringUtils.countMatches(in, '|');
-                      integer = StringUtils.countMatches(in, "|");
+                                        integer = StringUtils.countMatches(in, '|');
+                                        integer = StringUtils.countMatches(in, "|");
 
-                      string = StringUtils.defaultString(in);
-                      string = StringUtils.defaultString(in, "nil");
-                      string = StringUtils.deleteWhitespace(in);
+                                        string = StringUtils.defaultString(in);
+                                        string = StringUtils.defaultString(in, "nil");
+                                        string = StringUtils.deleteWhitespace(in);
 
-                      //bool = StringUtils.endsWithIgnoreCase(in, "suffix");
-                      bool = StringUtils.equalsIgnoreCase(in, "other");
-                      bool = StringUtils.equals(in, "other");
-                      bool = StringUtils.equals(cs, "other");
-                      bool = StringUtils.equals(cs, cs);
+                                        //bool = StringUtils.endsWithIgnoreCase(in, "suffix");
+                                        bool = StringUtils.equalsIgnoreCase(in, "other");
+                                        bool = StringUtils.equals(in, "other");
+                                        bool = StringUtils.equals(cs, "other");
+                                        bool = StringUtils.equals(cs, cs);
 
-                      //integer = StringUtils.indexOfAny(in, "search");
+                                        //integer = StringUtils.indexOfAny(in, "search");
 
-                      bool = StringUtils.isAlphanumericSpace(in);
-                      bool = StringUtils.isAlphanumeric(in);
-                      bool = StringUtils.isAlphaSpace(in);
-                      bool = StringUtils.isAlpha(in);
-                      bool = StringUtils.isEmpty(in);
+                                        bool = StringUtils.isAlphanumericSpace(in);
+                                        bool = StringUtils.isAlphanumeric(in);
+                                        bool = StringUtils.isAlphaSpace(in);
+                                        bool = StringUtils.isAlpha(in);
+                                        bool = StringUtils.isEmpty(in);
 
-                      string = StringUtils.join(in);
-                      string = StringUtils.joinWith(",", in);
-                      string = StringUtils.left(in, 4);
-                      string = StringUtils.leftPad(in, 4);
-                      string = StringUtils.leftPad(in, 4, ' ');
-                      string = StringUtils.leftPad(in, 4, " ");
-                      string = StringUtils.lowerCase(in);
-                      string = StringUtils.mid(in, 3, 4);
-                      string = StringUtils.overlay(in, "overlay", 3, 5);
+                                        string = StringUtils.join(in);
+                                        string = StringUtils.joinWith(",", in);
+                                        string = StringUtils.left(in, 4);
+                                        string = StringUtils.leftPad(in, 4);
+                                        string = StringUtils.leftPad(in, 4, ' ');
+                                        string = StringUtils.leftPad(in, 4, " ");
+                                        string = StringUtils.lowerCase(in);
+                                        string = StringUtils.mid(in, 3, 4);
+                                        string = StringUtils.overlay(in, "overlay", 3, 5);
 
-                      string = StringUtils.remove(in, "r");
-                      string = StringUtils.removeEnd(in, "suffix");
-                      string = StringUtils.repeat(in, 4);
-                      string = StringUtils.repeat(in, ",", 4);
-                      string = StringUtils.replace(in, "search", "replacement");
-                      //string = StringUtils.replaceOnce(in, "search", "replacement");
-                      string = StringUtils.reverse(in);
-                      string = StringUtils.right(in, 5);
-                      string = StringUtils.rightPad(in, 5);
-                      string = StringUtils.rightPad(in, 5, ' ');
-                      string = StringUtils.rightPad(in, 5, " ");
+                                        string = StringUtils.remove(in, "r");
+                                        string = StringUtils.removeEnd(in, "suffix");
+                                        string = StringUtils.repeat(in, 4);
+                                        string = StringUtils.repeat(in, ",", 4);
+                                        string = StringUtils.replace(in, "search", "replacement");
+                                        //string = StringUtils.replaceOnce(in, "search", "replacement");
+                                        string = StringUtils.reverse(in);
+                                        string = StringUtils.right(in, 5);
+                                        string = StringUtils.rightPad(in, 5);
+                                        string = StringUtils.rightPad(in, 5, ' ');
+                                        string = StringUtils.rightPad(in, 5, " ");
 
-                      array = StringUtils.split(in);
-                      //array = StringUtils.split(in, "*");
-                      bool = StringUtils.startsWith(in, "prefix");
-                      bool = StringUtils.startsWithAny(in, "prefix");
-                      bool = StringUtils.startsWithIgnoreCase(in, "prefix");
-                      array = StringUtils.stripAll(in);
+                                        array = StringUtils.split(in);
+                                        //array = StringUtils.split(in, "*");
+                                        bool = StringUtils.startsWith(in, "prefix");
+                                        bool = StringUtils.startsWithAny(in, "prefix");
+                                        bool = StringUtils.startsWithIgnoreCase(in, "prefix");
+                                        array = StringUtils.stripAll(in);
 
-                      string = StringUtils.strip(in);
-                      string = StringUtils.stripEnd(in, "suffix");
-                      string = StringUtils.stripStart(in, "chars");
+                                        string = StringUtils.strip(in);
+                                        string = StringUtils.stripEnd(in, "suffix");
+                                        string = StringUtils.stripStart(in, "chars");
 
-                      bool = StringUtils.startsWith(in, "prefix");
+                                        bool = StringUtils.startsWith(in, "prefix");
 
-                      string = StringUtils.substringAfter(in, "|");
-                      string = StringUtils.substring(in, 2, 4);
-                      string = StringUtils.swapCase(in);
-                      string = StringUtils.trimToEmpty(in);
-                      string = StringUtils.trimToNull(in);
-                      string = StringUtils.trim(in);
-                      string = StringUtils.upperCase(in);
-                      string = StringUtils.uncapitalize(in);
-                  }
-              }
-              """,
-            """
-              import org.apache.commons.lang3.StringUtils;
+                                        string = StringUtils.substringAfter(in, "|");
+                                        string = StringUtils.substring(in, 2, 4);
+                                        string = StringUtils.swapCase(in);
+                                        string = StringUtils.trimToEmpty(in);
+                                        string = StringUtils.trimToNull(in);
+                                        string = StringUtils.trim(in);
+                                        string = StringUtils.upperCase(in);
+                                        string = StringUtils.uncapitalize(in);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.commons.lang3.StringUtils;
 
-              import java.util.Objects;
+                                import java.util.Objects;
 
-              class Foo {
-                  void bar(String in, CharSequence cs) {
-                      // Reuse output variables for readability
-                      String[] array;
-                      boolean bool;
-                      int integer;
-                      String string;
+                                class Foo {
+                                    void bar(String in, CharSequence cs) {
+                                        // Reuse output variables for readability
+                                        String[] array;
+                                        boolean bool;
+                                        int integer;
+                                        String string;
 
-                      // Test all methods in alphabetical order to only execute the slow recipes once
-                      string = in == null || in.length() <= 10 ? in : in.substring(0, 10 - 3) + "...";
-                      string = in == null || in.isEmpty() || Character.isTitleCase(in.charAt(0)) ? in : Character.toTitleCase(in.charAt(0)) + in.substring(1);
-                      string = StringUtils.center(in, 10);
-                      string = StringUtils.center(in, 10, ' ');
-                      string = StringUtils.center(in, 10, " ");
-                      string = StringUtils.chomp(in);
-                      string = StringUtils.chop(in);
+                                        // Test all methods in alphabetical order to only execute the slow recipes once
+                                        string = in == null || in.length() <= 10 ? in : in.substring(0, 10 - 3) + "...";
+                                        string = in == null || in.isEmpty() || Character.isTitleCase(in.charAt(0)) ? in : Character.toTitleCase(in.charAt(0)) + in.substring(1);
+                                        string = StringUtils.center(in, 10);
+                                        string = StringUtils.center(in, 10, ' ');
+                                        string = StringUtils.center(in, 10, " ");
+                                        string = StringUtils.chomp(in);
+                                        string = StringUtils.chop(in);
 
-                      bool = StringUtils.contains(in, "search");
+                                        bool = StringUtils.contains(in, "search");
 
-                      integer = StringUtils.countMatches(in, '|');
-                      integer = StringUtils.countMatches(in, "|");
+                                        integer = StringUtils.countMatches(in, '|');
+                                        integer = StringUtils.countMatches(in, "|");
 
-                      string = Objects.toString(in, "");
-                      string = Objects.toString(in, "nil");
-                      string = in == null ? null : in.replaceAll("\\\\s+", "");
+                                        string = Objects.toString(in, "");
+                                        string = Objects.toString(in, "nil");
+                                        string = in == null ? null : in.replaceAll("\\\\s+", "");
 
-                      //bool = StringUtils.endsWithIgnoreCase(in, "suffix");
-                      bool = in == null ? false : in.equalsIgnoreCase("other");
-                      bool = Objects.equals(in, "other");
-                      bool = StringUtils.equals(cs, "other");
-                      bool = StringUtils.equals(cs, cs);
+                                        //bool = StringUtils.endsWithIgnoreCase(in, "suffix");
+                                        bool = in == null ? false : in.equalsIgnoreCase("other");
+                                        bool = Objects.equals(in, "other");
+                                        bool = StringUtils.equals(cs, "other");
+                                        bool = StringUtils.equals(cs, cs);
 
-                      //integer = StringUtils.indexOfAny(in, "search");
+                                        //integer = StringUtils.indexOfAny(in, "search");
 
-                      bool = StringUtils.isAlphanumericSpace(in);
-                      bool = StringUtils.isAlphanumeric(in);
-                      bool = StringUtils.isAlphaSpace(in);
-                      bool = StringUtils.isAlpha(in);
-                      bool = StringUtils.isEmpty(in);
+                                        bool = StringUtils.isAlphanumericSpace(in);
+                                        bool = StringUtils.isAlphanumeric(in);
+                                        bool = StringUtils.isAlphaSpace(in);
+                                        bool = StringUtils.isAlpha(in);
+                                        bool = StringUtils.isEmpty(in);
 
-                      string = StringUtils.join(in);
-                      string = StringUtils.joinWith(",", in);
-                      string = StringUtils.left(in, 4);
-                      string = StringUtils.leftPad(in, 4);
-                      string = StringUtils.leftPad(in, 4, ' ');
-                      string = StringUtils.leftPad(in, 4, " ");
-                      string = in == null ? null : in.toLowerCase();
-                      string = StringUtils.mid(in, 3, 4);
-                      string = StringUtils.overlay(in, "overlay", 3, 5);
+                                        string = StringUtils.join(in);
+                                        string = StringUtils.joinWith(",", in);
+                                        string = StringUtils.left(in, 4);
+                                        string = StringUtils.leftPad(in, 4);
+                                        string = StringUtils.leftPad(in, 4, ' ');
+                                        string = StringUtils.leftPad(in, 4, " ");
+                                        string = in == null ? null : in.toLowerCase();
+                                        string = StringUtils.mid(in, 3, 4);
+                                        string = StringUtils.overlay(in, "overlay", 3, 5);
 
-                      string = StringUtils.remove(in, "r");
-                      string = in == null || in.isEmpty() || !in.endsWith("suffix") ? in : in.substring(0, in.length() - "suffix".length());
-                      string = StringUtils.repeat(in, 4);
-                      string = StringUtils.repeat(in, ",", 4);
-                      string = in == null || in.isEmpty() ? in : in.replace("search", "replacement");
-                      //string = StringUtils.replaceOnce(in, "search", "replacement");
-                      string = in == null ? null : new StringBuilder(in).reverse().toString();
-                      string = StringUtils.right(in, 5);
-                      string = StringUtils.rightPad(in, 5);
-                      string = StringUtils.rightPad(in, 5, ' ');
-                      string = StringUtils.rightPad(in, 5, " ");
+                                        string = StringUtils.remove(in, "r");
+                                        string = in == null || in.isEmpty() || !in.endsWith("suffix") ? in : in.substring(0, in.length() - "suffix".length());
+                                        string = StringUtils.repeat(in, 4);
+                                        string = StringUtils.repeat(in, ",", 4);
+                                        string = in == null || in.isEmpty() ? in : in.replace("search", "replacement");
+                                        //string = StringUtils.replaceOnce(in, "search", "replacement");
+                                        string = in == null ? null : new StringBuilder(in).reverse().toString();
+                                        string = StringUtils.right(in, 5);
+                                        string = StringUtils.rightPad(in, 5);
+                                        string = StringUtils.rightPad(in, 5, ' ');
+                                        string = StringUtils.rightPad(in, 5, " ");
 
-                      array = in == null ? null : in.split("\\\\s+");
-                      //array = StringUtils.split(in, "*");
-                      bool = StringUtils.startsWith(in, "prefix");
-                      bool = StringUtils.startsWithAny(in, "prefix");
-                      bool = StringUtils.startsWithIgnoreCase(in, "prefix");
-                      array = StringUtils.stripAll(in);
+                                        array = in == null ? null : in.split("\\\\s+");
+                                        //array = StringUtils.split(in, "*");
+                                        bool = StringUtils.startsWith(in, "prefix");
+                                        bool = StringUtils.startsWithAny(in, "prefix");
+                                        bool = StringUtils.startsWithIgnoreCase(in, "prefix");
+                                        array = StringUtils.stripAll(in);
 
-                      string = in == null ? null : in.trim();
-                      string = StringUtils.stripEnd(in, "suffix");
-                      string = StringUtils.stripStart(in, "chars");
+                                        string = in == null ? null : in.trim();
+                                        string = StringUtils.stripEnd(in, "suffix");
+                                        string = StringUtils.stripStart(in, "chars");
 
-                      bool = StringUtils.startsWith(in, "prefix");
+                                        bool = StringUtils.startsWith(in, "prefix");
 
-                      string = StringUtils.substringAfter(in, "|");
-                      string = StringUtils.substring(in, 2, 4);
-                      string = StringUtils.swapCase(in);
-                      string = in == null ? "" : in.trim();
-                      string = in == null || in.trim().isEmpty() ? null : in.trim();
-                      string = in == null ? null : in.trim();
-                      string = in == null ? null : in.toUpperCase();
-                      string = StringUtils.uncapitalize(in);
-                  }
-              }
-              """
-          )
+                                        string = StringUtils.substringAfter(in, "|");
+                                        string = StringUtils.substring(in, 2, 4);
+                                        string = StringUtils.swapCase(in);
+                                        string = in == null ? "" : in.trim();
+                                        string = in == null || in.trim().isEmpty() ? null : in.trim();
+                                        string = in == null ? null : in.trim();
+                                        string = in == null ? null : in.toUpperCase();
+                                        string = StringUtils.uncapitalize(in);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void canCallMethodOnResult() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.commons.lang3.StringUtils;
+                //language=java
+                java(
+                        """
+                                import org.apache.commons.lang3.StringUtils;
 
-              class Foo {
-                  void test(String s) {
-                      String test = StringUtils.strip(s).toString();
-                  }
-              }
-              """,
-            """
-              class Foo {
-                  void test(String s) {
-                      String test = (s == null ? null : s.trim()).toString();
-                  }
-              }
-              """
-          )
+                                class Foo {
+                                    void test(String s) {
+                                        String test = StringUtils.strip(s).toString();
+                                    }
+                                }
+                                """,
+                        """
+                                class Foo {
+                                    void test(String s) {
+                                        String test = (s == null ? null : s.trim()).toString();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void invertedBooleanHandled() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.commons.lang3.StringUtils;
+                //language=java
+                java(
+                        """
+                                import org.apache.commons.lang3.StringUtils;
 
-              class Foo {
-                  void test(String s, String other) {
-                      boolean test = !StringUtils.equalsIgnoreCase(s, other);
-                  }
-              }
-              """,
-            """
-              class Foo {
-                  void test(String s, String other) {
-                      boolean test = !(s == null ? other == null : s.equalsIgnoreCase(other));
-                  }
-              }
-              """
-          )
+                                class Foo {
+                                    void test(String s, String other) {
+                                        boolean test = !StringUtils.equalsIgnoreCase(s, other);
+                                    }
+                                }
+                                """,
+                        """
+                                class Foo {
+                                    void test(String s, String other) {
+                                        boolean test = !(s == null ? other == null : s.equalsIgnoreCase(other));
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -279,28 +279,28 @@ class ApacheCommonsStringUtilsTest implements RewriteTest {
     @Test
     void inputMethodsNotCalledTwice() {
         rewriteRun(
-          //language=java
-          java(
-                """
-            class Bar {
-                String baz() {
-                    return "baz";
-                }
-            }
-            """
-          ),
-          //language=java
-          java(
-            """
-              import org.apache.commons.lang3.StringUtils;
+                //language=java
+                java(
+                        """
+                                class Bar {
+                                    String baz() {
+                                        return "baz";
+                                    }
+                                }
+                                """
+                ),
+                //language=java
+                java(
+                        """
+                                import org.apache.commons.lang3.StringUtils;
 
-              class Foo {
-                  void test(Bar bar) {
-                      String test = StringUtils.strip(bar.baz());
-                  }
-              }
-              """
-          )
+                                class Foo {
+                                    void test(Bar bar) {
+                                        String test = StringUtils.strip(bar.baz());
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -308,35 +308,35 @@ class ApacheCommonsStringUtilsTest implements RewriteTest {
     @Test
     void getterIsCalledTwice() {
         rewriteRun(
-          //language=java
-          java(
-                """
-            class Bar {
-                String getBaz() {
-                    return "baz";
-                }
-            }
-            """
-          ),
-          //language=java
-          java(
-            """
-              import org.apache.commons.lang3.StringUtils;
+                //language=java
+                java(
+                        """
+                                class Bar {
+                                    String getBaz() {
+                                        return "baz";
+                                    }
+                                }
+                                """
+                ),
+                //language=java
+                java(
+                        """
+                                import org.apache.commons.lang3.StringUtils;
 
-              class Foo {
-                  void test(Bar bar) {
-                      String test = StringUtils.strip(bar.getBaz());
-                  }
-              }
-              """,
-            """
-              class Foo {
-                  void test(Bar bar) {
-                      String test = bar.getBaz() == null ? null : bar.getBaz().trim();
-                  }
-              }
-              """
-          )
+                                class Foo {
+                                    void test(Bar bar) {
+                                        String test = StringUtils.strip(bar.getBaz());
+                                    }
+                                }
+                                """,
+                        """
+                                class Foo {
+                                    void test(Bar bar) {
+                                        String test = bar.getBaz() == null ? null : bar.getBaz().trim();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -345,84 +345,84 @@ class ApacheCommonsStringUtilsTest implements RewriteTest {
         @Test
         void stringJoinWithIterable() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.apache.commons.lang3.StringUtils;
-                  import java.util.List;
+                    //language=java
+                    java(
+                            """
+                                    import org.apache.commons.lang3.StringUtils;
+                                    import java.util.List;
 
-                  class Foo {
-                      String test(List<String> items) {
-                          return StringUtils.join(items, ", ");
-                      }
-                  }
-                  """,
-                """
-                  import java.util.List;
+                                    class Foo {
+                                        String test(List<String> items) {
+                                            return StringUtils.join(items, ", ");
+                                        }
+                                    }
+                                    """,
+                            """
+                                    import java.util.List;
 
-                  class Foo {
-                      String test(List<String> items) {
-                          return String.join(", ", items);
-                      }
-                  }
-                  """
-              )
+                                    class Foo {
+                                        String test(List<String> items) {
+                                            return String.join(", ", items);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void stringJoinWithIterableAndNullSeparator() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.apache.commons.lang3.StringUtils;
-                  import java.util.List;
+                    //language=java
+                    java(
+                            """
+                                    import org.apache.commons.lang3.StringUtils;
+                                    import java.util.List;
 
-                  class Foo {
-                      String test(List<String> items) {
-                          return StringUtils.join(items, null);
-                      }
-                  }
-                  """,
-                """
-                  import java.util.List;
+                                    class Foo {
+                                        String test(List<String> items) {
+                                            return StringUtils.join(items, null);
+                                        }
+                                    }
+                                    """,
+                            """
+                                    import java.util.List;
 
-                  class Foo {
-                      String test(List<String> items) {
-                          return String.join(null, items);
-                      }
-                  }
-                  """
-              )
+                                    class Foo {
+                                        String test(List<String> items) {
+                                            return String.join(null, items);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void stringJoinWithIterableSubtype() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.apache.commons.lang3.StringUtils;
-                  import java.util.Set;
+                    //language=java
+                    java(
+                            """
+                                    import org.apache.commons.lang3.StringUtils;
+                                    import java.util.Set;
 
-                  class Foo {
-                      String test(Set<CharSequence> items) {
-                          return StringUtils.join(items, "-");
-                      }
-                  }
-                  """,
-                """
-                  import java.util.Set;
+                                    class Foo {
+                                        String test(Set<CharSequence> items) {
+                                            return StringUtils.join(items, "-");
+                                        }
+                                    }
+                                    """,
+                            """
+                                    import java.util.Set;
 
-                  class Foo {
-                      String test(Set<CharSequence> items) {
-                          return String.join("-", items);
-                      }
-                  }
-                  """
-              )
+                                    class Foo {
+                                        String test(Set<CharSequence> items) {
+                                            return String.join("-", items);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }
@@ -432,112 +432,112 @@ class ApacheCommonsStringUtilsTest implements RewriteTest {
         @Test
         void removeRedundantNullCheckWithIsNotBlank() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.apache.commons.lang3.StringUtils;
+                    //language=java
+                    java(
+                            """
+                                    import org.apache.commons.lang3.StringUtils;
 
-                  class Foo {
-                      boolean test(String str) {
-                          return str != null && StringUtils.isNotBlank(str);
-                      }
-                  }
-                  """,
-                """
-                  import org.apache.commons.lang3.StringUtils;
+                                    class Foo {
+                                        boolean test(String str) {
+                                            return str != null && StringUtils.isNotBlank(str);
+                                        }
+                                    }
+                                    """,
+                            """
+                                    import org.apache.commons.lang3.StringUtils;
 
-                  class Foo {
-                      boolean test(String str) {
-                          return StringUtils.isNotBlank(str);
-                      }
-                  }
-                  """
-              )
+                                    class Foo {
+                                        boolean test(String str) {
+                                            return StringUtils.isNotBlank(str);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void removeRedundantNullCheckWithIsNotBlankInIfStatement() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.apache.commons.lang3.StringUtils;
+                    //language=java
+                    java(
+                            """
+                                    import org.apache.commons.lang3.StringUtils;
 
-                  class Foo {
-                      void test(String str) {
-                          if (str != null && StringUtils.isNotBlank(str)) {
-                              System.out.println(str);
-                          }
-                      }
-                  }
-                  """,
-                """
-                  import org.apache.commons.lang3.StringUtils;
+                                    class Foo {
+                                        void test(String str) {
+                                            if (str != null && StringUtils.isNotBlank(str)) {
+                                                System.out.println(str);
+                                            }
+                                        }
+                                    }
+                                    """,
+                            """
+                                    import org.apache.commons.lang3.StringUtils;
 
-                  class Foo {
-                      void test(String str) {
-                          if (StringUtils.isNotBlank(str)) {
-                              System.out.println(str);
-                          }
-                      }
-                  }
-                  """
-              )
+                                    class Foo {
+                                        void test(String str) {
+                                            if (StringUtils.isNotBlank(str)) {
+                                                System.out.println(str);
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void shouldNotChangeWhenOnlyNullCheck() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.apache.commons.lang3.StringUtils;
+                    //language=java
+                    java(
+                            """
+                                    import org.apache.commons.lang3.StringUtils;
 
-                  class Foo {
-                      boolean test(String str) {
-                          return str != null;
-                      }
-                  }
-                  """
-              )
+                                    class Foo {
+                                        boolean test(String str) {
+                                            return str != null;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void shouldNotChangeWhenOnlyIsNotBlank() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.apache.commons.lang3.StringUtils;
+                    //language=java
+                    java(
+                            """
+                                    import org.apache.commons.lang3.StringUtils;
 
-                  class Foo {
-                      boolean test(String str) {
-                          return StringUtils.isNotBlank(str);
-                      }
-                  }
-                  """
-              )
+                                    class Foo {
+                                        boolean test(String str) {
+                                            return StringUtils.isNotBlank(str);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void shouldNotChangeWhenNullCheckAgainstDifferentVariable() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.apache.commons.lang3.StringUtils;
+                    //language=java
+                    java(
+                            """
+                                    import org.apache.commons.lang3.StringUtils;
 
-                  class Foo {
-                      boolean test(String str1, String str2) {
-                          return str1 != null && StringUtils.isNotBlank(str2);
-                      }
-                  }
-                  """
-              )
+                                    class Foo {
+                                        boolean test(String str1, String str2) {
+                                            return str1 != null && StringUtils.isNotBlank(str2);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

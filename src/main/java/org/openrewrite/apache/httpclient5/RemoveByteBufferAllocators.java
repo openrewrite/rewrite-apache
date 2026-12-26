@@ -40,7 +40,7 @@ public class RemoveByteBufferAllocators extends Recipe {
     String displayName = "Remove ByteBufferAllocator implementations";
 
     String description = "In Apache Http Client 5.x migration, both implementations of `ByteBufferAllocator` have been removed. " +
-                "This recipe will remove usage of said classes in favour of direct static calls to `ByteBuffer`.";
+            "This recipe will remove usage of said classes in favour of direct static calls to `ByteBuffer`.";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {

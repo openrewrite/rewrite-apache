@@ -29,58 +29,58 @@ class RetypeClassicRequestBuilderResultsTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new RetypeClassicRequestBuilderResults())
-          .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "httpclient5", "httpcore5"));
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "httpclient5", "httpcore5"));
     }
 
     @DocumentExample
     @Test
     void declaresBuiltRequestAsClassicHttpRequest() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.hc.client5.http.classic.methods.HttpUriRequest;
-              import org.apache.hc.core5.http.io.support.ClassicRequestBuilder;
+                //language=java
+                java(
+                        """
+                                import org.apache.hc.client5.http.classic.methods.HttpUriRequest;
+                                import org.apache.hc.core5.http.io.support.ClassicRequestBuilder;
 
-              class A {
-                  void method() {
-                      HttpUriRequest request = ClassicRequestBuilder.get("https://example.com").build();
-                  }
-              }
-              """,
-            """
-              import org.apache.hc.core5.http.ClassicHttpRequest;
-              import org.apache.hc.core5.http.io.support.ClassicRequestBuilder;
+                                class A {
+                                    void method() {
+                                        HttpUriRequest request = ClassicRequestBuilder.get("https://example.com").build();
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.hc.core5.http.ClassicHttpRequest;
+                                import org.apache.hc.core5.http.io.support.ClassicRequestBuilder;
 
-              class A {
-                  void method() {
-                      ClassicHttpRequest request = ClassicRequestBuilder.get("https://example.com").build();
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void method() {
+                                        ClassicHttpRequest request = ClassicRequestBuilder.get("https://example.com").build();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void leavesRequestsThatTheBuilderDidNotBuild() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.hc.client5.http.classic.methods.HttpGet;
-              import org.apache.hc.client5.http.classic.methods.HttpUriRequest;
-              import org.apache.hc.core5.http.ClassicHttpRequest;
-              import org.apache.hc.core5.http.io.support.ClassicRequestBuilder;
+                //language=java
+                java(
+                        """
+                                import org.apache.hc.client5.http.classic.methods.HttpGet;
+                                import org.apache.hc.client5.http.classic.methods.HttpUriRequest;
+                                import org.apache.hc.core5.http.ClassicHttpRequest;
+                                import org.apache.hc.core5.http.io.support.ClassicRequestBuilder;
 
-              class A {
-                  void method() {
-                      HttpUriRequest request = new HttpGet("https://example.com");
-                      ClassicHttpRequest built = ClassicRequestBuilder.get("https://example.com").build();
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void method() {
+                                        HttpUriRequest request = new HttpGet("https://example.com");
+                                        ClassicHttpRequest built = ClassicRequestBuilder.get("https://example.com").build();
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

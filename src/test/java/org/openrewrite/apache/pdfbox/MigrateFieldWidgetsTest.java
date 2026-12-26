@@ -33,33 +33,33 @@ class MigrateFieldWidgetsTest implements RewriteTest {
     @Test
     void firstWidget() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.pdfbox.pdmodel.common.PDRectangle;
-              import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
-              import org.apache.pdfbox.pdmodel.interactive.form.PDTextField;
+                //language=java
+                java(
+                        """
+                                import org.apache.pdfbox.pdmodel.common.PDRectangle;
+                                import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
+                                import org.apache.pdfbox.pdmodel.interactive.form.PDTextField;
 
-              class A {
-                  PDRectangle place(PDAcroForm form) {
-                      PDTextField field = (PDTextField) form.getField("name");
-                      return field.getWidget().getRectangle();
-                  }
-              }
-              """,
-            """
-              import org.apache.pdfbox.pdmodel.common.PDRectangle;
-              import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
-              import org.apache.pdfbox.pdmodel.interactive.form.PDTextField;
+                                class A {
+                                    PDRectangle place(PDAcroForm form) {
+                                        PDTextField field = (PDTextField) form.getField("name");
+                                        return field.getWidget().getRectangle();
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.pdfbox.pdmodel.common.PDRectangle;
+                                import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
+                                import org.apache.pdfbox.pdmodel.interactive.form.PDTextField;
 
-              class A {
-                  PDRectangle place(PDAcroForm form) {
-                      PDTextField field = (PDTextField) form.getField("name");
-                      return field.getWidgets().get(0).getRectangle();
-                  }
-              }
-              """
-          )
+                                class A {
+                                    PDRectangle place(PDAcroForm form) {
+                                        PDTextField field = (PDTextField) form.getField("name");
+                                        return field.getWidgets().get(0).getRectangle();
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

@@ -124,7 +124,7 @@ public class MigrateCacheToKeyValueView extends Recipe {
                     public J visitVariableDeclarations(J.VariableDeclarations multiVariable, ExecutionContext ctx) {
                         JavaType.Parameterized cacheType = TypeUtils.asParameterized(multiVariable.getType());
                         if (cacheType != null && isIgnite2Cache(cacheType) &&
-                            cacheType.getTypeParameters().stream().anyMatch(TypeUtils::isObject)) {
+                                cacheType.getTypeParameters().stream().anyMatch(TypeUtils::isObject)) {
                             TodoComments.noteOnEnclosingStatement(getCursor(), OBJECT_TODO);
                         }
                         return super.visitVariableDeclarations(multiVariable, ctx);
@@ -144,7 +144,7 @@ public class MigrateCacheToKeyValueView extends Recipe {
                         J.MethodInvocation mi = (J.MethodInvocation) j;
 
                         if (IGNITE_CACHE_LOOKUP.matches(mi) || IGNITE_GET_OR_CREATE.matches(mi) ||
-                            CLIENT_CACHE_LOOKUP.matches(mi) || CLIENT_GET_OR_CREATE.matches(mi)) {
+                                CLIENT_CACHE_LOOKUP.matches(mi) || CLIENT_GET_OR_CREATE.matches(mi)) {
                             return migrateLookup(mi, ctx);
                         }
 
@@ -177,7 +177,7 @@ public class MigrateCacheToKeyValueView extends Recipe {
                         Expression name = mi.getArguments().get(0);
                         String tableName;
                         if (name instanceof J.Literal && ((J.Literal) name).getValue() instanceof String &&
-                            NORMALIZED_IDENTIFIER.matcher((String) ((J.Literal) name).getValue()).matches()) {
+                                NORMALIZED_IDENTIFIER.matcher((String) ((J.Literal) name).getValue()).matches()) {
                             tableName = "#{any(java.lang.String)}";
                         } else {
                             tableName = "IgniteNameUtils.quoteIfNeeded(#{any(java.lang.String)})";
@@ -198,7 +198,7 @@ public class MigrateCacheToKeyValueView extends Recipe {
                         }
 
                         return JavaTemplate.builder("#{any(org.apache.ignite.Ignite)}.tables().table(" + tableName +
-                                                    ").keyValueView(#{any(java.lang.Class)}, #{any(java.lang.Class)})")
+                                ").keyValueView(#{any(java.lang.Class)}, #{any(java.lang.Class)})")
                                 .imports("org.apache.ignite.lang.util.IgniteNameUtils")
                                 .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "ignite-api-3"))
                                 .build()
@@ -213,8 +213,8 @@ public class MigrateCacheToKeyValueView extends Recipe {
                     private boolean isSelectOfOperationWithoutEquivalent() {
                         Object parent = getCursor().getParentTreeCursor().getValue();
                         return parent instanceof J.MethodInvocation &&
-                               ((J.MethodInvocation) parent).getSelect() == getCursor().getValue() &&
-                               keyValueViewMethodName((J.MethodInvocation) parent) == null;
+                                ((J.MethodInvocation) parent).getSelect() == getCursor().getValue() &&
+                                keyValueViewMethodName((J.MethodInvocation) parent) == null;
                     }
 
                     /**
@@ -223,8 +223,8 @@ public class MigrateCacheToKeyValueView extends Recipe {
                      */
                     private boolean isTargetAnIgnite2Cache() {
                         Cursor parent = getCursor().dropParentUntil(p -> !(p instanceof JRightPadded) &&
-                                                                         !(p instanceof JLeftPadded) &&
-                                                                         !(p instanceof J.Parentheses));
+                                !(p instanceof JLeftPadded) &&
+                                !(p instanceof J.Parentheses));
                         Object tree = parent.getValue();
                         if (tree instanceof J.VariableDeclarations.NamedVariable) {
                             return isIgnite2Cache(((J.VariableDeclarations.NamedVariable) tree).getType());
@@ -235,7 +235,7 @@ public class MigrateCacheToKeyValueView extends Recipe {
                         if (tree instanceof J.Return) {
                             J.MethodDeclaration md = parent.firstEnclosing(J.MethodDeclaration.class);
                             return md != null && md.getReturnTypeExpression() != null &&
-                                   isIgnite2Cache(md.getReturnTypeExpression().getType());
+                                    isIgnite2Cache(md.getReturnTypeExpression().getType());
                         }
                         if (tree instanceof J.MethodInvocation) {
                             J.MethodInvocation outer = (J.MethodInvocation) tree;
@@ -271,8 +271,8 @@ public class MigrateCacheToKeyValueView extends Recipe {
         for (int i = 0; i < 2; i++) {
             JavaType typeParameter = returnType.getTypeParameters().get(i);
             if (!(typeParameter instanceof JavaType.Class) ||
-                TypeUtils.isObject(typeParameter) ||
-                TypeUtils.isOfClassType(typeParameter, "org.apache.ignite.binary.BinaryObject")) {
+                    TypeUtils.isObject(typeParameter) ||
+                    TypeUtils.isOfClassType(typeParameter, "org.apache.ignite.binary.BinaryObject")) {
                 return null;
             }
             keyValue[i] = (JavaType.FullyQualified) typeParameter;
@@ -418,7 +418,7 @@ public class MigrateCacheToKeyValueView extends Recipe {
                     return new InTransaction(tx, null);
                 }
                 boolean effectivelyFinal = assignedOnce ||
-                                           !(tree instanceof J.Block) && !isAssigned(scope, tx.getSimpleName());
+                        !(tree instanceof J.Block) && !isAssigned(scope, tx.getSimpleName());
                 if (!effectivelyFinal) {
                     return new InTransaction(null, CALLBACK_NOT_FINAL_TODO);
                 }
@@ -466,7 +466,7 @@ public class MigrateCacheToKeyValueView extends Recipe {
         } else if (j instanceof J.Assignment) {
             J.Assignment assignment = (J.Assignment) j;
             if (assignment.getVariable() instanceof J.Identifier && isTransaction(assignment.getVariable().getType()) &&
-                !isNullLiteral(assignment.getAssignment())) {
+                    !isNullLiteral(assignment.getAssignment())) {
                 return (J.Identifier) assignment.getVariable();
             }
         }
@@ -510,7 +510,7 @@ public class MigrateCacheToKeyValueView extends Recipe {
                 if (tryable.getResources() != null) {
                     for (J.Try.Resource resource : tryable.getResources()) {
                         if (resource.getVariableDeclarations() instanceof J.Identifier &&
-                            isTransaction(resource.getVariableDeclarations().getType())) {
+                                isTransaction(resource.getVariableDeclarations().getType())) {
                             n.add(((J.Identifier) resource.getVariableDeclarations()).getSimpleName());
                         }
                     }
@@ -521,7 +521,7 @@ public class MigrateCacheToKeyValueView extends Recipe {
             @Override
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, Set<String> n) {
                 if (method.getSelect() instanceof J.Identifier && ENDING_METHODS.contains(method.getSimpleName()) &&
-                    isTransaction(method.getSelect().getType())) {
+                        isTransaction(method.getSelect().getType())) {
                     n.add(((J.Identifier) method.getSelect()).getSimpleName());
                 }
                 return super.visitMethodInvocation(method, n);
@@ -586,7 +586,7 @@ public class MigrateCacheToKeyValueView extends Recipe {
         JavaType.FullyQualified declaringType = call.getMethodType().getDeclaringType();
         String packageName = declaringType.getPackageName();
         return "java.util".equals(packageName) || "java.util.stream".equals(packageName) ||
-               TypeUtils.isOfClassType(declaringType, "java.lang.Iterable");
+                TypeUtils.isOfClassType(declaringType, "java.lang.Iterable");
     }
 
     private static J.MethodInvocation withTransactionArgument(J.MethodInvocation mi, String newName, J.@Nullable Identifier tx) {

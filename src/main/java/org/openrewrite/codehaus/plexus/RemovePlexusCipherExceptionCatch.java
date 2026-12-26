@@ -125,7 +125,7 @@ public class RemovePlexusCipherExceptionCatch extends Recipe {
                     List<JRightPadded<NameTree>> padded = multiCatch.getPadding().getAlternatives();
                     List<JRightPadded<NameTree>> kept = ListUtils.filter(padded, alternative ->
                             !(isPlexusCipherException(alternative.getElement().getType()) &&
-                            !mayThrow(tryBody, alternative.getElement().getType())));
+                                    !mayThrow(tryBody, alternative.getElement().getType())));
                     if (kept.size() == padded.size()) {
                         return aCatch;
                     }
@@ -146,7 +146,7 @@ public class RemovePlexusCipherExceptionCatch extends Recipe {
                                                     v.getName().getFieldType().withType(remainingType)))))));
                 }
                 if (isPlexusCipherException(typeExpression == null ? null : typeExpression.getType()) &&
-                    !mayThrow(tryBody, typeExpression.getType())) {
+                        !mayThrow(tryBody, typeExpression.getType())) {
                     return null;
                 }
                 return aCatch;
@@ -164,7 +164,7 @@ public class RemovePlexusCipherExceptionCatch extends Recipe {
         }
         J.Try t = (J.Try) s;
         return t.getCatches().isEmpty() && t.getFinally() == null &&
-               (t.getResources() == null || t.getResources().isEmpty());
+                (t.getResources() == null || t.getResources().isEmpty());
     }
 
     /**
@@ -221,7 +221,7 @@ public class RemovePlexusCipherExceptionCatch extends Recipe {
                 }
                 for (JavaType thrownException : methodType.getThrownExceptions()) {
                     if (!(thrownException instanceof JavaType.FullyQualified) ||
-                        related((JavaType.FullyQualified) thrownException)) {
+                            related((JavaType.FullyQualified) thrownException)) {
                         found.set(true);
                     }
                 }

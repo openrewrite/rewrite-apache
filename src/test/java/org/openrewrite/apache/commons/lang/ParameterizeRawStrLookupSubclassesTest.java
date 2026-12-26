@@ -29,105 +29,105 @@ class ParameterizeRawStrLookupSubclassesTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "commons-text"))
-          .recipe(new ParameterizeRawStrLookupSubclasses());
+                .recipe(new ParameterizeRawStrLookupSubclasses());
     }
 
     @DocumentExample
     @Test
     void addStringTypeArgument() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.commons.text.StrLookup;
+                //language=java
+                java(
+                        """
+                                import org.apache.commons.text.StrLookup;
 
-              class EnvironmentLookup extends StrLookup {
-                  @Override
-                  public String lookup(String key) {
-                      return System.getenv(key);
-                  }
-              }
-              """,
-            """
-              import org.apache.commons.text.StrLookup;
+                                class EnvironmentLookup extends StrLookup {
+                                    @Override
+                                    public String lookup(String key) {
+                                        return System.getenv(key);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.commons.text.StrLookup;
 
-              class EnvironmentLookup extends StrLookup<String> {
-                  @Override
-                  public String lookup(String key) {
-                      return System.getenv(key);
-                  }
-              }
-              """
-          )
+                                class EnvironmentLookup extends StrLookup<String> {
+                                    @Override
+                                    public String lookup(String key) {
+                                        return System.getenv(key);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void retainAlreadyParameterizedSubclass() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.commons.text.StrLookup;
+                //language=java
+                java(
+                        """
+                                import org.apache.commons.text.StrLookup;
 
-              class ConstantLookup extends StrLookup<Object> {
-                  @Override
-                  public String lookup(String key) {
-                      return key;
-                  }
-              }
-              """
-          )
+                                class ConstantLookup extends StrLookup<Object> {
+                                    @Override
+                                    public String lookup(String key) {
+                                        return key;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void retainUnrelatedSuperclass() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A extends RuntimeException {
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A extends RuntimeException {
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void addStringTypeArgumentToAnonymousSubclass() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.commons.text.StrLookup;
+                //language=java
+                java(
+                        """
+                                import org.apache.commons.text.StrLookup;
 
-              class A {
-                  StrLookup lookup() {
-                      return new StrLookup() {
-                          @Override
-                          public String lookup(String key) {
-                              return key;
-                          }
-                      };
-                  }
-              }
-              """,
-            """
-              import org.apache.commons.text.StrLookup;
+                                class A {
+                                    StrLookup lookup() {
+                                        return new StrLookup() {
+                                            @Override
+                                            public String lookup(String key) {
+                                                return key;
+                                            }
+                                        };
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.commons.text.StrLookup;
 
-              class A {
-                  StrLookup lookup() {
-                      return new StrLookup<String>() {
-                          @Override
-                          public String lookup(String key) {
-                              return key;
-                          }
-                      };
-                  }
-              }
-              """
-          )
+                                class A {
+                                    StrLookup lookup() {
+                                        return new StrLookup<String>() {
+                                            @Override
+                                            public String lookup(String key) {
+                                                return key;
+                                            }
+                                        };
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

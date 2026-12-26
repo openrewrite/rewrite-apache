@@ -164,7 +164,7 @@ public class MigratePageContentStream extends Recipe {
              */
             private @Nullable String drawnPath(J.MethodInvocation m) {
                 if (!(m.getSelect() instanceof J.Identifier || m.getSelect() instanceof J.FieldAccess &&
-                                                             ((J.FieldAccess) m.getSelect()).getTarget() instanceof J.Identifier)) {
+                        ((J.FieldAccess) m.getSelect()).getTarget() instanceof J.Identifier)) {
                     return null;
                 }
                 if (DRAW_LINE.matches(m)) {
@@ -190,7 +190,7 @@ public class MigratePageContentStream extends Recipe {
                 PdfBox3Template template = new PdfBox3Template(getCursor()).target(select, CONTENT_STREAM);
                 String name = m.getSimpleName();
                 if (RENAMED.containsKey(name) && RENAMED_METHODS.matches(m) ||
-                    BEGIN_MARKED_CONTENT_SEQUENCE.matches(m)) {
+                        BEGIN_MARKED_CONTENT_SEQUENCE.matches(m)) {
                     template.code("." + (RENAMED.containsKey(name) ? RENAMED.get(name) : "beginMarkedContent") + "(");
                     // A call without arguments has one J.Empty argument
                     for (int i = 0; i < parameterTypes.size(); i++) {
@@ -217,7 +217,7 @@ public class MigratePageContentStream extends Recipe {
                     template.code(".setTextMatrix(new ").type(MATRIX).code("(").asFloat(args.get(0)).code(", 0f, 0f, ")
                             .asFloat(args.get(1)).code(", ").asFloat(args.get(2)).code(", ").asFloat(args.get(3)).code("))");
                 } else if (DOUBLE_TO_FLOAT.matches(m) && allDoubles(parameterTypes) &&
-                           ("setLeading".equals(name) || name.endsWith("Color"))) {
+                        ("setLeading".equals(name) || name.endsWith("Color"))) {
                     template.code("." + name + "(");
                     for (int i = 0; i < args.size(); i++) {
                         template.code(i == 0 ? "" : ", ").asFloat(args.get(i));
@@ -239,7 +239,7 @@ public class MigratePageContentStream extends Recipe {
                             evenOdd ? ".clipEvenOdd()" : ".clip()");
                     maybeRemoveImport(PATH_ITERATOR);
                 } else if ((DRAW_XOBJECT_RECTANGLE.matches(m) || DRAW_XOBJECT_AFFINE.matches(m)) &&
-                           TypeUtils.isAssignableTo(IMAGE_XOBJECT, args.get(0).getType())) {
+                        TypeUtils.isAssignableTo(IMAGE_XOBJECT, args.get(0).getType())) {
                     template.code(".drawImage(").expression(args.get(0), IMAGE_XOBJECT);
                     if (DRAW_XOBJECT_RECTANGLE.matches(m)) {
                         for (int i = 1; i < args.size(); i++) {

@@ -51,10 +51,10 @@ public class MigrateBasicDataSourceFactoryProperties extends ScanningRecipe<Set<
     String displayName = "Rename the properties `BasicDataSourceFactory` reads";
 
     String description = "`BasicDataSourceFactory.createDataSource(Properties)` in DBCP 2 ignores `maxActive`, `maxWait` " +
-                         "and `removeAbandoned` without a warning, which leaves the pool on its defaults. This renames " +
-                         "them in each `.properties` file that a class calling `createDataSource` names in a string. " +
-                         "Other properties files are left alone, since their keys can be the application's own, such as " +
-                         "placeholders in Spring bean definitions.";
+            "and `removeAbandoned` without a warning, which leaves the pool on its defaults. This renames " +
+            "them in each `.properties` file that a class calling `createDataSource` names in a string. " +
+            "Other properties files are left alone, since their keys can be the application's own, such as " +
+            "placeholders in Spring bean definitions.";
 
     @Override
     public Set<String> getInitialValue(ExecutionContext ctx) {

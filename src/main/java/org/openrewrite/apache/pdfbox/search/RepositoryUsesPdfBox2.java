@@ -115,7 +115,7 @@ public class RepositoryUsesPdfBox2 extends ScanningRecipe<RepositoryUsesPdfBox2.
      */
     private static boolean isPdfBox(ResolvedDependency dependency) {
         return "org.apache.pdfbox".equals(dependency.getGroupId()) &&
-               !"jbig2-imageio".equals(dependency.getArtifactId()) && !"jempbox".equals(dependency.getArtifactId());
+                !"jbig2-imageio".equals(dependency.getArtifactId()) && !"jempbox".equals(dependency.getArtifactId());
     }
 
     @Override

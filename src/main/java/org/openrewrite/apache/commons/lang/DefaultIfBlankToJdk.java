@@ -70,7 +70,7 @@ public class DefaultIfBlankToJdk extends Recipe {
                 Expression arg0 = mi.getArguments().get(0);
                 Expression arg1 = mi.getArguments().get(1);
                 if (!TypeUtils.isString(arg0.getType()) ||
-                    !TypeUtils.isString(arg1.getType()) && !J.Literal.isLiteralValue(arg1, null)) {
+                        !TypeUtils.isString(arg1.getType()) && !J.Literal.isLiteralValue(arg1, null)) {
                     return super.visitMethodInvocation(mi, ctx);
                 }
                 maybeRemoveImport("org.apache.commons.lang3.StringUtils");

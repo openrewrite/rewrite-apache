@@ -52,7 +52,7 @@ public class MigrateOperatorProcessors extends Recipe {
                         J.NewClass n = (J.NewClass) super.visitNewClass(newClass, ctx);
                         JavaType.Method constructor = n.getConstructorType();
                         if (!NEW_OPERATOR.matches(n) || constructor == null || n.getBody() != null ||
-                            !TypeUtils.isAssignableTo(OPERATOR_PACKAGE + ".OperatorProcessor", constructor.getDeclaringType())) {
+                                !TypeUtils.isAssignableTo(OPERATOR_PACKAGE + ".OperatorProcessor", constructor.getDeclaringType())) {
                             return n;
                         }
                         String operator = constructor.getDeclaringType().getFullyQualifiedName();
@@ -77,10 +77,10 @@ public class MigrateOperatorProcessors extends Recipe {
                             if (value instanceof J.NewClass && ((J.NewClass) value).getBody() == previous) {
                                 return null;
                             } else if (value instanceof J.MethodDeclaration &&
-                                       ((J.MethodDeclaration) value).hasModifier(J.Modifier.Type.Static)) {
+                                    ((J.MethodDeclaration) value).hasModifier(J.Modifier.Type.Static)) {
                                 return null;
                             } else if (value instanceof J.VariableDeclarations &&
-                                       ((J.VariableDeclarations) value).hasModifier(J.Modifier.Type.Static)) {
+                                    ((J.VariableDeclarations) value).hasModifier(J.Modifier.Type.Static)) {
                                 return null;
                             } else if (value instanceof J.Block && ((J.Block) value).isStatic()) {
                                 return null;

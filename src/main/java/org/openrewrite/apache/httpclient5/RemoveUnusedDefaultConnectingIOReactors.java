@@ -78,7 +78,7 @@ public class RemoveUnusedDefaultConnectingIOReactors extends Recipe {
             @Override
             public J.Identifier visitIdentifier(J.Identifier identifier, AtomicBoolean found) {
                 if (identifier != reactor.getName() && identifier.getFieldType() != null &&
-                    identifier.getSimpleName().equals(reactor.getSimpleName())) {
+                        identifier.getSimpleName().equals(reactor.getSimpleName())) {
                     found.set(true);
                 }
                 return identifier;

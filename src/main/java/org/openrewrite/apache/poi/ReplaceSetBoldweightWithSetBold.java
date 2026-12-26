@@ -46,15 +46,15 @@ public class ReplaceSetBoldweightWithSetBold extends Recipe {
             @Override
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
-                if(!SET_BOLDWEIGHT.matches(m) || m.getSelect() == null) {
+                if (!SET_BOLDWEIGHT.matches(m) || m.getSelect() == null) {
                     return m;
                 }
-                if(isBoldweightNormal(m, ctx)) {
+                if (isBoldweightNormal(m, ctx)) {
                     m = JavaTemplate.builder("#{font:any(org.apache.poi.ss.usermodel.Font)}.setBold(false)")
                             .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "poi"))
                             .build()
                             .apply(getCursor(), m.getCoordinates().replace(), m.getSelect());
-                } else if(isBoldweightBold(m, ctx)) {
+                } else if (isBoldweightBold(m, ctx)) {
                     m = JavaTemplate.builder("#{font:any(org.apache.poi.ss.usermodel.Font)}.setBold(true)")
                             .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "poi"))
                             .build()
@@ -76,7 +76,7 @@ public class ReplaceSetBoldweightWithSetBold extends Recipe {
 
                     @Override
                     public J.Identifier visitIdentifier(J.Identifier identifier, ExecutionContext ctx) {
-                        if("BOLDWEIGHT_NORMAL".equals(identifier.getSimpleName())) {
+                        if ("BOLDWEIGHT_NORMAL".equals(identifier.getSimpleName())) {
                             found.set(true);
                         }
                         return super.visitIdentifier(identifier, ctx);
@@ -98,7 +98,7 @@ public class ReplaceSetBoldweightWithSetBold extends Recipe {
 
                     @Override
                     public J.Identifier visitIdentifier(J.Identifier identifier, ExecutionContext ctx) {
-                        if("BOLDWEIGHT_BOLD".equals(identifier.getSimpleName())) {
+                        if ("BOLDWEIGHT_BOLD".equals(identifier.getSimpleName())) {
                             found.set(true);
                         }
                         return super.visitIdentifier(identifier, ctx);

@@ -152,7 +152,7 @@ public class MigrateSSLConnectionSocketFactory extends Recipe {
             maybeAddImport(HTTP_CLIENT_CONNECTION_MANAGER);
             maybeAddImport(POOLING_HTTP_CLIENT_CONNECTION_MANAGER_BUILDER);
             return JavaTemplate.builder("HttpClientConnectionManager cm = PoolingHttpClientConnectionManagerBuilder.create()" +
-                            ".setTlsSocketStrategy(#{any(org.apache.hc.client5.http.ssl.TlsSocketStrategy)}).build();")
+                    ".setTlsSocketStrategy(#{any(org.apache.hc.client5.http.ssl.TlsSocketStrategy)}).build();")
                     .javaParser(JavaParser.fromJavaVersion()
                             .classpathFromResources(ctx, "httpclient5", "httpcore5"))
                     .imports(HTTP_CLIENT_CONNECTION_MANAGER, POOLING_HTTP_CLIENT_CONNECTION_MANAGER_BUILDER)

@@ -33,41 +33,41 @@ class MigrateOperatorProcessorsTest implements RewriteTest {
     @Test
     void passEngine() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.pdfbox.contentstream.PDFStreamEngine;
-              import org.apache.pdfbox.contentstream.operator.DrawObject;
-              import org.apache.pdfbox.contentstream.operator.state.Concatenate;
-              import org.apache.pdfbox.contentstream.operator.state.Restore;
-              import org.apache.pdfbox.contentstream.operator.state.Save;
+                //language=java
+                java(
+                        """
+                                import org.apache.pdfbox.contentstream.PDFStreamEngine;
+                                import org.apache.pdfbox.contentstream.operator.DrawObject;
+                                import org.apache.pdfbox.contentstream.operator.state.Concatenate;
+                                import org.apache.pdfbox.contentstream.operator.state.Restore;
+                                import org.apache.pdfbox.contentstream.operator.state.Save;
 
-              class ImageLocator extends PDFStreamEngine {
-                  ImageLocator() {
-                      addOperator(new Concatenate());
-                      addOperator(new DrawObject());
-                      addOperator(new Save());
-                      addOperator(new Restore());
-                  }
-              }
-              """,
-            """
-              import org.apache.pdfbox.contentstream.PDFStreamEngine;
-              import org.apache.pdfbox.contentstream.operator.DrawObject;
-              import org.apache.pdfbox.contentstream.operator.state.Concatenate;
-              import org.apache.pdfbox.contentstream.operator.state.Restore;
-              import org.apache.pdfbox.contentstream.operator.state.Save;
+                                class ImageLocator extends PDFStreamEngine {
+                                    ImageLocator() {
+                                        addOperator(new Concatenate());
+                                        addOperator(new DrawObject());
+                                        addOperator(new Save());
+                                        addOperator(new Restore());
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.pdfbox.contentstream.PDFStreamEngine;
+                                import org.apache.pdfbox.contentstream.operator.DrawObject;
+                                import org.apache.pdfbox.contentstream.operator.state.Concatenate;
+                                import org.apache.pdfbox.contentstream.operator.state.Restore;
+                                import org.apache.pdfbox.contentstream.operator.state.Save;
 
-              class ImageLocator extends PDFStreamEngine {
-                  ImageLocator() {
-                      addOperator(new Concatenate(this));
-                      addOperator(new DrawObject(this));
-                      addOperator(new Save(this));
-                      addOperator(new Restore(this));
-                  }
-              }
-              """
-          )
+                                class ImageLocator extends PDFStreamEngine {
+                                    ImageLocator() {
+                                        addOperator(new Concatenate(this));
+                                        addOperator(new DrawObject(this));
+                                        addOperator(new Save(this));
+                                        addOperator(new Restore(this));
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

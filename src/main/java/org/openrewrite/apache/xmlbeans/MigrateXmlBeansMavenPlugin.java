@@ -144,7 +144,7 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
                         case "dependencies":
                             Xml.Tag dependencies = filterTagChildren(child, d ->
                                     !(asList(XMLBEANS_GROUP_ID, "xmlbeans").contains(d.getChildValue("groupId").orElse("")) &&
-                                      "xmlbeans".equals(d.getChildValue("artifactId").orElse(""))));
+                                            "xmlbeans".equals(d.getChildValue("artifactId").orElse(""))));
                             return dependencies.getChildren().isEmpty() ? null : dependencies;
                         case "configuration":
                             return mapConfiguration(child, getCursor());
@@ -231,7 +231,7 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
              */
             private boolean unset(Xml.Tag plugin, String codehausParameter) {
                 return !configures(plugin, PATH_PARAMETERS.getOrDefault(codehausParameter, codehausParameter)) &&
-                       inherited(codehausParameter) == null;
+                        inherited(codehausParameter) == null;
             }
 
             /**
@@ -290,7 +290,7 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
                     // The codehaus plugin only falls back to this directory where no configuration, the execution's or
                     // the plugin's, gives xmlConfigs
                     if ("defaultXmlConfigDir".equals(name) && execution && !isManagedPluginTag() &&
-                        unset((Xml.Tag) parent.getValue(), "xmlConfigs")) {
+                            unset((Xml.Tag) parent.getValue(), "xmlConfigs")) {
                         // The configuration of the plugin, which missingParameters reads, does not hold this one
                         String xmlConfigs = xmlConfigsIn(module(), parameter.getValue().orElse(""));
                         return xmlConfigs.isEmpty() ? null : parameterTag("xmlConfigs", xmlConfigs).withPrefix(parameter.getPrefix());
@@ -477,7 +477,7 @@ public class MigrateXmlBeansMavenPlugin extends ScanningRecipe<MigrateXmlBeansMa
         }
         for (Plugin.Execution execution : plugin.getExecutions()) {
             if (execution.getGoals() != null && execution.getGoals().contains("xmlbeans-test") ||
-                execution.getConfiguration() != null && execution.getConfiguration().has("xsdJars")) {
+                    execution.getConfiguration() != null && execution.getConfiguration().has("xsdJars")) {
                 return true;
             }
         }

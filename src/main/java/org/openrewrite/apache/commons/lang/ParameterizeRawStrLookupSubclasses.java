@@ -37,9 +37,9 @@ public class ParameterizeRawStrLookupSubclasses extends Recipe {
 
     @Getter
     final String description = "`org.apache.commons.text.StrLookup` implements `StringLookup`, which extends " +
-                               "`UnaryOperator<String>`. Extending it as a raw type erases the inherited " +
-                               "`apply(String)` default method, leaving `Function#apply(Object)` unimplemented, " +
-                               "so add the `String` type argument.";
+            "`UnaryOperator<String>`. Extending it as a raw type erases the inherited " +
+            "`apply(String)` default method, leaving `Function#apply(Object)` unimplemented, " +
+            "so add the `String` type argument.";
 
     @Getter
     final Set<String> tags = new HashSet<>(Arrays.asList("apache", "commons"));

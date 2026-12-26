@@ -137,7 +137,7 @@ public class MovePoolSettingsToConnectionManager extends Recipe {
 
             // Turns the given pool setting into `setConnectionManager(...)` on the given builder, keeping its formatting
             private J setConnectionManager(J.MethodInvocation method, @Nullable Expression builder,
-                                           List<J.MethodInvocation> settings, ExecutionContext ctx) {
+                    List<J.MethodInvocation> settings, ExecutionContext ctx) {
                 StringBuilder code = new StringBuilder("#{any(" + BUILDER + ")}.setConnectionManager(PoolingHttpClientConnectionManagerBuilder.create()");
                 List<Object> parameters = new ArrayList<>();
                 parameters.add(builder);

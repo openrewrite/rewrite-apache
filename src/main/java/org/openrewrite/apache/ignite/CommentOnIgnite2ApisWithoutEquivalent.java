@@ -123,7 +123,7 @@ public class CommentOnIgnite2ApisWithoutEquivalent extends ScanningRecipe<Set<St
      */
     static String libraryTodo(String method, String parameterType) {
         return "TODO Ignite 3: " + method + " takes this cache as " + parameterType + ", which the KeyValueView it " +
-               "becomes does not implement; move to a version of that library which supports Ignite 3, or replace it.";
+                "becomes does not implement; move to a version of that library which supports Ignite 3, or replace it.";
     }
 
     private static void todo(String type, String comment, String... methods) {
@@ -139,7 +139,7 @@ public class CommentOnIgnite2ApisWithoutEquivalent extends ScanningRecipe<Set<St
      */
     private static @Nullable String receiverTodo(J.MethodInvocation mi) {
         if (mi.getSelect() == null || mi.getMethodType() == null ||
-            TypeUtils.isOfClassType(mi.getMethodType().getDeclaringType(), "java.lang.Object")) {
+                TypeUtils.isOfClassType(mi.getMethodType().getDeclaringType(), "java.lang.Object")) {
             return null;
         }
         JavaType receiver = mi.getSelect().getType();
@@ -170,7 +170,7 @@ public class CommentOnIgnite2ApisWithoutEquivalent extends ScanningRecipe<Set<St
             }
         }
         if (isOfAnyType(receiver, TRANSACTION_TYPES) &&
-            !"commit".equals(name) && !"rollback".equals(name) && !"close".equals(name)) {
+                !"commit".equals(name) && !"rollback".equals(name) && !"close".equals(name)) {
             return TRANSACTION;
         }
         if (isOfAnyType(receiver, TRANSACTIONS_TYPES) && !"txStart".equals(name)) {
@@ -353,7 +353,7 @@ public class CommentOnIgnite2ApisWithoutEquivalent extends ScanningRecipe<Set<St
                 }
                 String packageName = method.getDeclaringType().getPackageName();
                 if ("org.apache.ignite".equals(packageName) || packageName.startsWith("org.apache.ignite.") ||
-                    declared.contains(method.getDeclaringType().getFullyQualifiedName())) {
+                        declared.contains(method.getDeclaringType().getFullyQualifiedName())) {
                     return emptyList();
                 }
                 List<String> todos = new ArrayList<>();
@@ -362,7 +362,7 @@ public class CommentOnIgnite2ApisWithoutEquivalent extends ScanningRecipe<Set<St
                 for (int i = 0; i < arguments.size() && i < parameterTypes.size(); i++) {
                     JavaType.FullyQualified parameterType = TypeUtils.asFullyQualified(parameterTypes.get(i));
                     if (parameterType != null && !TypeUtils.isObject(parameterType) &&
-                        isIgnite2Cache(arguments.get(i).getType()) && !takesAnyObject(method, i)) {
+                            isIgnite2Cache(arguments.get(i).getType()) && !takesAnyObject(method, i)) {
                         String owner = method.getDeclaringType().getFullyQualifiedName().replace('$', '.');
                         String name = method.isConstructor() ? "the constructor of " + owner : owner + "." + method.getName();
                         todos.add(libraryTodo(name, parameterType.getFullyQualifiedName().replace('$', '.')));

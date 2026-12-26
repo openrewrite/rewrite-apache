@@ -53,8 +53,8 @@ public class ReplaceTypeCodesWithEnums extends Recipe {
      */
     private enum TypeCode {
         CELL("org.apache.poi.ss.usermodel.CellType", "org.apache.poi.ss.usermodel.Cell", "CELL_TYPE_",
-                ".getCode()", ".forInt(#{any(int)})",
-                "_NONE", "NUMERIC", "STRING", "FORMULA", "BLANK", "BOOLEAN", "ERROR"),
+            ".getCode()", ".forInt(#{any(int)})",
+            "_NONE", "NUMERIC", "STRING", "FORMULA", "BLANK", "BOOLEAN", "ERROR"),
         // POI 5 has no public getCode() or forInt() here, and the ordinal of each link type equals its code
         HYPERLINK("org.apache.poi.common.usermodel.HyperlinkType", "org.apache.poi.common.usermodel.Hyperlink", "LINK_",
                 ".ordinal()", ".values()[#{any(int)}]",
@@ -112,7 +112,7 @@ public class ReplaceTypeCodesWithEnums extends Recipe {
         static @Nullable TypeCode ofConstant(JavaType.Variable variable) {
             for (TypeCode code : values()) {
                 if (code.nameOfConstant(variable.getName()) != null &&
-                    TypeUtils.isAssignableTo(code.constantOwner, variable.getOwner())) {
+                        TypeUtils.isAssignableTo(code.constantOwner, variable.getOwner())) {
                     return code;
                 }
             }
@@ -345,14 +345,14 @@ public class ReplaceTypeCodesWithEnums extends Recipe {
         static boolean isValue(Cursor cursor) {
             Object parent = cursor.getParentTreeCursor().getValue();
             return !(parent instanceof J.Block || parent instanceof J.ForLoop.Control ||
-                     parent instanceof J.Case && ((J.Case) parent).getBody() != cursor.getValue());
+                    parent instanceof J.Case && ((J.Case) parent).getBody() != cursor.getValue());
         }
 
         private static boolean isWrite(Cursor identifier) {
             Object parent = identifier.getParentTreeCursor().getValue();
             return parent instanceof J.VariableDeclarations.NamedVariable &&
-                   ((J.VariableDeclarations.NamedVariable) parent).getName() == identifier.getValue() ||
-                   parent instanceof J.Assignment && ((J.Assignment) parent).getVariable() == identifier.getValue();
+                    ((J.VariableDeclarations.NamedVariable) parent).getName() == identifier.getValue() ||
+                    parent instanceof J.Assignment && ((J.Assignment) parent).getVariable() == identifier.getValue();
         }
 
         private void write(String variable, Expression value, Set<String> candidates) {
@@ -517,8 +517,8 @@ public class ReplaceTypeCodesWithEnums extends Recipe {
                 return isStringConcatenation(parent);
             }
             return parent.getValue() instanceof J.Binary &&
-                   ((J.Binary) parent.getValue()).getOperator() == J.Binary.Type.Addition &&
-                   TypeUtils.isString(((J.Binary) parent.getValue()).getType());
+                    ((J.Binary) parent.getValue()).getOperator() == J.Binary.Type.Addition &&
+                    TypeUtils.isString(((J.Binary) parent.getValue()).getType());
         }
 
         /**
@@ -607,10 +607,10 @@ public class ReplaceTypeCodesWithEnums extends Recipe {
         @Override
         public J.VariableDeclarations visitVariableDeclarations(J.VariableDeclarations multiVariable, Set<String> candidates) {
             boolean candidate = multiVariable.getVariables().size() == 1 &&
-                                multiVariable.getTypeExpression() instanceof J.Primitive &&
-                                multiVariable.getTypeExpression().getType() == JavaType.Primitive.Int &&
-                                multiVariable.getVariables().get(0).getDimensionsAfterName().isEmpty() &&
-                                isLocalOrPrivateParameter();
+                    multiVariable.getTypeExpression() instanceof J.Primitive &&
+                    multiVariable.getTypeExpression().getType() == JavaType.Primitive.Int &&
+                    multiVariable.getVariables().get(0).getDimensionsAfterName().isEmpty() &&
+                    isLocalOrPrivateParameter();
             for (J.VariableDeclarations.NamedVariable variable : multiVariable.getVariables()) {
                 if (variable.getVariableType() != null) {
                     (candidate ? candidates : others).add(key(variable.getVariableType()));
@@ -626,7 +626,7 @@ public class ReplaceTypeCodesWithEnums extends Recipe {
                 return method.hasModifier(J.Modifier.Type.Private) && method.getMethodType() != null && !isOverloaded(method, parent);
             }
             return parent.getValue() instanceof J.Case ||
-                   parent.getValue() instanceof J.Block && !(parent.getParentTreeCursor().getValue() instanceof J.ClassDeclaration);
+                    parent.getValue() instanceof J.Block && !(parent.getParentTreeCursor().getValue() instanceof J.ClassDeclaration);
         }
 
         private boolean isOverloaded(J.MethodDeclaration method, Cursor cursor) {
@@ -760,7 +760,7 @@ public class ReplaceTypeCodesWithEnums extends Recipe {
                     return true;
                 }
                 return ASSERTIONS.stream().anyMatch(assertion -> assertion.matches(method)) &&
-                       method.getArguments().stream().anyMatch(argument -> argument != self && isEnum(argument.getType()));
+                        method.getArguments().stream().anyMatch(argument -> argument != self && isEnum(argument.getType()));
             }
             if (parent instanceof J.Binary) {
                 J.Binary binary = (J.Binary) parent;

@@ -44,7 +44,7 @@ public class RemoveUnusedCommonsConfiguration1Imports extends Recipe {
             public J.Import visitImport(J.Import anImport, ExecutionContext ctx) {
                 String typeName = anImport.getTypeName();
                 if (!anImport.isStatic() && !"*".equals(anImport.getQualid().getSimpleName()) &&
-                    typeName.startsWith(PACKAGE)) {
+                        typeName.startsWith(PACKAGE)) {
                     maybeRemoveImport(typeName);
                 }
                 return anImport;

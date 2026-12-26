@@ -45,10 +45,10 @@ public class ModuleOverridesHttpClient4Library extends ScanningRecipe<ModuleOver
 
     @Getter
     String description = "Marks the source files of modules that override a method whose declaration in a library, " +
-                         "a type that is not declared in the sources, takes or returns an HttpClient 4 type. " +
-                         "The override has to keep that signature as long as the library is on HttpClient 4, " +
-                         "so retyping it to HttpClient 5 stops it from compiling. " +
-                         "This recipe is intended to be used as a precondition for the HttpClient 5 migration.";
+            "a type that is not declared in the sources, takes or returns an HttpClient 4 type. " +
+            "The override has to keep that signature as long as the library is on HttpClient 4, " +
+            "so retyping it to HttpClient 5 stops it from compiling. " +
+            "This recipe is intended to be used as a precondition for the HttpClient 5 migration.";
 
     @Option(displayName = "Invert marking",
             description = "If `true`, marks the files of modules that do **not** override such a method instead. Defaults to `false`.",
@@ -102,7 +102,7 @@ public class ModuleOverridesHttpClient4Library extends ScanningRecipe<ModuleOver
                     getCursor().firstEnclosingOrThrow(J.CompilationUnit.class).getMarkers().findFirst(JavaProject.class)
                             .ifPresent(project -> TypeUtils.findOverriddenMethod(methodType)
                                     .filter(overridden -> usesHttpClient4(overridden) &&
-                                                          !overridden.getDeclaringType().getFullyQualifiedName().startsWith(HTTPCLIENT_4_PACKAGE))
+                                            !overridden.getDeclaringType().getFullyQualifiedName().startsWith(HTTPCLIENT_4_PACKAGE))
                                     .ifPresent(overridden -> acc.overriddenLibraryTypes
                                             .computeIfAbsent(project, p -> new HashSet<>())
                                             .add(overridden.getDeclaringType().getFullyQualifiedName())));

@@ -49,7 +49,7 @@ public class InputBufferReadAddOffsetAndLengthArguments extends Recipe {
         return Preconditions.check(new UsesMethod<>(READ_MATCHER), new JavaIsoVisitor<ExecutionContext>() {
             @Override
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                J.MethodInvocation m =  super.visitMethodInvocation(method, ctx);
+                J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
                 if (READ_MATCHER.matches(m)) {
                     Expression firstArg = m.getArguments().get(0);
                     JavaTemplate after = JavaTemplate

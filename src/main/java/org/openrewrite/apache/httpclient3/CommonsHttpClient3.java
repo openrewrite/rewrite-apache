@@ -226,7 +226,7 @@ final class CommonsHttpClient3 {
         boolean found = false;
         for (JavaType.Method declared : declaring.getMethods()) {
             if (declared.getName().equals(type.getName()) &&
-                declared.getParameterTypes().size() == type.getParameterTypes().size()) {
+                    declared.getParameterTypes().size() == type.getParameterTypes().size()) {
                 found = true;
                 if (signatureUsesHttpClient3(declared)) {
                     return true;
@@ -340,7 +340,7 @@ final class CommonsHttpClient3 {
             } else if (parent instanceof J.Binary) {
                 J.Binary binary = (J.Binary) parent;
                 if (binary.getOperator() == J.Binary.Type.And || binary.getOperator() == J.Binary.Type.Or ||
-                    binary.getRight() == child && !hasNoSideEffects(binary.getLeft())) {
+                        binary.getRight() == child && !hasNoSideEffects(binary.getLeft())) {
                     return null;
                 }
             } else if (parent instanceof J.If) {
@@ -392,7 +392,7 @@ final class CommonsHttpClient3 {
         }
         String mimeType = (String) ((J.Literal) e).getValue();
         return !mimeType.trim().isEmpty() && mimeType.indexOf(';') < 0 && mimeType.indexOf(',') < 0 &&
-               mimeType.indexOf('"') < 0;
+                mimeType.indexOf('"') < 0;
     }
 
     private static boolean hasNoSideEffects(Expression e) {
@@ -449,7 +449,7 @@ final class CommonsHttpClient3 {
         for (J.Annotation annotation : annotations) {
             String type = annotationType(annotation);
             if (!INERT_ANNOTATIONS.contains(annotation.getSimpleName()) &&
-                (type == null ? !LOMBOK_WITH_TYPED_MEMBERS.contains(annotation.getSimpleName()) : !type.startsWith("lombok."))) {
+                    (type == null ? !LOMBOK_WITH_TYPED_MEMBERS.contains(annotation.getSimpleName()) : !type.startsWith("lombok."))) {
                 return annotation;
             }
         }
@@ -492,7 +492,7 @@ final class CommonsHttpClient3 {
         for (J.Try.Catch aCatch : aTry.getCatches()) {
             for (JavaType caught : caughtTypes(aCatch)) {
                 if (TypeUtils.isOfClassType(caught, "java.io.UnsupportedEncodingException") ||
-                    TypeUtils.isOfClassType(caught, "java.io.IOException")) {
+                        TypeUtils.isOfClassType(caught, "java.io.IOException")) {
                     candidates.add(caught);
                 }
             }
@@ -641,7 +641,7 @@ final class CommonsHttpClient3 {
                     analysis.problems.add("Uses `" + name + "`");
                 }
             } else if (!analysis.declaredTypes.contains(fq.getFullyQualifiedName()) &&
-                       extendsHttpClient3(fq, new HashSet<>())) {
+                    extendsHttpClient3(fq, new HashSet<>())) {
                 // Stays on 3.x where it is declared, so it cannot be handed to 4.x
                 analysis.problems.add("Uses `" + fq.getFullyQualifiedName() + "`, which extends an HttpClient 3 type");
             }
@@ -718,8 +718,8 @@ final class CommonsHttpClient3 {
                     if (component instanceof J.VariableDeclarations && isHttpClient3(((J.VariableDeclarations) component).getType())) {
                         // A record has public accessors and a public constructor for its components
                         problems.add("Record `" + classDecl.getSimpleName() + "` has component `" +
-                                     ((J.VariableDeclarations) component).getVariables().get(0).getSimpleName() +
-                                     "` with an HttpClient 3 type");
+                                ((J.VariableDeclarations) component).getVariables().get(0).getSimpleName() +
+                                "` with an HttpClient 3 type");
                     }
                 }
             }
@@ -746,7 +746,7 @@ final class CommonsHttpClient3 {
                     J.Annotation annotation = frameworkAnnotation(method.getLeadingAnnotations());
                     if (annotation != null) {
                         problems.add("Method `" + method.getSimpleName() + "` takes, returns or throws an HttpClient 3 type " +
-                                     "and is annotated with `@" + annotation.getSimpleName() + "`");
+                                "and is annotated with `@" + annotation.getSimpleName() + "`");
                     }
                 }
                 checkDeclaredType(type.getReturnType());
@@ -758,7 +758,7 @@ final class CommonsHttpClient3 {
         public J.VariableDeclarations visitVariableDeclarations(J.VariableDeclarations multiVariable, Set<String> problems) {
             Cursor parent = getCursor().getParentTreeCursor();
             if (parent.getValue() instanceof J.Block && parent.getParentTreeCursor().getValue() instanceof J.ClassDeclaration &&
-                isHttpClient3(multiVariable.getType())) {
+                    isHttpClient3(multiVariable.getType())) {
                 String field = multiVariable.getVariables().get(0).getSimpleName();
                 J.ClassDeclaration owner = parent.getParentTreeCursor().getValue();
                 if (!multiVariable.hasModifier(J.Modifier.Type.Private)) {
@@ -839,7 +839,7 @@ final class CommonsHttpClient3 {
                 if (owner != null && !isHttpClient3(owner) && !declaredTypes.contains(owner.getFullyQualifiedName())) {
                     // Stays on 3.x where it is declared
                     problems.add("Refers to field `" + field.getName() + "` of `" + owner.getClassName() +
-                                 "`, which has an HttpClient 3 type");
+                            "`, which has an HttpClient 3 type");
                 }
             }
             checkHeader(identifier.getType());
@@ -893,7 +893,7 @@ final class CommonsHttpClient3 {
         public J.MemberReference visitMemberReference(J.MemberReference memberRef, Set<String> problems) {
             if (memberRef.getMethodType() != null && isHttpClient3(memberRef.getMethodType().getDeclaringType())) {
                 problems.add("Refers to `" + typeName(memberRef.getMethodType().getDeclaringType()) + "::" +
-                             memberRef.getReference().getSimpleName() + "`");
+                        memberRef.getReference().getSimpleName() + "`");
             }
             return super.visitMemberReference(memberRef, problems);
         }
@@ -909,7 +909,7 @@ final class CommonsHttpClient3 {
                     }
                 }
                 problems.add("Calls `" + typeName(type.getDeclaringType()) + "." +
-                             (type.isConstructor() ? "<init>" : type.getName()) + "`");
+                        (type.isConstructor() ? "<init>" : type.getName()) + "`");
                 return;
             }
             if (type.hasFlags(Flag.Private)) {
@@ -918,7 +918,7 @@ final class CommonsHttpClient3 {
             }
             if (declaredSignatureUsesHttpClient3(type)) {
                 problems.add("Calls `" + typeName(type.getDeclaringType()) + "." + name +
-                             "`, which takes, returns or throws an HttpClient 3 type");
+                        "`, which takes, returns or throws an HttpClient 3 type");
             }
         }
 
@@ -926,10 +926,10 @@ final class CommonsHttpClient3 {
         // migration does not see, which may cast it back to its 3.x type
         private void checkEscape(@Nullable Expression value, @Nullable JavaType target, String where, Set<String> problems) {
             if (value == null || target == null || target instanceof JavaType.Unknown ||
-                !isHttpClient3(value.getType()) || isHttpClient3(target) ||
-                // An exception handed on as a cause, and a class literal, which are retyped along with the file
-                TypeUtils.isOfClassType(target, "java.lang.Throwable") || TypeUtils.isOfClassType(target, "java.lang.Exception") ||
-                TypeUtils.isOfClassType(target, "java.lang.Class")) {
+                    !isHttpClient3(value.getType()) || isHttpClient3(target) ||
+                    // An exception handed on as a cause, and a class literal, which are retyped along with the file
+                    TypeUtils.isOfClassType(target, "java.lang.Throwable") || TypeUtils.isOfClassType(target, "java.lang.Exception") ||
+                    TypeUtils.isOfClassType(target, "java.lang.Class")) {
                 return;
             }
             problems.add("Hands an HttpClient 3 object to " + where + " as `" + typeName(target) + "`");
@@ -937,17 +937,17 @@ final class CommonsHttpClient3 {
 
         private void checkArguments(JavaType.@Nullable Method type, List<Expression> arguments, Set<String> problems) {
             if (type == null || isHttpClient3Class(type.getDeclaringType()) || type.hasFlags(Flag.Private) ||
-                TO_STRING_ONLY.contains(type.getDeclaringType().getFullyQualifiedName()) ||
-                // Stubs a mock, whose type is retyped along with the file
-                type.getDeclaringType().getFullyQualifiedName().startsWith("org.mockito.") ||
-                READ_ONLY_METHODS.contains(type.getName()) || type.getName().startsWith("assert")) {
+                    TO_STRING_ONLY.contains(type.getDeclaringType().getFullyQualifiedName()) ||
+                    // Stubs a mock, whose type is retyped along with the file
+                    type.getDeclaringType().getFullyQualifiedName().startsWith("org.mockito.") ||
+                    READ_ONLY_METHODS.contains(type.getName()) || type.getName().startsWith("assert")) {
                 return;
             }
             List<JavaType> parameters = type.getParameterTypes();
             for (int i = 0; i < arguments.size() && !parameters.isEmpty(); i++) {
                 JavaType parameter = parameters.get(Math.min(i, parameters.size() - 1));
                 if (i >= parameters.size() - 1 && parameter instanceof JavaType.Array && type.hasFlags(Flag.Varargs) &&
-                    !(arguments.get(i).getType() instanceof JavaType.Array)) {
+                        !(arguments.get(i).getType() instanceof JavaType.Array)) {
                     parameter = ((JavaType.Array) parameter).getElemType();
                 }
                 checkEscape(arguments.get(i), parameter, "`" + typeName(type.getDeclaringType()) + "." +
@@ -974,7 +974,7 @@ final class CommonsHttpClient3 {
         @Override
         public J.Return visitReturn(J.Return aReturn, Set<String> problems) {
             Object enclosing = getCursor().dropParentUntil(t -> t instanceof J.MethodDeclaration || t instanceof J.Lambda ||
-                                                                 t == Cursor.ROOT_VALUE).getValue();
+                    t == Cursor.ROOT_VALUE).getValue();
             if (enclosing instanceof J.MethodDeclaration && ((J.MethodDeclaration) enclosing).getMethodType() != null) {
                 checkEscape(aReturn.getExpression(), ((J.MethodDeclaration) enclosing).getMethodType().getReturnType(),
                         "the caller of `" + ((J.MethodDeclaration) enclosing).getSimpleName() + "`", problems);

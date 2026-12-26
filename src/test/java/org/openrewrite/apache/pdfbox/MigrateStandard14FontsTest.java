@@ -33,145 +33,145 @@ class MigrateStandard14FontsTest implements RewriteTest {
     @Test
     void createFonts() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.pdfbox.pdmodel.PDPageContentStream;
-              import org.apache.pdfbox.pdmodel.font.PDFont;
-              import org.apache.pdfbox.pdmodel.font.PDType1Font;
+                //language=java
+                java(
+                        """
+                                import org.apache.pdfbox.pdmodel.PDPageContentStream;
+                                import org.apache.pdfbox.pdmodel.font.PDFont;
+                                import org.apache.pdfbox.pdmodel.font.PDType1Font;
 
-              import java.io.IOException;
+                                import java.io.IOException;
 
-              class A {
-                  private static final PDFont TITLE = PDType1Font.HELVETICA_BOLD;
+                                class A {
+                                    private static final PDFont TITLE = PDType1Font.HELVETICA_BOLD;
 
-                  void write(PDPageContentStream stream) throws IOException {
-                      stream.setFont(PDType1Font.TIMES_ROMAN, 12);
-                      stream.setFont(TITLE, 18);
-                  }
-              }
-              """,
-            """
-              import org.apache.pdfbox.pdmodel.PDPageContentStream;
-              import org.apache.pdfbox.pdmodel.font.PDFont;
-              import org.apache.pdfbox.pdmodel.font.PDType1Font;
-              import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+                                    void write(PDPageContentStream stream) throws IOException {
+                                        stream.setFont(PDType1Font.TIMES_ROMAN, 12);
+                                        stream.setFont(TITLE, 18);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.pdfbox.pdmodel.PDPageContentStream;
+                                import org.apache.pdfbox.pdmodel.font.PDFont;
+                                import org.apache.pdfbox.pdmodel.font.PDType1Font;
+                                import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 
-              import java.io.IOException;
+                                import java.io.IOException;
 
-              class A {
-                  private static final PDFont TITLE = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
+                                class A {
+                                    private static final PDFont TITLE = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
 
-                  void write(PDPageContentStream stream) throws IOException {
-                      stream.setFont(new PDType1Font(Standard14Fonts.FontName.TIMES_ROMAN), 12);
-                      stream.setFont(TITLE, 18);
-                  }
-              }
-              """
-          )
+                                    void write(PDPageContentStream stream) throws IOException {
+                                        stream.setFont(new PDType1Font(Standard14Fonts.FontName.TIMES_ROMAN), 12);
+                                        stream.setFont(TITLE, 18);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void staticImportAndDefaultFont() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.pdfbox.pdmodel.font.PDFont;
-              import org.apache.pdfbox.pdmodel.font.PDFontFactory;
+                //language=java
+                java(
+                        """
+                                import org.apache.pdfbox.pdmodel.font.PDFont;
+                                import org.apache.pdfbox.pdmodel.font.PDFontFactory;
 
-              import java.io.IOException;
+                                import java.io.IOException;
 
-              import static org.apache.pdfbox.pdmodel.font.PDType1Font.COURIER;
+                                import static org.apache.pdfbox.pdmodel.font.PDType1Font.COURIER;
 
-              class A {
-                  PDFont[] fonts() throws IOException {
-                      return new PDFont[]{COURIER, PDFontFactory.createDefaultFont()};
-                  }
-              }
-              """,
-            """
-              import org.apache.pdfbox.pdmodel.font.PDFont;
-              import org.apache.pdfbox.pdmodel.font.PDType1Font;
-              import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+                                class A {
+                                    PDFont[] fonts() throws IOException {
+                                        return new PDFont[]{COURIER, PDFontFactory.createDefaultFont()};
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.pdfbox.pdmodel.font.PDFont;
+                                import org.apache.pdfbox.pdmodel.font.PDType1Font;
+                                import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 
-              import java.io.IOException;
+                                import java.io.IOException;
 
-              class A {
-                  PDFont[] fonts() throws IOException {
-                      return new PDFont[]{new PDType1Font(Standard14Fonts.FontName.COURIER), new PDType1Font(Standard14Fonts.FontName.HELVETICA)};
-                  }
-              }
-              """
-          )
+                                class A {
+                                    PDFont[] fonts() throws IOException {
+                                        return new PDFont[]{new PDType1Font(Standard14Fonts.FontName.COURIER), new PDType1Font(Standard14Fonts.FontName.HELVETICA)};
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void leaveOtherFields() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.pdfbox.pdmodel.font.PDType1Font;
+                //language=java
+                java(
+                        """
+                                import org.apache.pdfbox.pdmodel.font.PDType1Font;
 
-              class A {
-                  String name(PDType1Font font) {
-                      return font.getName();
-                  }
-              }
-              """
-          )
+                                class A {
+                                    String name(PDType1Font font) {
+                                        return font.getName();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void compareFontNamesInAssertions() {
         rewriteRun(
-          spec -> PdfBoxTestParsers.pdfBox2To3WithTestLibraries(spec, "junit-jupiter-api"),
-          //language=java
-          java(
-            """
-              import org.apache.pdfbox.pdmodel.font.PDFont;
-              import org.apache.pdfbox.pdmodel.font.PDType1Font;
+                spec -> PdfBoxTestParsers.pdfBox2To3WithTestLibraries(spec, "junit-jupiter-api"),
+                //language=java
+                java(
+                        """
+                                import org.apache.pdfbox.pdmodel.font.PDFont;
+                                import org.apache.pdfbox.pdmodel.font.PDType1Font;
 
-              import static org.junit.jupiter.api.Assertions.assertEquals;
-              import static org.junit.jupiter.api.Assertions.assertNotEquals;
+                                import static org.junit.jupiter.api.Assertions.assertEquals;
+                                import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
-              class FontChooserTest {
-                  void choose(FontChooser chooser) {
-                      assertEquals(PDType1Font.COURIER, chooser.choose("Courier New"));
-                      assertNotEquals(PDType1Font.TIMES_BOLD, chooser.choose("Arial"), "not Times");
-                      assertEquals(PDType1Font.HELVETICA.getName(), "Helvetica");
-                  }
+                                class FontChooserTest {
+                                    void choose(FontChooser chooser) {
+                                        assertEquals(PDType1Font.COURIER, chooser.choose("Courier New"));
+                                        assertNotEquals(PDType1Font.TIMES_BOLD, chooser.choose("Arial"), "not Times");
+                                        assertEquals(PDType1Font.HELVETICA.getName(), "Helvetica");
+                                    }
 
-                  interface FontChooser {
-                      PDFont choose(String name);
-                  }
-              }
-              """,
-            """
-              import org.apache.pdfbox.pdmodel.font.PDFont;
-              import org.apache.pdfbox.pdmodel.font.PDType1Font;
-              import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+                                    interface FontChooser {
+                                        PDFont choose(String name);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.pdfbox.pdmodel.font.PDFont;
+                                import org.apache.pdfbox.pdmodel.font.PDType1Font;
+                                import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 
-              import static org.junit.jupiter.api.Assertions.assertEquals;
-              import static org.junit.jupiter.api.Assertions.assertNotEquals;
+                                import static org.junit.jupiter.api.Assertions.assertEquals;
+                                import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
-              class FontChooserTest {
-                  void choose(FontChooser chooser) {
-                      assertEquals(Standard14Fonts.FontName.COURIER.getName(), chooser.choose("Courier New").getName());
-                      assertNotEquals(Standard14Fonts.FontName.TIMES_BOLD.getName(), chooser.choose("Arial").getName(), "not Times");
-                      assertEquals(new PDType1Font(Standard14Fonts.FontName.HELVETICA).getName(), "Helvetica");
-                  }
+                                class FontChooserTest {
+                                    void choose(FontChooser chooser) {
+                                        assertEquals(Standard14Fonts.FontName.COURIER.getName(), chooser.choose("Courier New").getName());
+                                        assertNotEquals(Standard14Fonts.FontName.TIMES_BOLD.getName(), chooser.choose("Arial").getName(), "not Times");
+                                        assertEquals(new PDType1Font(Standard14Fonts.FontName.HELVETICA).getName(), "Helvetica");
+                                    }
 
-                  interface FontChooser {
-                      PDFont choose(String name);
-                  }
-              }
-              """
-          )
+                                    interface FontChooser {
+                                        PDFont choose(String name);
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

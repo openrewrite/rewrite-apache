@@ -35,158 +35,158 @@ class MigrateUntypedListGettersTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .parser(JavaParser.fromJavaVersion()
-            .classpathFromResources(new InMemoryExecutionContext(), "commons-configuration2")
-            //language=java
-            .dependsOn(
-              """
-                package org.apache.commons.configuration2;
-                public class LegacyConfiguration {
-                    public java.util.List getList(String key) {
-                        return null;
-                    }
-                    public java.util.List getList(String key, java.util.List defaultValue) {
-                        return null;
-                    }
-                    public <T> java.util.List<T> getList(Class<T> cls, String key, java.util.List<T> defaultValue) {
-                        return null;
-                    }
-                }
-                """
-            ))
-          .recipe(new MigrateUntypedListGetters())
-          // The calls keep the types of 1.x, where the code the recipe writes has those of 2.x
-          .recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(ParserTypes.Off).build());
+                .parser(JavaParser.fromJavaVersion()
+                        .classpathFromResources(new InMemoryExecutionContext(), "commons-configuration2")
+                        //language=java
+                        .dependsOn(
+                                """
+                                        package org.apache.commons.configuration2;
+                                        public class LegacyConfiguration {
+                                            public java.util.List getList(String key) {
+                                                return null;
+                                            }
+                                            public java.util.List getList(String key, java.util.List defaultValue) {
+                                                return null;
+                                            }
+                                            public <T> java.util.List<T> getList(Class<T> cls, String key, java.util.List<T> defaultValue) {
+                                                return null;
+                                            }
+                                        }
+                                        """
+                        ))
+                .recipe(new MigrateUntypedListGetters())
+                // The calls keep the types of 1.x, where the code the recipe writes has those of 2.x
+                .recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(ParserTypes.Off).build());
     }
 
     @DocumentExample
     @Test
     void listOfStrings() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.commons.configuration2.LegacyConfiguration;
+                //language=java
+                java(
+                        """
+                                import org.apache.commons.configuration2.LegacyConfiguration;
 
-              import java.util.List;
+                                import java.util.List;
 
-              class Brokers {
-                  List<String> brokers(LegacyConfiguration conf) {
-                      List<String> brokers = conf.getList("kafka.brokers");
-                      return brokers;
-                  }
-              }
-              """,
-            """
-              import org.apache.commons.configuration2.LegacyConfiguration;
+                                class Brokers {
+                                    List<String> brokers(LegacyConfiguration conf) {
+                                        List<String> brokers = conf.getList("kafka.brokers");
+                                        return brokers;
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.commons.configuration2.LegacyConfiguration;
 
-              import java.util.ArrayList;
-              import java.util.List;
+                                import java.util.ArrayList;
+                                import java.util.List;
 
-              class Brokers {
-                  List<String> brokers(LegacyConfiguration conf) {
-                      List<String> brokers = conf.getList(String.class, "kafka.brokers", new ArrayList<>());
-                      return brokers;
-                  }
-              }
-              """
-          )
+                                class Brokers {
+                                    List<String> brokers(LegacyConfiguration conf) {
+                                        List<String> brokers = conf.getList(String.class, "kafka.brokers", new ArrayList<>());
+                                        return brokers;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void assignedAndReturnedWithDefault() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.commons.configuration2.LegacyConfiguration;
+                //language=java
+                java(
+                        """
+                                import org.apache.commons.configuration2.LegacyConfiguration;
 
-              import java.util.Collections;
-              import java.util.List;
+                                import java.util.Collections;
+                                import java.util.List;
 
-              class Brokers {
-                  List<Integer> ports;
+                                class Brokers {
+                                    List<Integer> ports;
 
-                  List<String> brokers(LegacyConfiguration conf) {
-                      ports = conf.getList("kafka.ports");
-                      return conf.getList("kafka.brokers", Collections.emptyList());
-                  }
-              }
-              """,
-            """
-              import org.apache.commons.configuration2.LegacyConfiguration;
+                                    List<String> brokers(LegacyConfiguration conf) {
+                                        ports = conf.getList("kafka.ports");
+                                        return conf.getList("kafka.brokers", Collections.emptyList());
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.commons.configuration2.LegacyConfiguration;
 
-              import java.util.ArrayList;
-              import java.util.Collections;
-              import java.util.List;
+                                import java.util.ArrayList;
+                                import java.util.Collections;
+                                import java.util.List;
 
-              class Brokers {
-                  List<Integer> ports;
+                                class Brokers {
+                                    List<Integer> ports;
 
-                  List<String> brokers(LegacyConfiguration conf) {
-                      ports = conf.getList(Integer.class, "kafka.ports", new ArrayList<>());
-                      return conf.getList(String.class, "kafka.brokers", Collections.emptyList());
-                  }
-              }
-              """
-          )
+                                    List<String> brokers(LegacyConfiguration conf) {
+                                        ports = conf.getList(Integer.class, "kafka.ports", new ArrayList<>());
+                                        return conf.getList(String.class, "kafka.brokers", Collections.emptyList());
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void sourceBeforeJava8() {
         rewriteRun(
-          //language=java
-          version(
-            java(
-              """
-                import org.apache.commons.configuration2.LegacyConfiguration;
+                //language=java
+                version(
+                        java(
+                                """
+                                        import org.apache.commons.configuration2.LegacyConfiguration;
 
-                import java.util.List;
+                                        import java.util.List;
 
-                class Brokers {
-                    List<String> brokers(LegacyConfiguration conf) {
-                        return conf.getList("kafka.brokers");
-                    }
-                }
-                """,
-              """
-                import org.apache.commons.configuration2.LegacyConfiguration;
+                                        class Brokers {
+                                            List<String> brokers(LegacyConfiguration conf) {
+                                                return conf.getList("kafka.brokers");
+                                            }
+                                        }
+                                        """,
+                                """
+                                        import org.apache.commons.configuration2.LegacyConfiguration;
 
-                import java.util.ArrayList;
-                import java.util.List;
+                                        import java.util.ArrayList;
+                                        import java.util.List;
 
-                class Brokers {
-                    List<String> brokers(LegacyConfiguration conf) {
-                        return conf.getList(String.class, "kafka.brokers", new ArrayList<String>());
-                    }
-                }
-                """
-            ),
-            7
-          )
+                                        class Brokers {
+                                            List<String> brokers(LegacyConfiguration conf) {
+                                                return conf.getList(String.class, "kafka.brokers", new ArrayList<String>());
+                                            }
+                                        }
+                                        """
+                        ),
+                        7
+                )
         );
     }
 
     @Test
     void listOfObjectsIsLeftAlone() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.commons.configuration2.LegacyConfiguration;
+                //language=java
+                java(
+                        """
+                                import org.apache.commons.configuration2.LegacyConfiguration;
 
-              import java.util.List;
+                                import java.util.List;
 
-              class Brokers {
-                  List<Object> brokers(LegacyConfiguration conf) {
-                      List raw = conf.getList("kafka.brokers");
-                      return conf.getList("kafka.brokers");
-                  }
-              }
-              """
-          )
+                                class Brokers {
+                                    List<Object> brokers(LegacyConfiguration conf) {
+                                        List raw = conf.getList("kafka.brokers");
+                                        return conf.getList("kafka.brokers");
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

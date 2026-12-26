@@ -37,86 +37,86 @@ class ApacheBestPracticesTest implements RewriteTest {
     @Test
     void migrateHttpClient() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
-            "httpclient-4",
-            "httpcore-4",
-            "httpclient5",
-            "httpcore5")),
-          //language=java
-          java(
-            """
-              import org.apache.http.client.methods.HttpGet;
-              import org.apache.http.client.methods.HttpUriRequest;
+                spec -> spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),
+                        "httpclient-4",
+                        "httpcore-4",
+                        "httpclient5",
+                        "httpcore5")),
+                //language=java
+                java(
+                        """
+                                import org.apache.http.client.methods.HttpGet;
+                                import org.apache.http.client.methods.HttpUriRequest;
 
-              class A {
-                  HttpUriRequest get(String url) {
-                      return new HttpGet(url);
-                  }
-              }
-              """,
-            """
-              import org.apache.hc.client5.http.classic.methods.HttpGet;
-              import org.apache.hc.client5.http.classic.methods.HttpUriRequest;
+                                class A {
+                                    HttpUriRequest get(String url) {
+                                        return new HttpGet(url);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.hc.client5.http.classic.methods.HttpGet;
+                                import org.apache.hc.client5.http.classic.methods.HttpUriRequest;
 
-              class A {
-                  HttpUriRequest get(String url) {
-                      return new HttpGet(url);
-                  }
-              }
-              """
-          )
+                                class A {
+                                    HttpUriRequest get(String url) {
+                                        return new HttpGet(url);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void upgradeApachePoiDependencies() {
         rewriteRun(
-          pomXml(
-            """
-              <project>
-                  <modelVersion>4.0.0</modelVersion>
-                  <groupId>com.mycompany.app</groupId>
-                  <artifactId>my-app</artifactId>
-                  <version>1</version>
-                  <dependencies>
-                      <dependency>
-                          <groupId>org.apache.poi</groupId>
-                          <artifactId>poi-ooxml-schemas</artifactId>
-                          <version>4.1.2</version>
-                      </dependency>
-                  </dependencies>
-              </project>
-              """,
-            spec -> spec.after(pom -> assertThat(pom).contains("<artifactId>poi-ooxml-lite</artifactId>").actual())
-          )
+                pomXml(
+                        """
+                                <project>
+                                    <modelVersion>4.0.0</modelVersion>
+                                    <groupId>com.mycompany.app</groupId>
+                                    <artifactId>my-app</artifactId>
+                                    <version>1</version>
+                                    <dependencies>
+                                        <dependency>
+                                            <groupId>org.apache.poi</groupId>
+                                            <artifactId>poi-ooxml-schemas</artifactId>
+                                            <version>4.1.2</version>
+                                        </dependency>
+                                    </dependencies>
+                                </project>
+                                """,
+                        spec -> spec.after(pom -> assertThat(pom).contains("<artifactId>poi-ooxml-lite</artifactId>").actual())
+                )
         );
     }
 
     @Test
     void includesApacheCommonsBestPractices() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "commons-lang-2", "commons-lang3")),
-          //language=java
-          java(
-            """
-              import org.apache.commons.lang.RandomStringUtils;
+                spec -> spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "commons-lang-2", "commons-lang3")),
+                //language=java
+                java(
+                        """
+                                import org.apache.commons.lang.RandomStringUtils;
 
-              class Test {
-                  String random() {
-                      return RandomStringUtils.random(10);
-                  }
-              }
-              """,
-            """
-              import org.apache.commons.lang3.RandomStringUtils;
+                                class Test {
+                                    String random() {
+                                        return RandomStringUtils.random(10);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.apache.commons.lang3.RandomStringUtils;
 
-              class Test {
-                  String random() {
-                      return RandomStringUtils.random(10);
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    String random() {
+                                        return RandomStringUtils.random(10);
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

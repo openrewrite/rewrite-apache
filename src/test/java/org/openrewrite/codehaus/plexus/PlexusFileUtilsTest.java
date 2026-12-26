@@ -29,8 +29,8 @@ class PlexusFileUtilsTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(),"commons-io", "plexus-utils"))
-          .recipe(new PlexusFileUtilsRecipes());
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "commons-io", "plexus-utils"))
+                .recipe(new PlexusFileUtilsRecipes());
     }
 
     @Nested
@@ -39,97 +39,97 @@ class PlexusFileUtilsTest implements RewriteTest {
         @Test
         void deleteDirectoryFullyQualified() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.io.File;
+                    //language=java
+                    java(
+                            """
+                                    import java.io.File;
 
-                  class Test {
-                      void test() throws Exception {
-                          org.codehaus.plexus.util.FileUtils.deleteDirectory("test");
-                          File file = new File("test");
-                          org.codehaus.plexus.util.FileUtils.deleteDirectory(file);
-                      }
-                  }
-                  """,
-                """
-                  import org.apache.commons.io.FileUtils;
+                                    class Test {
+                                        void test() throws Exception {
+                                            org.codehaus.plexus.util.FileUtils.deleteDirectory("test");
+                                            File file = new File("test");
+                                            org.codehaus.plexus.util.FileUtils.deleteDirectory(file);
+                                        }
+                                    }
+                                    """,
+                            """
+                                    import org.apache.commons.io.FileUtils;
 
-                  import java.io.File;
+                                    import java.io.File;
 
-                  class Test {
-                      void test() throws Exception {
-                          FileUtils.deleteDirectory(new File("test"));
-                          File file = new File("test");
-                          FileUtils.deleteDirectory(file);
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        void test() throws Exception {
+                                            FileUtils.deleteDirectory(new File("test"));
+                                            File file = new File("test");
+                                            FileUtils.deleteDirectory(file);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void deleteDirectorySimpleImport() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.codehaus.plexus.util.FileUtils;
+                    //language=java
+                    java(
+                            """
+                                    import org.codehaus.plexus.util.FileUtils;
 
-                  import java.io.File;
+                                    import java.io.File;
 
-                  class Test {
-                      void test() throws Exception {
-                          FileUtils.deleteDirectory("test");
-                      }
-                  }
-                  """,
-                """
-                  import org.apache.commons.io.FileUtils;
+                                    class Test {
+                                        void test() throws Exception {
+                                            FileUtils.deleteDirectory("test");
+                                        }
+                                    }
+                                    """,
+                            """
+                                    import org.apache.commons.io.FileUtils;
 
-                  import java.io.File;
+                                    import java.io.File;
 
-                  class Test {
-                      void test() throws Exception {
-                          FileUtils.deleteDirectory(new File("test"));
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        void test() throws Exception {
+                                            FileUtils.deleteDirectory(new File("test"));
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void deleteDirectoryRetainedImport() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.codehaus.plexus.util.FileUtils;
+                    //language=java
+                    java(
+                            """
+                                    import org.codehaus.plexus.util.FileUtils;
 
-                  import java.io.File;
+                                    import java.io.File;
 
-                  class Test {
-                      void test() throws Exception {
-                          FileUtils.deleteDirectory("test");
-                          FileUtils.dirname("/foo/bar");
-                      }
-                  }
-                  """,
-                """
-                  import org.codehaus.plexus.util.FileUtils;
+                                    class Test {
+                                        void test() throws Exception {
+                                            FileUtils.deleteDirectory("test");
+                                            FileUtils.dirname("/foo/bar");
+                                        }
+                                    }
+                                    """,
+                            """
+                                    import org.codehaus.plexus.util.FileUtils;
 
-                  import java.io.File;
+                                    import java.io.File;
 
-                  class Test {
-                      void test() throws Exception {
-                          org.apache.commons.io.FileUtils.deleteDirectory(new File("test"));
-                          FileUtils.dirname("/foo/bar");
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        void test() throws Exception {
+                                            org.apache.commons.io.FileUtils.deleteDirectory(new File("test"));
+                                            FileUtils.dirname("/foo/bar");
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }
@@ -139,27 +139,27 @@ class PlexusFileUtilsTest implements RewriteTest {
         @Test
         void fileExists() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.codehaus.plexus.util.FileUtils;
+                    //language=java
+                    java(
+                            """
+                                    import org.codehaus.plexus.util.FileUtils;
 
-                  class Test {
-                      boolean test(String fileName) throws Exception {
-                          return FileUtils.fileExists(fileName);
-                      }
-                  }
-                  """,
-                """
-                  import java.io.File;
+                                    class Test {
+                                        boolean test(String fileName) throws Exception {
+                                            return FileUtils.fileExists(fileName);
+                                        }
+                                    }
+                                    """,
+                            """
+                                    import java.io.File;
 
-                  class Test {
-                      boolean test(String fileName) throws Exception {
-                          return new File(fileName).exists();
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        boolean test(String fileName) throws Exception {
+                                            return new File(fileName).exists();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }
@@ -169,29 +169,29 @@ class PlexusFileUtilsTest implements RewriteTest {
         @Test
         void getFile() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.codehaus.plexus.util.FileUtils;
+                    //language=java
+                    java(
+                            """
+                                    import org.codehaus.plexus.util.FileUtils;
 
-                  import java.io.File;
+                                    import java.io.File;
 
-                  class Test {
-                      File test(String fileName) throws Exception {
-                          return FileUtils.getFile(fileName);
-                      }
-                  }
-                  """,
-                """
-                  import java.io.File;
+                                    class Test {
+                                        File test(String fileName) throws Exception {
+                                            return FileUtils.getFile(fileName);
+                                        }
+                                    }
+                                    """,
+                            """
+                                    import java.io.File;
 
-                  class Test {
-                      File test(String fileName) throws Exception {
-                          return new File(fileName);
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        File test(String fileName) throws Exception {
+                                            return new File(fileName);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

@@ -70,7 +70,7 @@ public class ReplacePlexusSecurityRoleConstants extends Recipe {
             public J visitIdentifier(J.Identifier identifier, ExecutionContext ctx) {
                 String type = roleOf(identifier.getFieldType());
                 if (type == null || getCursor().getParentTreeCursor().getValue() instanceof J.FieldAccess ||
-                    getCursor().firstEnclosing(J.Import.class) != null) {
+                        getCursor().firstEnclosing(J.Import.class) != null) {
                     return identifier;
                 }
                 // a static import or an implementation of the interface names the constant alone

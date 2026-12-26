@@ -29,7 +29,7 @@ class ApacheCommonsLang3UseStandardCharsetsTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "commons-lang3"))
-          .recipeFromResource("/META-INF/rewrite/apache-commons-lang-3.yml","org.openrewrite.apache.commons.lang3.UseStandardCharsets");
+                .recipeFromResource("/META-INF/rewrite/apache-commons-lang-3.yml", "org.openrewrite.apache.commons.lang3.UseStandardCharsets");
     }
 
     @DocumentExample
@@ -38,38 +38,38 @@ class ApacheCommonsLang3UseStandardCharsetsTest implements RewriteTest {
     void convertCharEncodingFieldsToJdk() {
         // language=java
         rewriteRun(
-          java(
-            """
-              import org.apache.commons.lang3.CharEncoding;
+                java(
+                        """
+                                import org.apache.commons.lang3.CharEncoding;
 
-              class A {
-                  String test() {
-                      String encoding = CharEncoding.ISO_8859_1;
-                      encoding = CharEncoding.US_ASCII;
-                      encoding = CharEncoding.UTF_16;
-                      encoding = CharEncoding.UTF_16BE;
-                      encoding = CharEncoding.UTF_16LE;
-                      encoding = CharEncoding.UTF_8;
-                      return encoding;
-                  }
-              }
-              """,
-            """
-              import java.nio.charset.StandardCharsets;
+                                class A {
+                                    String test() {
+                                        String encoding = CharEncoding.ISO_8859_1;
+                                        encoding = CharEncoding.US_ASCII;
+                                        encoding = CharEncoding.UTF_16;
+                                        encoding = CharEncoding.UTF_16BE;
+                                        encoding = CharEncoding.UTF_16LE;
+                                        encoding = CharEncoding.UTF_8;
+                                        return encoding;
+                                    }
+                                }
+                                """,
+                        """
+                                import java.nio.charset.StandardCharsets;
 
-              class A {
-                  String test() {
-                      String encoding = StandardCharsets.ISO_8859_1.name();
-                      encoding = StandardCharsets.US_ASCII.name();
-                      encoding = StandardCharsets.UTF_16.name();
-                      encoding = StandardCharsets.UTF_16BE.name();
-                      encoding = StandardCharsets.UTF_16LE.name();
-                      encoding = StandardCharsets.UTF_8.name();
-                      return encoding;
-                  }
-              }
-              """
-          )
+                                class A {
+                                    String test() {
+                                        String encoding = StandardCharsets.ISO_8859_1.name();
+                                        encoding = StandardCharsets.US_ASCII.name();
+                                        encoding = StandardCharsets.UTF_16.name();
+                                        encoding = StandardCharsets.UTF_16BE.name();
+                                        encoding = StandardCharsets.UTF_16LE.name();
+                                        encoding = StandardCharsets.UTF_8.name();
+                                        return encoding;
+                                    }
+                                }
+                                """
+                )
         );
     }
 }
