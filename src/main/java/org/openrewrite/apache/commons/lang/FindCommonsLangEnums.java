@@ -35,7 +35,7 @@ import java.util.Set;
 public class FindCommonsLangEnums extends Recipe {
 
     private static final String ENUMS_PACKAGE = "org.apache.commons.lang.enums";
-    private static final String MESSAGE = "Commons Lang 3 has no `enums` package; replace with a Java `enum`";
+    private static final String MESSAGE = "Commons Lang 3 has no `enums` package. Replace this with a Java `enum`.";
 
     @Getter
     final String displayName = "Find Commons Lang 2 `enums` types";

@@ -273,20 +273,25 @@ public class FindCommonsHttpClient3Modules extends ScanningRecipe<FindCommonsHtt
                 boolean dependencyGoes = !acc.dependencyStays() && module.declaresCommonsHttpClient &&
                                          (migrated || module.aggregator);
                 boolean matches;
+                String description;
                 switch (change) {
                     case "replace":
                         matches = dependencyGoes && !module.declaresHttpClient;
+                        description = "Migrating this module to HttpClient 4.5 replaces `commons-httpclient` with `httpclient`.";
                         break;
                     case "remove":
                         matches = dependencyGoes && module.httpClientOnCompileClasspath;
+                        description = "Migrating this module to HttpClient 4.5 removes `commons-httpclient`. It already declares `httpclient`.";
                         break;
                     case "add":
                         matches = migrated && !module.httpClientOnCompileClasspath;
+                        description = "Migrating this module to HttpClient 4.5 adds `httpclient`.";
                         break;
                     default:
                         matches = migrated;
+                        description = "This module has Commons HttpClient 3.x code that can move to HttpClient 4.5.";
                 }
-                return matches ? SearchResult.found(tree, "Commons HttpClient 3.x migration: " + change) : tree;
+                return matches ? SearchResult.found(tree, description) : tree;
             }
         };
     }

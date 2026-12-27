@@ -108,7 +108,7 @@ public class ModuleUsesCommonsConfiguration1Library extends ScanningRecipe<Modul
                     undeclared.add(type);
                 }
             }
-            return String.join(", ", undeclared.isEmpty() ? new TreeSet<>(types) : undeclared);
+            return "`" + String.join("`, `", undeclared.isEmpty() ? new TreeSet<>(types) : undeclared) + "`";
         }
     }
 
@@ -230,9 +230,9 @@ public class ModuleUsesCommonsConfiguration1Library extends ScanningRecipe<Modul
                 JavaProject project = tree.getMarkers().findFirst(JavaProject.class).orElse(null);
                 if (project != null && acc.tied().contains(project)) {
                     return invert ? tree : SearchResult.found(tree,
-                            "Module exchanges Commons Configuration 1.x types with " + acc.exchangedWith(project));
+                            "This module exchanges Commons Configuration 1.x types with " + acc.exchangedWith(project) + ".");
                 }
-                return invert ? SearchResult.found(tree, "Module does not exchange Commons Configuration 1.x types with a library") : tree;
+                return invert ? SearchResult.found(tree, "This module does not exchange Commons Configuration 1.x types with a library.") : tree;
             }
         };
     }

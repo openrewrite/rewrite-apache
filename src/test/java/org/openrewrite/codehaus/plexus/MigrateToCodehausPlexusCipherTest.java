@@ -1237,7 +1237,7 @@ class MigrateToCodehausPlexusCipherTest implements RewriteTest {
                             <artifactId>plexus-container-default</artifactId>
                             <version>1.0-alpha-9-stable-1</version>
                         </dependency>
-                        <!--~~(Not migrated, as app runs a classic Plexus container, which can't create the components of 2.0)~~>--><dependency>
+                        <!--~~(This was not migrated because `app` runs a classic Plexus container, which can't create the components of version 2.0.)~~>--><dependency>
                             <groupId>org.sonatype.plexus</groupId>
                             <artifactId>plexus-sec-dispatcher</artifactId>
                             <version>1.4</version>
@@ -1362,7 +1362,7 @@ class MigrateToCodehausPlexusCipherTest implements RewriteTest {
                   </modules>
                   <dependencyManagement>
                       <dependencies>
-                          <!--~~(Not migrated, as core runs a classic Plexus container, which can't create the components of 2.0)~~>--><dependency>
+                          <!--~~(This was not migrated because `core` runs a classic Plexus container, which can't create the components of version 2.0.)~~>--><dependency>
                               <groupId>org.sonatype.plexus</groupId>
                               <artifactId>plexus-sec-dispatcher</artifactId>
                               <version>1.4</version>
@@ -1412,7 +1412,7 @@ class MigrateToCodehausPlexusCipherTest implements RewriteTest {
                             <artifactId>plexus-container-default</artifactId>
                             <version>1.0-alpha-9-stable-1</version>
                         </dependency>
-                        <!--~~(Not migrated, as core runs a classic Plexus container, which can't create the components of 2.0)~~>--><dependency>
+                        <!--~~(This was not migrated because `core` runs a classic Plexus container, which can't create the components of version 2.0.)~~>--><dependency>
                             <groupId>org.sonatype.plexus</groupId>
                             <artifactId>plexus-sec-dispatcher</artifactId>
                         </dependency>
@@ -1445,7 +1445,7 @@ class MigrateToCodehausPlexusCipherTest implements RewriteTest {
                 }
                 """,
               """
-                /*~~(Not migrated, as app runs a classic Plexus container, which can't create the components of 2.0)~~>*/plugins {
+                /*~~(This was not migrated because `app` runs a classic Plexus container, which can't create the components of version 2.0.)~~>*/plugins {
                     id 'java-library'
                 }
                 repositories {
