@@ -171,7 +171,7 @@ public class ModuleOverridesHttpClient4Library extends ScanningRecipe<ModuleOver
                 JavaProject project = tree.getMarkers().findFirst(JavaProject.class).orElse(null);
                 boolean tied = project != null && acc.tied().contains(project);
                 return tied != invert ?
-                        SearchResult.found(tree, tied ? "Module overrides a library method that uses HttpClient 4" : "Module does not override a library method that uses HttpClient 4") :
+                        SearchResult.found(tree, tied ? "This module overrides a library method that uses HttpClient 4." : "This module does not override a library method that uses HttpClient 4.") :
                         tree;
             }
         };

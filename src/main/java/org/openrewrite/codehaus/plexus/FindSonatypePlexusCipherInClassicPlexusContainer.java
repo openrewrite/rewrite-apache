@@ -112,9 +112,9 @@ public class FindSonatypePlexusCipherInClassicPlexusContainer extends ScanningRe
         if (classicModules.isEmpty()) {
             return TreeVisitor.noop();
         }
-        String message = "Not migrated, as " + String.join(", ", classicModules) +
-                         (classicModules.size() == 1 ? " runs" : " run") +
-                         " a classic Plexus container, which can't create the components of 2.0";
+        String message = "This was not migrated because `" + String.join("`, `", classicModules) +
+                         (classicModules.size() == 1 ? "` runs" : "` run") +
+                         " a classic Plexus container, which can't create the components of version 2.0.";
         MavenIsoVisitor<ExecutionContext> maven = new MavenIsoVisitor<ExecutionContext>() {
             @Override
             public Xml.Tag visitTag(Xml.Tag tag, ExecutionContext ctx) {

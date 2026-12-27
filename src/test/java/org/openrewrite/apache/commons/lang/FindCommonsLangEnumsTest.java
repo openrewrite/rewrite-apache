@@ -60,13 +60,13 @@ class FindCommonsLangEnumsTest implements RewriteTest {
 
               import java.util.List;
 
-              class Priority extends /*~~(Commons Lang 3 has no `enums` package; replace with a Java `enum`)~~>*/ValuedEnum {
+              class Priority extends /*~~(Commons Lang 3 has no `enums` package. Replace this with a Java `enum`.)~~>*/ValuedEnum {
                   Priority(String name, int value) {
                       super(name, value);
                   }
 
                   static List<?> all() {
-                      return /*~~(Commons Lang 3 has no `enums` package; replace with a Java `enum`)~~>*/EnumUtils.getEnumList(Priority.class);
+                      return /*~~(Commons Lang 3 has no `enums` package. Replace this with a Java `enum`.)~~>*/EnumUtils.getEnumList(Priority.class);
                   }
               }
               """
@@ -87,7 +87,7 @@ class FindCommonsLangEnumsTest implements RewriteTest {
               }
               """,
             """
-              class Color extends /*~~(Commons Lang 3 has no `enums` package; replace with a Java `enum`)~~>*/org.apache.commons.lang.enums.Enum {
+              class Color extends /*~~(Commons Lang 3 has no `enums` package. Replace this with a Java `enum`.)~~>*/org.apache.commons.lang.enums.Enum {
                   Color(String name) {
                       super(name);
                   }

@@ -127,7 +127,7 @@ public class RepositoryUsesPdfBox2 extends ScanningRecipe<RepositoryUsesPdfBox2.
         return new TreeVisitor<Tree, ExecutionContext>() {
             @Override
             public @Nullable Tree visit(@Nullable Tree tree, ExecutionContext ctx) {
-                return tree == null ? null : SearchResult.found(tree, "Uses PDFBox 2");
+                return tree == null ? null : SearchResult.found(tree, "This repository uses PDFBox 2.");
             }
         };
     }
