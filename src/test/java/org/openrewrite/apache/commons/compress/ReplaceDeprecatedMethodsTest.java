@@ -1,0 +1,204 @@
+/*
+ * Copyright 2026 the original author or authors.
+ * <p>
+ * Licensed under the Moderne Source Available License (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ * <p>
+ * https://docs.moderne.io/licensing/moderne-source-available-license
+ * <p>
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.openrewrite.apache.commons.compress;
+
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.openrewrite.DocumentExample;
+import org.openrewrite.java.JavaParser;
+import org.openrewrite.test.RecipeSpec;
+import org.openrewrite.test.RewriteTest;
+import org.openrewrite.test.SourceSpecs;
+
+import static org.openrewrite.java.Assertions.*;
+import static org.openrewrite.maven.Assertions.pomXml;
+
+class ReplaceDeprecatedMethodsTest implements RewriteTest {
+
+    @Override
+    public void defaults(RecipeSpec spec) {
+        spec
+          .parser(JavaParser.fromJavaVersion().classpath("commons-compress"))
+          .recipeFromResources("org.openrewrite.apache.commons.compress.ReplaceDeprecatedMethods");
+    }
+
+    private static SourceSpecs commonsCompress(String version, SourceSpecs... sources) {
+        SourceSpecs[] all = new SourceSpecs[sources.length + 1];
+        all[0] = pomXml(
+          """
+            <project>
+                <groupId>com.example</groupId>
+                <artifactId>app</artifactId>
+                <version>1</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.apache.commons</groupId>
+                        <artifactId>commons-compress</artifactId>
+                        <version>%s</version>
+                    </dependency>
+                </dependencies>
+            </project>
+            """.formatted(version));
+        System.arraycopy(sources, 0, all, 1, sources.length);
+        return mavenProject("app", all);
+    }
+
+    @DocumentExample
+    @Test
+    void fileNameMethods() {
+        rewriteRun(
+          commonsCompress("1.28.0",
+            java(
+              """
+                import org.apache.commons.compress.compressors.bzip2.BZip2Utils;
+                import org.apache.commons.compress.compressors.gzip.GzipParameters;
+                import org.apache.commons.compress.compressors.gzip.GzipUtils;
+                import org.apache.commons.compress.compressors.xz.XZUtils;
+
+                class Test {
+                    void test(GzipParameters parameters, String name) {
+                        parameters.setFilename(name);
+                        String a = parameters.getFilename();
+                        String b = GzipUtils.getCompressedFilename(name);
+                        String c = BZip2Utils.getUncompressedFilename(name);
+                        boolean d = XZUtils.isCompressedFilename(name);
+                    }
+                }
+                """,
+              """
+                import org.apache.commons.compress.compressors.bzip2.BZip2Utils;
+                import org.apache.commons.compress.compressors.gzip.GzipParameters;
+                import org.apache.commons.compress.compressors.gzip.GzipUtils;
+                import org.apache.commons.compress.compressors.xz.XZUtils;
+
+                class Test {
+                    void test(GzipParameters parameters, String name) {
+                        parameters.setFileName(name);
+                        String a = parameters.getFileName();
+                        String b = GzipUtils.getCompressedFileName(name);
+                        String c = BZip2Utils.getUncompressedFileName(name);
+                        boolean d = XZUtils.isCompressedFileName(name);
+                    }
+                }
+                """
+            )
+          )
+        );
+    }
+
+    @Test
+    void charsets() {
+        rewriteRun(
+          java(
+            """
+              import org.apache.commons.compress.utils.CharsetNames;
+              import org.apache.commons.compress.utils.Charsets;
+
+              import java.nio.charset.Charset;
+
+              class Test {
+                  Charset charset = Charsets.UTF_8;
+                  String name = CharsetNames.ISO_8859_1;
+              }
+              """,
+            """
+              import java.nio.charset.Charset;
+              import java.nio.charset.StandardCharsets;
+
+              class Test {
+                  Charset charset = StandardCharsets.UTF_8;
+                  String name = StandardCharsets.ISO_8859_1.name();
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void utilityMethodsToJdk() {
+        rewriteRun(
+          java(
+            """
+              import org.apache.commons.compress.archivers.zip.ZipUtil;
+              import org.apache.commons.compress.utils.ArchiveUtils;
+
+              class Test {
+                  boolean same(byte[] a, byte[] b) {
+                      return ArchiveUtils.isEqual(a, b);
+                  }
+
+                  int unsigned(byte b) {
+                      return ZipUtil.signedByteToUnsignedInt(b);
+                  }
+              }
+              """,
+            """
+              import java.util.Arrays;
+
+              class Test {
+                  boolean same(byte[] a, byte[] b) {
+                      return Arrays.equals(a, b);
+                  }
+
+                  int unsigned(byte b) {
+                      return Byte.toUnsignedInt(b);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Nested
+    class NoChange {
+        /// The `FileName` methods were added in Commons Compress 1.25.
+        @Test
+        void fileNameMethodsBefore125() {
+            rewriteRun(
+              commonsCompress("1.24.0",
+                java(
+                  """
+                    import org.apache.commons.compress.compressors.gzip.GzipUtils;
+
+                    class Test {
+                        String compressed(String name) {
+                            return GzipUtils.getCompressedFilename(name);
+                        }
+                    }
+                    """
+                )
+              )
+            );
+        }
+
+        @Test
+        void archiveUtilsIsEqualWithRange() {
+            rewriteRun(
+              java(
+                """
+                  import org.apache.commons.compress.utils.ArchiveUtils;
+
+                  class Test {
+                      boolean same(byte[] a, byte[] b) {
+                          return ArchiveUtils.isEqual(a, 0, a.length, b, 0, b.length);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+    }
+}

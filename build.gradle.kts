@@ -101,6 +101,7 @@ dependencies {
     testRuntimeOnly("org.gradle:gradle-tooling-api:latest.release")
     // Type tables don't have the parameter names that `InlineMethodCalls` refers to
     testRuntimeOnly("commons-codec:commons-codec:1.+")
+    testRuntimeOnly("org.apache.commons:commons-compress:1.+")
     testRuntimeOnly("org.apache.commons:commons-lang3:3.+")
     testRuntimeOnly("org.apache.commons:commons-pool2:2.+")
     testImplementation("org.openrewrite:rewrite-test")
