@@ -213,12 +213,12 @@ public class MigrateSSLConnectionSocketFactory extends Recipe {
                         maybeRemoveImport(HTTPCLIENT_4_SSL_CONNECTION_SOCKET_FACTORY);
                         maybeRemoveImport(HTTPCLIENT_5_SSL_CONNECTION_SOCKET_FACTORY);
                         // Replace setSSLSocketFactory with setConnectionManager
-                        return JavaTemplate.builder("#{any()}.setConnectionManager(cm)")
+                        return JavaTemplate.builder("setConnectionManager(cm)")
                                 .contextSensitive()
                                 .javaParser(JavaParser.fromJavaVersion()
                                         .classpathFromResources(ctx, "httpclient5", "httpcore5"))
                                 .build()
-                                .apply(getCursor(), mi.getCoordinates().replace(), mi.getSelect());
+                                .apply(getCursor(), mi.getCoordinates().replaceMethod());
                     }
                 }
             }

@@ -58,22 +58,22 @@ public class UseDuplicateHeaderMode extends Recipe {
                 Object[] parameters;
                 if (J.Literal.isLiteralValue(allow, true)) {
                     mode = "ALLOW_ALL";
-                    parameters = new Object[]{m.getSelect()};
+                    parameters = new Object[0];
                 } else if (J.Literal.isLiteralValue(allow, false)) {
                     mode = "ALLOW_EMPTY";
-                    parameters = new Object[]{m.getSelect()};
+                    parameters = new Object[0];
                 } else {
                     mode = "#{any(boolean)} ? ALLOW_ALL : ALLOW_EMPTY";
-                    parameters = new Object[]{m.getSelect(), allow};
+                    parameters = new Object[]{allow};
                 }
                 maybeAddImport(DUPLICATE_HEADER_MODE, "ALLOW_ALL");
                 maybeAddImport(DUPLICATE_HEADER_MODE, "ALLOW_EMPTY");
-                J.MethodInvocation replaced = JavaTemplate.builder("#{any(org.apache.commons.csv.CSVFormat.Builder)}.setDuplicateHeaderMode(" + mode + ")")
+                return JavaTemplate.builder("setDuplicateHeaderMode(" + mode + ")")
+                        .contextSensitive()
                         .staticImports(DUPLICATE_HEADER_MODE + ".ALLOW_ALL", DUPLICATE_HEADER_MODE + ".ALLOW_EMPTY")
                         .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "commons-csv-1"))
                         .build()
-                        .apply(getCursor(), m.getCoordinates().replace(), parameters);
-                return replaced.getPadding().withSelect(replaced.getPadding().getSelect().withAfter(m.getPadding().getSelect().getAfter()));
+                        .apply(getCursor(), m.getCoordinates().replaceMethod(), parameters);
             }
         });
     }
