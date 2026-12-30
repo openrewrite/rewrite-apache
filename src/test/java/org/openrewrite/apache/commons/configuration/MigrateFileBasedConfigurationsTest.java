@@ -83,6 +83,39 @@ class MigrateFileBasedConfigurationsTest implements RewriteTest {
     }
 
     @Test
+    void emptyConfigurationHeldAsInterface() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.configuration2.Configuration;
+              import org.apache.commons.configuration2.PropertiesConfiguration;
+
+              class Backend {
+                  Configuration configure() {
+                      Configuration config = new PropertiesConfiguration();
+                      return config;
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.configuration2.Configuration;
+              import org.apache.commons.configuration2.PropertiesConfiguration;
+              import org.apache.commons.configuration2.convert.DefaultListDelimiterHandler;
+
+              class Backend {
+                  Configuration configure() {
+                      Configuration config = new PropertiesConfiguration();
+                      ((PropertiesConfiguration) config).setListDelimiterHandler(new DefaultListDelimiterHandler(','));
+                      return config;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void emptyConfigurationAssignedToField() {
         rewriteRun(
           //language=java

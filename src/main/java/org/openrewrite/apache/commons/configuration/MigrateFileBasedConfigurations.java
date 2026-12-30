@@ -554,13 +554,10 @@ public class MigrateFileBasedConfigurations extends Recipe {
                 @Override
                 public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, Usage u) {
                     J.MethodInvocation m = super.visitMethodInvocation(method, u);
-                    if (!isNamed(m.getSelect(), name) || m.getMethodType() == null) {
-                        return m;
-                    }
                     String methodName = m.getSimpleName();
                     if (DELIMITER_METHODS.contains(methodName)) {
-                        u.setsDelimiter = true;
-                    } else if (isFileOperation(m.getMethodType()) &&
+                        u.setsDelimiter |= isNamed(withoutCast(m.getSelect()), name);
+                    } else if (isNamed(m.getSelect(), name) && m.getMethodType() != null && isFileOperation(m.getMethodType()) &&
                                (!("load".equals(methodName) || "save".equals(methodName)) || arguments(m).isEmpty())) {
                         u.locates = true;
                     }
@@ -579,6 +576,11 @@ public class MigrateFileBasedConfigurations extends Recipe {
                 visitor.visit(statement, usage);
             }
             return usage;
+        }
+
+        private static @Nullable Expression withoutCast(@Nullable Expression expression) {
+            Expression unwrapped = expression == null ? null : expression.unwrap();
+            return unwrapped instanceof J.TypeCast ? ((J.TypeCast) unwrapped).getExpression() : unwrapped;
         }
 
         private static boolean isNamed(@Nullable Expression expression, String name) {
