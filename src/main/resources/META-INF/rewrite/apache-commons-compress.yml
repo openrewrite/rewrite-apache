@@ -83,18 +83,23 @@ recipeList:
   - org.openrewrite.java.ChangeMethodName:
       methodPattern: org.apache.commons.compress.compressors.gzip.GzipParameters getFilename()
       newMethodName: getFileName
+      matchOverrides: true
   - org.openrewrite.java.ChangeMethodName:
       methodPattern: org.apache.commons.compress.compressors.gzip.GzipParameters setFilename(String)
       newMethodName: setFileName
+      matchOverrides: true
   - org.openrewrite.java.ChangeMethodName:
       methodPattern: org.apache.commons.compress.compressors.FileNameUtil getCompressedFilename(String)
       newMethodName: getCompressedFileName
+      matchOverrides: true
   - org.openrewrite.java.ChangeMethodName:
       methodPattern: org.apache.commons.compress.compressors.FileNameUtil getUncompressedFilename(String)
       newMethodName: getUncompressedFileName
+      matchOverrides: true
   - org.openrewrite.java.ChangeMethodName:
       methodPattern: org.apache.commons.compress.compressors.FileNameUtil isCompressedFilename(String)
       newMethodName: isCompressedFileName
+      matchOverrides: true
   - org.openrewrite.java.ChangeMethodName:
       methodPattern: org.apache.commons.compress.compressors.bzip2.BZip2Utils getCompressedFilename(String)
       newMethodName: getCompressedFileName

@@ -98,6 +98,60 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
     }
 
     @Test
+    void overriddenFileNameMethod() {
+        rewriteRun(
+          mavenProject("app",
+            pomXml(
+              """
+                <project>
+                    <groupId>com.example</groupId>
+                    <artifactId>app</artifactId>
+                    <version>1</version>
+                    <dependencies>
+                        <dependency>
+                            <groupId>org.apache.commons</groupId>
+                            <artifactId>commons-compress</artifactId>
+                            <version>1.25.0</version>
+                        </dependency>
+                    </dependencies>
+                </project>
+                """
+            ),
+            java(
+              """
+                import org.apache.commons.compress.compressors.gzip.GzipParameters;
+
+                class PrefixedParameters extends GzipParameters {
+                    @Override
+                    public String getFilename() {
+                        return "prefix-" + super.getFilename();
+                    }
+
+                    static String nameOf(GzipParameters parameters, PrefixedParameters prefixed) {
+                        return parameters.getFilename() + prefixed.getFilename();
+                    }
+                }
+                """,
+              """
+                import org.apache.commons.compress.compressors.gzip.GzipParameters;
+
+                class PrefixedParameters extends GzipParameters {
+                    @Override
+                    public String getFileName() {
+                        return "prefix-" + super.getFileName();
+                    }
+
+                    static String nameOf(GzipParameters parameters, PrefixedParameters prefixed) {
+                        return parameters.getFileName() + prefixed.getFileName();
+                    }
+                }
+                """
+            )
+          )
+        );
+    }
+
+    @Test
     void charsets() {
         rewriteRun(
           java(
