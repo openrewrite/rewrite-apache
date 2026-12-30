@@ -33,6 +33,7 @@ recipeList:
   - org.openrewrite.java.ChangeMethodName:
       methodPattern: org.apache.commons.configuration2.DatabaseConfiguration getDatasource()
       newMethodName: getDataSource
+      matchOverrides: true
   - org.openrewrite.apache.commons.configuration2.UseDefaultLookups
   - org.openrewrite.apache.commons.configuration2.ReplaceDeprecatedMethods_2_8
 ---
@@ -56,6 +57,8 @@ recipeList:
   - org.openrewrite.java.ChangeMethodName:
       methodPattern: org.apache.commons.configuration2.PropertiesConfigurationLayout getBlancLinesBefore(String)
       newMethodName: getBlankLinesBefore
+      matchOverrides: true
   - org.openrewrite.java.ChangeMethodName:
       methodPattern: org.apache.commons.configuration2.PropertiesConfigurationLayout setBlancLinesBefore(String, int)
       newMethodName: setBlankLinesBefore
+      matchOverrides: true

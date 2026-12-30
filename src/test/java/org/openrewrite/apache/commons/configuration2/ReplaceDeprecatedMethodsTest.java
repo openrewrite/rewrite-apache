@@ -182,6 +182,50 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
     }
 
     @Test
+    void overriddenDataSource() {
+        rewriteRun(
+          java(
+            """
+              import org.apache.commons.configuration2.DatabaseConfiguration;
+
+              import javax.sql.DataSource;
+
+              class TenantConfiguration extends DatabaseConfiguration {
+                  DataSource tenant;
+
+                  @Override
+                  public DataSource getDatasource() {
+                      return tenant == null ? super.getDatasource() : tenant;
+                  }
+
+                  static DataSource dataSource(DatabaseConfiguration configuration, TenantConfiguration tenant) {
+                      return configuration == null ? tenant.getDatasource() : configuration.getDatasource();
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.configuration2.DatabaseConfiguration;
+
+              import javax.sql.DataSource;
+
+              class TenantConfiguration extends DatabaseConfiguration {
+                  DataSource tenant;
+
+                  @Override
+                  public DataSource getDataSource() {
+                      return tenant == null ? super.getDataSource() : tenant;
+                  }
+
+                  static DataSource dataSource(DatabaseConfiguration configuration, TenantConfiguration tenant) {
+                      return configuration == null ? tenant.getDataSource() : configuration.getDataSource();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void blankLinesBefore() {
         rewriteRun(
           mavenProject("app",
@@ -393,6 +437,33 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
 
                       boolean isSystem() {
                           return lookup instanceof SystemPropertiesLookup;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void overridesBothDataSourceGetters() {
+            rewriteRun(
+              java(
+                """
+                  import org.apache.commons.configuration2.DatabaseConfiguration;
+
+                  import javax.sql.DataSource;
+
+                  class TenantConfiguration extends DatabaseConfiguration {
+                      DataSource tenant;
+
+                      @Override
+                      public DataSource getDatasource() {
+                          return tenant;
+                      }
+
+                      @Override
+                      public DataSource getDataSource() {
+                          return tenant;
                       }
                   }
                   """
