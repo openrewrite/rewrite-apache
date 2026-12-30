@@ -866,4 +866,41 @@ class MigrateApacheHttpCoreNioTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void migratesShape2WithProducerVariable() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.http.HttpHost;
+              import org.apache.http.client.methods.HttpPost;
+              import org.apache.http.nio.entity.NByteArrayEntity;
+              import org.apache.http.nio.protocol.BasicAsyncRequestProducer;
+              import org.apache.http.nio.protocol.HttpAsyncRequestProducer;
+
+              class A {
+                  HttpAsyncRequestProducer producer(byte[] bytes) {
+                      HttpPost post = new HttpPost("/api");
+                      post.setEntity(new NByteArrayEntity(bytes));
+                      BasicAsyncRequestProducer producer = new BasicAsyncRequestProducer(HttpHost.create("http://example.com"), post);
+                      return producer;
+                  }
+              }
+              """,
+            """
+              import org.apache.hc.core5.http.nio.AsyncRequestProducer;
+              import org.apache.hc.core5.http.nio.entity.AsyncEntityProducers;
+              import org.apache.hc.core5.http.nio.support.AsyncRequestBuilder;
+
+              class A {
+                  AsyncRequestProducer producer(byte[] bytes) {
+                      AsyncRequestProducer producer = AsyncRequestBuilder.post("http://example.com" + "/api").setEntity(AsyncEntityProducers.create(bytes, null)).build();
+                      return producer;
+                  }
+              }
+              """
+          )
+        );
+    }
 }

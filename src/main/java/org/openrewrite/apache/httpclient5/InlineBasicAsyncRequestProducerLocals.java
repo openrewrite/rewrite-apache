@@ -18,27 +18,27 @@ package org.openrewrite.apache.httpclient5;
 import lombok.EqualsAndHashCode;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
+import org.openrewrite.Cursor;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaVisitor;
+import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesType;
 import org.openrewrite.java.tree.*;
 
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 
 @EqualsAndHashCode(callSuper = false)
 @Value
 public class InlineBasicAsyncRequestProducerLocals extends Recipe {
 
     private static final String FQN_PRODUCER = "org.apache.http.nio.protocol.BasicAsyncRequestProducer";
+    private static final MethodMatcher NEW_PRODUCER = new MethodMatcher(FQN_PRODUCER + " <constructor>(..)");
+    private static final MethodMatcher SET_ENTITY = new MethodMatcher("org.apache.http.HttpEntityEnclosingRequest setEntity(org.apache.http.HttpEntity)", true);
 
     private static final Set<String> INLINABLE_TYPES = new HashSet<>(Arrays.asList(
             "org.apache.http.nio.entity.NStringEntity",
@@ -112,58 +112,67 @@ public class InlineBasicAsyncRequestProducerLocals extends Recipe {
                         continue;
                     }
                     JavaType.FullyQualified fq = TypeUtils.asFullyQualified(nv.getType());
-                    if (fq == null || !INLINABLE_TYPES.contains(fq.getFullyQualifiedName())) {
+                    if (fq == null || !INLINABLE_TYPES.contains(fq.getFullyQualifiedName()) || nv.getVariableType() == null) {
                         continue;
                     }
-                    String name = nv.getSimpleName();
-                    J.MethodInvocation setEntityStmt = findSetEntityOn(statements, i, name);
-                    int expectedRefs = setEntityStmt == null ? 1 : 2;
-                    if (countReferences(md, name) != expectedRefs) {
-                        continue;
+                    J.MethodInvocation setEntityStmt = findSetEntityOn(statements, i, nv.getVariableType());
+                    Expression replacement = setEntityStmt == null ? nv.getInitializer() :
+                            setEntityStmt.withSelect(nv.getInitializer().withPrefix(Space.EMPTY));
+                    Candidate candidate = new Candidate(nv.getVariableType(), replacement, stmt, setEntityStmt);
+                    List<Cursor> references = findReferences(md, candidate);
+                    if (references.size() == 1 && isInlinable(references.get(0), candidate)) {
+                        return candidate;
                     }
-                    return new Candidate(name, (J.NewClass) nv.getInitializer(), stmt, setEntityStmt);
                 }
                 return null;
             }
 
-            private int countReferences(J.MethodDeclaration md, String name) {
-                return new JavaVisitor<AtomicInteger>() {
-                    @Override
-                    public J visitIdentifier(J.Identifier identifier, AtomicInteger c) {
-                        if (name.equals(identifier.getSimpleName()) &&
-                                getCursor().firstEnclosing(J.VariableDeclarations.NamedVariable.class) == null) {
-                            c.incrementAndGet();
-                        }
-                        return super.visitIdentifier(identifier, c);
+            private List<Cursor> findReferences(J.MethodDeclaration md, Candidate c) {
+                List<Cursor> references = new ArrayList<>();
+                for (Statement statement : md.getBody().getStatements()) {
+                    if (statement == c.declStmt || statement == c.setEntityStmt) {
+                        continue;
                     }
-                }.reduce(md, new AtomicInteger()).get();
+                    new JavaVisitor<List<Cursor>>() {
+                        @Override
+                        public J visitIdentifier(J.Identifier identifier, List<Cursor> found) {
+                            if (c.variable.equals(identifier.getFieldType())) {
+                                found.add(getCursor());
+                            }
+                            return identifier;
+                        }
+                    }.visit(statement, references);
+                }
+                return references;
             }
 
-            private J.@Nullable MethodInvocation findSetEntityOn(List<Statement> statements, int declIndex, String name) {
-                if (declIndex + 1 >= statements.size()) {
+            private boolean isInlinable(Cursor reference, Candidate c) {
+                // A lambda, loop or nested class can evaluate the inlined expression later, or more than once
+                if (reference.getPath(t -> t instanceof J.Lambda || t instanceof Loop || t instanceof J.MethodDeclaration).hasNext()) {
+                    return false;
+                }
+                J parent = reference.getParentTreeCursor().getValue();
+                if (parent instanceof J.NewClass && NEW_PRODUCER.matches((J.NewClass) parent)) {
+                    J.NewClass producer = (J.NewClass) parent;
+                    // `setEntity` returns void, so the code only compiles once `MigrateBasicAsyncRequestProducer` has replaced it
+                    return c.setEntityStmt == null || MigrateBasicAsyncRequestProducer.isMigratable(producer.withArguments(
+                            ListUtils.map(producer.getArguments(), arg -> arg == reference.getValue() ? c.replacement : arg)));
+                }
+                return c.setEntityStmt == null &&
+                       parent instanceof J.MethodInvocation && SET_ENTITY.matches((J.MethodInvocation) parent) &&
+                       ((J.MethodInvocation) parent).getSelect() != reference.getValue();
+            }
+
+            private J.@Nullable MethodInvocation findSetEntityOn(List<Statement> statements, int declIndex, JavaType.Variable variable) {
+                if (declIndex + 1 >= statements.size() || !(statements.get(declIndex + 1) instanceof J.MethodInvocation)) {
                     return null;
                 }
-                Statement next = statements.get(declIndex + 1);
-                if (!(next instanceof J.MethodInvocation)) {
-                    return null;
-                }
-                J.MethodInvocation mi = (J.MethodInvocation) next;
-                if (!"setEntity".equals(mi.getSimpleName()) || mi.getArguments().size() != 1) {
-                    return null;
-                }
-                if (!(mi.getSelect() instanceof J.Identifier)) {
-                    return null;
-                }
-                return name.equals(((J.Identifier) mi.getSelect()).getSimpleName()) ? mi : null;
+                J.MethodInvocation mi = (J.MethodInvocation) statements.get(declIndex + 1);
+                return SET_ENTITY.matches(mi) && mi.getSelect() instanceof J.Identifier &&
+                       variable.equals(((J.Identifier) mi.getSelect()).getFieldType()) ? mi : null;
             }
 
             private J.Block rewriteBlock(J.Block body, Candidate c) {
-                Expression replacement;
-                if (c.setEntityStmt == null) {
-                    replacement = c.newClass;
-                } else {
-                    replacement = c.setEntityStmt.withSelect(c.newClass.withPrefix(Space.EMPTY));
-                }
                 return body.withStatements(ListUtils.map(body.getStatements(), s -> {
                     if (s == c.declStmt || s == c.setEntityStmt) {
                         return null;
@@ -171,11 +180,8 @@ public class InlineBasicAsyncRequestProducerLocals extends Recipe {
                     return (Statement) new JavaVisitor<Integer>() {
                         @Override
                         public J visitIdentifier(J.Identifier identifier, Integer p) {
-                            if (c.name.equals(identifier.getSimpleName()) &&
-                                    getCursor().firstEnclosing(J.VariableDeclarations.NamedVariable.class) == null) {
-                                return replacement.withPrefix(identifier.getPrefix());
-                            }
-                            return super.visitIdentifier(identifier, p);
+                            return c.variable.equals(identifier.getFieldType()) ?
+                                    c.replacement.withPrefix(identifier.getPrefix()) : identifier;
                         }
                     }.visit(s, 0);
                 }));
@@ -185,8 +191,8 @@ public class InlineBasicAsyncRequestProducerLocals extends Recipe {
 
     @Value
     private static class Candidate {
-        String name;
-        J.NewClass newClass;
+        JavaType.Variable variable;
+        Expression replacement;
         Statement declStmt;
         J.@Nullable MethodInvocation setEntityStmt;
     }
