@@ -1,0 +1,199 @@
+#
+# Copyright 2026 the original author or authors.
+# <p>
+# Licensed under the Moderne Source Available License (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+# <p>
+# https://docs.moderne.io/licensing/moderne-source-available-license
+# <p>
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+########################################################################################################################
+# Apache Commons VFS
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.vfs2.ReplaceDeprecatedMethods
+displayName: Replace deprecated Commons VFS methods
+description: >-
+  Replace calls to deprecated Apache Commons VFS 2 methods with their replacements, such as
+  `FileChangeEvent.getFile()` with `FileChangeEvent.getFileObject()` and the timeout setters that take a number of
+  milliseconds with the ones that take a `Duration`. Each replacement only applies to modules on a Commons VFS
+  version that has it.
+tags:
+  - apache
+  - commons
+  - vfs
+recipeList:
+  - org.openrewrite.apache.commons.vfs2.ReplaceDeprecatedMethods_2_5
+  - org.openrewrite.apache.commons.vfs2.ReplaceDeprecatedMethods_2_6
+  - org.openrewrite.apache.commons.vfs2.ReplaceDeprecatedMethods_2_8
+  - org.openrewrite.apache.commons.vfs2.ReplaceDeprecatedMethods_2_10
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.vfs2.ReplaceDeprecatedMethods_2_5
+displayName: Replace deprecated methods in Commons VFS 2.5 and later
+description: >-
+  Replace calls to `FileChangeEvent.getFile()`, which Apache Commons VFS 2.5 deprecated, with
+  `FileChangeEvent.getFileObject()`.
+tags:
+  - apache
+  - commons
+  - vfs
+preconditions:
+  - org.openrewrite.java.dependencies.search.ModuleHasDependency:
+      groupIdPattern: org.apache.commons
+      artifactIdPattern: commons-vfs2
+      version: "[2.5,)"
+recipeList:
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: org.apache.commons.vfs2.FileChangeEvent getFile()
+      newMethodName: getFileObject
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.vfs2.ReplaceDeprecatedMethods_2_6
+displayName: Replace deprecated methods in Commons VFS 2.6 and later
+description: >-
+  Replace calls to the `FileUtil` methods, which Apache Commons VFS 2.6 deprecated, with the `FileObjectUtils`
+  methods they delegate to.
+tags:
+  - apache
+  - commons
+  - vfs
+preconditions:
+  - org.openrewrite.java.dependencies.search.ModuleHasDependency:
+      groupIdPattern: org.apache.commons
+      artifactIdPattern: commons-vfs2
+      version: "[2.6,)"
+recipeList:
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: org.apache.commons.vfs2.FileUtil getContent(org.apache.commons.vfs2.FileObject)
+      replacement: FileObjectUtils.getContentAsByteArray(file)
+      imports:
+        - org.apache.commons.vfs2.util.FileObjectUtils
+      classpathFromResources:
+        - commons-vfs2
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: org.apache.commons.vfs2.FileUtil copyContent(org.apache.commons.vfs2.FileObject, org.apache.commons.vfs2.FileObject)
+      replacement: FileObjectUtils.writeContent(srcFile, destFile)
+      imports:
+        - org.apache.commons.vfs2.util.FileObjectUtils
+      classpathFromResources:
+        - commons-vfs2
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: org.apache.commons.vfs2.FileUtil writeContent(org.apache.commons.vfs2.FileObject, java.io.OutputStream)
+      replacement: FileObjectUtils.writeContent(file, output)
+      imports:
+        - org.apache.commons.vfs2.util.FileObjectUtils
+      classpathFromResources:
+        - commons-vfs2
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.vfs2.ReplaceDeprecatedMethods_2_8
+displayName: Replace deprecated methods in Commons VFS 2.8 and later
+description: >-
+  Replace calls to the FTP, SFTP and HTTP 5 timeout setters that take a number of milliseconds, which Apache Commons
+  VFS 2.8 deprecated, with the setters that take a `Duration`, such as
+  `FtpFileSystemConfigBuilder.setConnectTimeout(FileSystemOptions, Integer)` with
+  `FtpFileSystemConfigBuilder.setConnectTimeout(FileSystemOptions, Duration)`. Also replaces the SFTP
+  `getTimeout(FileSystemOptions)` with `getSessionTimeoutMillis(FileSystemOptions)`, which can read that `Duration`, but
+  returns `0` rather than `null` when no timeout is set.
+tags:
+  - apache
+  - commons
+  - vfs
+preconditions:
+  - org.openrewrite.java.dependencies.search.ModuleHasDependency:
+      groupIdPattern: org.apache.commons
+      artifactIdPattern: commons-vfs2
+      version: "[2.8,)"
+recipeList:
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: org.apache.commons.vfs2.provider.ftp.FtpFileSystemConfigBuilder setConnectTimeout(org.apache.commons.vfs2.FileSystemOptions, java.lang.Integer)
+      replacement: setConnectTimeout(options, Duration.ofMillis(duration))
+      imports:
+        - java.time.Duration
+      classpathFromResources:
+        - commons-vfs2
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: org.apache.commons.vfs2.provider.ftp.FtpFileSystemConfigBuilder setDataTimeout(org.apache.commons.vfs2.FileSystemOptions, java.lang.Integer)
+      replacement: setDataTimeout(options, Duration.ofMillis(duration))
+      imports:
+        - java.time.Duration
+      classpathFromResources:
+        - commons-vfs2
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: org.apache.commons.vfs2.provider.ftp.FtpFileSystemConfigBuilder setSoTimeout(org.apache.commons.vfs2.FileSystemOptions, java.lang.Integer)
+      replacement: setSoTimeout(options, Duration.ofMillis(timeout))
+      imports:
+        - java.time.Duration
+      classpathFromResources:
+        - commons-vfs2
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: org.apache.commons.vfs2.provider.sftp.SftpFileSystemConfigBuilder setConnectTimeoutMillis(org.apache.commons.vfs2.FileSystemOptions, java.lang.Integer)
+      replacement: setConnectTimeout(options, Duration.ofMillis(timeout))
+      imports:
+        - java.time.Duration
+      classpathFromResources:
+        - commons-vfs2
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: org.apache.commons.vfs2.provider.sftp.SftpFileSystemConfigBuilder setSessionTimeoutMillis(org.apache.commons.vfs2.FileSystemOptions, java.lang.Integer)
+      replacement: setSessionTimeout(options, Duration.ofMillis(timeout))
+      imports:
+        - java.time.Duration
+      classpathFromResources:
+        - commons-vfs2
+  # `getTimeout` can't read the `Duration` that `setSessionTimeout` stores
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: org.apache.commons.vfs2.provider.sftp.SftpFileSystemConfigBuilder getTimeout(org.apache.commons.vfs2.FileSystemOptions)
+      newMethodName: getSessionTimeoutMillis
+  - org.openrewrite.apache.commons.vfs2.ReplaceSftpSetTimeout
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: org.apache.commons.vfs2.provider.http5.Http5FileSystemConfigBuilder setConnectionTimeout(org.apache.commons.vfs2.FileSystemOptions, int)
+      replacement: setConnectionTimeout(opts, Duration.ofMillis(connectionTimeout))
+      imports:
+        - java.time.Duration
+      classpathFromResources:
+        - commons-vfs2
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: org.apache.commons.vfs2.provider.http5.Http5FileSystemConfigBuilder setSoTimeout(org.apache.commons.vfs2.FileSystemOptions, int)
+      replacement: setSoTimeout(opts, Duration.ofMillis(soTimeout))
+      imports:
+        - java.time.Duration
+      classpathFromResources:
+        - commons-vfs2
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.vfs2.ReplaceDeprecatedMethods_2_10
+displayName: Replace deprecated methods in Commons VFS 2.10 and later
+description: >-
+  Replace uses of `TrueFileFilter.TRUE`, `FalseFileFilter.FALSE` and the `getPassPhrase()` methods of the SFTP
+  identities, which Apache Commons VFS 2.10 deprecated, with `TrueFileFilter.INSTANCE`, `FalseFileFilter.INSTANCE` and
+  `getPassphrase()`.
+tags:
+  - apache
+  - commons
+  - vfs
+preconditions:
+  - org.openrewrite.java.dependencies.search.ModuleHasDependency:
+      groupIdPattern: org.apache.commons
+      artifactIdPattern: commons-vfs2
+      version: "[2.10,)"
+recipeList:
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: org.apache.commons.vfs2.filter.TrueFileFilter.TRUE
+      fullyQualifiedConstantName: org.apache.commons.vfs2.filter.TrueFileFilter.INSTANCE
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: org.apache.commons.vfs2.filter.FalseFileFilter.FALSE
+      fullyQualifiedConstantName: org.apache.commons.vfs2.filter.FalseFileFilter.INSTANCE
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: org.apache.commons.vfs2.provider.sftp.IdentityInfo getPassPhrase()
+      newMethodName: getPassphrase
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: org.apache.commons.vfs2.provider.sftp.BytesIdentityInfo getPassPhrase()
+      newMethodName: getPassphrase

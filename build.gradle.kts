@@ -15,6 +15,7 @@ recipeDependencies {
     parserClasspath("org.apache.commons:commons-lang3:3.+")
     parserClasspath("org.apache.commons:commons-pool2:2.+")
     parserClasspath("org.apache.commons:commons-text:1.+")
+    parserClasspath("org.apache.commons:commons-vfs2:2.+")
 
     parserClasspath("org.apache.httpcomponents.client5:httpclient5:5.+")
     parserClasspath("org.apache.httpcomponents.core5:httpcore5:5.+")
@@ -104,6 +105,7 @@ dependencies {
     testRuntimeOnly("org.apache.commons:commons-compress:1.+")
     testRuntimeOnly("org.apache.commons:commons-lang3:3.+")
     testRuntimeOnly("org.apache.commons:commons-pool2:2.+")
+    testRuntimeOnly("org.apache.commons:commons-vfs2:2.+")
     testImplementation("org.openrewrite:rewrite-test")
     testImplementation("org.openrewrite:rewrite-maven")
 }
