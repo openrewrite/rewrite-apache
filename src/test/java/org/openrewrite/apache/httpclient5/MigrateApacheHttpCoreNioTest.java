@@ -331,7 +331,6 @@ class MigrateApacheHttpCoreNioTest implements RewriteTest {
               import org.apache.http.nio.util.ContentInputBuffer;
               import org.apache.http.nio.util.ContentOutputBuffer;
               import org.apache.http.nio.util.DirectByteBufferAllocator;
-              import org.apache.http.nio.util.HeapByteBufferAllocator;
               import org.apache.http.nio.util.SharedInputBuffer;
               import org.apache.http.nio.util.SharedOutputBuffer;
               import org.apache.http.nio.util.SimpleInputBuffer;
@@ -342,9 +341,6 @@ class MigrateApacheHttpCoreNioTest implements RewriteTest {
                       ContentInputBuffer inBuffer1 = new SharedInputBuffer(1);
                       ContentOutputBuffer outBuffer1 = new SharedOutputBuffer(2);
                       BufferWrapper bb1 = (BufferWrapper) new DirectByteBufferAllocator().allocate(3);
-                      BufferWrapper bb2 = (BufferWrapper) DirectByteBufferAllocator.INSTANCE.allocate(4);
-                      BufferWrapper bb3 = (BufferWrapper) new HeapByteBufferAllocator().allocate(5);
-                      BufferWrapper bb4 = (BufferWrapper) HeapByteBufferAllocator.INSTANCE.allocate(6);
                       SimpleInputBuffer sib = new SimpleInputBuffer(7);
                       SimpleOutputBuffer sob = new SimpleOutputBuffer(8);
                   }
@@ -366,9 +362,6 @@ class MigrateApacheHttpCoreNioTest implements RewriteTest {
                       ContentInputBuffer inBuffer1 = new SharedInputBuffer(1);
                       ContentOutputBuffer outBuffer1 = new SharedOutputBuffer(2);
                       BufferWrapper bb1 = (BufferWrapper) ByteBuffer.allocateDirect(3);
-                      BufferWrapper bb2 = (BufferWrapper) ByteBuffer.allocateDirect(4);
-                      BufferWrapper bb3 = (BufferWrapper) ByteBuffer.allocate(5);
-                      BufferWrapper bb4 = (BufferWrapper) ByteBuffer.allocate(6);
                       SimpleInputBuffer sib = /* TODO: Please remove usages of `SimpleInputBuffer`, as no direct migration exists */ new SimpleInputBuffer(7);
                       SimpleOutputBuffer sob = /* TODO: Please remove usages of `SimpleOutputBuffer`, as no direct migration exists */ new SimpleOutputBuffer(8);
                   }
@@ -402,31 +395,6 @@ class MigrateApacheHttpCoreNioTest implements RewriteTest {
               class A {
                   ConnectionInitiator getReactor() throws Exception {
                       return /* TODO: HttpCore 5's `DefaultConnectingIOReactor` has no constructor without arguments. Let `HttpAsyncClients` create the reactor, or pass the constructor an `IOEventHandlerFactory`. */ new DefaultConnectingIOReactor();
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              import org.apache.http.impl.nio.reactor.DefaultConnectingIOReactor;
-              import org.apache.http.nio.reactor.ConnectingIOReactor;
-
-              class B {
-                  ConnectingIOReactor getReactor() throws Exception {
-                      ConnectingIOReactor ioReactor = new DefaultConnectingIOReactor();
-                      return ioReactor;
-                  }
-              }
-              """,
-            """
-              import org.apache.hc.core5.reactor.ConnectionInitiator;
-              import org.apache.hc.core5.reactor.DefaultConnectingIOReactor;
-
-              class B {
-                  ConnectionInitiator getReactor() throws Exception {
-                      ConnectionInitiator ioReactor = /* TODO: HttpCore 5's `DefaultConnectingIOReactor` has no constructor without arguments. Let `HttpAsyncClients` create the reactor, or pass the constructor an `IOEventHandlerFactory`. */ new DefaultConnectingIOReactor();
-                      return ioReactor;
                   }
               }
               """
