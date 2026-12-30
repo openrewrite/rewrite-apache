@@ -59,7 +59,7 @@ class ReplaceSftpSetTimeoutTest implements RewriteTest {
                   void configure(FileSystemOptions options, int seconds) {
                       SftpFileSystemConfigBuilder sftp = SftpFileSystemConfigBuilder.getInstance();
                       sftp.setSessionTimeout(options, Duration.ofSeconds(10));
-                      sftp.setSessionTimeout(options, Duration.ofMillis(seconds * 1000));
+                      sftp.setSessionTimeout(options, Duration.ofSeconds(seconds));
                   }
               }
               """
