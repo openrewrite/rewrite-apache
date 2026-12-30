@@ -15,6 +15,7 @@
  */
 package org.openrewrite.apache.commons.configuration2;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.InMemoryExecutionContext;
@@ -140,5 +141,90 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class Version2_8 {
+        @Test
+        void blankLinesBefore() {
+            rewriteRun(
+              mavenProject("app",
+                pomXml(
+                  """
+                    <project>
+                        <groupId>com.example</groupId>
+                        <artifactId>app</artifactId>
+                        <version>1</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.commons</groupId>
+                                <artifactId>commons-configuration2</artifactId>
+                                <version>2.8.0</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                ),
+                java(
+                  """
+                    import org.apache.commons.configuration2.PropertiesConfigurationLayout;
+
+                    class Test {
+                        int lines(PropertiesConfigurationLayout layout) {
+                            layout.setBlancLinesBefore("key", 2);
+                            return layout.getBlancLinesBefore("key");
+                        }
+                    }
+                    """,
+                  """
+                    import org.apache.commons.configuration2.PropertiesConfigurationLayout;
+
+                    class Test {
+                        int lines(PropertiesConfigurationLayout layout) {
+                            layout.setBlankLinesBefore("key", 2);
+                            return layout.getBlankLinesBefore("key");
+                        }
+                    }
+                    """
+                )
+              )
+            );
+        }
+
+        /// `getBlankLinesBefore` was added in Commons Configuration 2.8.
+        @Test
+        void noChangeBefore28() {
+            rewriteRun(
+              mavenProject("app",
+                pomXml(
+                  """
+                    <project>
+                        <groupId>com.example</groupId>
+                        <artifactId>app</artifactId>
+                        <version>1</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.commons</groupId>
+                                <artifactId>commons-configuration2</artifactId>
+                                <version>2.7</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                ),
+                java(
+                  """
+                    import org.apache.commons.configuration2.PropertiesConfigurationLayout;
+
+                    class Test {
+                        int lines(PropertiesConfigurationLayout layout) {
+                            return layout.getBlancLinesBefore("key");
+                        }
+                    }
+                    """
+                )
+              )
+            );
+        }
     }
 }
