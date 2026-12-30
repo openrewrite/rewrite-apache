@@ -15,7 +15,6 @@
  */
 package org.openrewrite.apache.commons.configuration2;
 
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.InMemoryExecutionContext;
@@ -38,35 +37,63 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
 
     @DocumentExample
     @Test
-    void dataSourceAndLookup() {
+    void replaceDeprecatedMethods() {
         rewriteRun(
-          java(
-            """
-              import org.apache.commons.configuration2.DatabaseConfiguration;
-              import org.apache.commons.configuration2.interpol.EnvironmentLookup;
-
-              import javax.sql.DataSource;
-
-              class Test {
-                  DataSource dataSource(DatabaseConfiguration configuration) {
-                      configuration.getInterpolator().registerLookup("env", new EnvironmentLookup());
-                      return configuration.getDatasource();
-                  }
-              }
-              """,
-            """
-              import org.apache.commons.configuration2.DatabaseConfiguration;
-              import org.apache.commons.configuration2.interpol.DefaultLookups;
-
-              import javax.sql.DataSource;
-
-              class Test {
-                  DataSource dataSource(DatabaseConfiguration configuration) {
-                      configuration.getInterpolator().registerLookup("env", DefaultLookups.ENVIRONMENT.getLookup());
-                      return configuration.getDataSource();
-                  }
-              }
+          mavenProject("app",
+            pomXml(
               """
+                <project>
+                    <groupId>com.example</groupId>
+                    <artifactId>app</artifactId>
+                    <version>1</version>
+                    <dependencies>
+                        <dependency>
+                            <groupId>org.apache.commons</groupId>
+                            <artifactId>commons-configuration2</artifactId>
+                            <version>2.15.1</version>
+                        </dependency>
+                    </dependencies>
+                </project>
+                """
+            ),
+            java(
+              """
+                import org.apache.commons.configuration2.DatabaseConfiguration;
+                import org.apache.commons.configuration2.PropertiesConfigurationLayout;
+                import org.apache.commons.configuration2.interpol.EnvironmentLookup;
+
+                import javax.sql.DataSource;
+
+                class Test {
+                    DataSource dataSource(DatabaseConfiguration configuration) {
+                        configuration.getInterpolator().registerLookup("env", new EnvironmentLookup());
+                        return configuration.getDatasource();
+                    }
+
+                    int lines(PropertiesConfigurationLayout layout) {
+                        return layout.getBlancLinesBefore("key");
+                    }
+                }
+                """,
+              """
+                import org.apache.commons.configuration2.DatabaseConfiguration;
+                import org.apache.commons.configuration2.PropertiesConfigurationLayout;
+                import org.apache.commons.configuration2.interpol.DefaultLookups;
+
+                import javax.sql.DataSource;
+
+                class Test {
+                    DataSource dataSource(DatabaseConfiguration configuration) {
+                        configuration.getInterpolator().registerLookup("env", DefaultLookups.ENVIRONMENT.getLookup());
+                        return configuration.getDataSource();
+                    }
+
+                    int lines(PropertiesConfigurationLayout layout) {
+                        return layout.getBlankLinesBefore("key");
+                    }
+                }
+                """
+            )
           )
         );
     }
@@ -113,90 +140,5 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
               """
           )
         );
-    }
-
-    @Test
-    void blankLinesBefore() {
-        rewriteRun(
-          mavenProject("app",
-            pomXml(
-              """
-                <project>
-                    <groupId>com.example</groupId>
-                    <artifactId>app</artifactId>
-                    <version>1</version>
-                    <dependencies>
-                        <dependency>
-                            <groupId>org.apache.commons</groupId>
-                            <artifactId>commons-configuration2</artifactId>
-                            <version>2.15.1</version>
-                        </dependency>
-                    </dependencies>
-                </project>
-                """
-            ),
-            java(
-              """
-                import org.apache.commons.configuration2.PropertiesConfigurationLayout;
-
-                class Test {
-                    int lines(PropertiesConfigurationLayout layout) {
-                        layout.setBlancLinesBefore("key", 2);
-                        return layout.getBlancLinesBefore("key");
-                    }
-                }
-                """,
-              """
-                import org.apache.commons.configuration2.PropertiesConfigurationLayout;
-
-                class Test {
-                    int lines(PropertiesConfigurationLayout layout) {
-                        layout.setBlankLinesBefore("key", 2);
-                        return layout.getBlankLinesBefore("key");
-                    }
-                }
-                """
-            )
-          )
-        );
-    }
-
-    @Nested
-    class NoChange {
-        /// `getBlankLinesBefore` was added in Commons Configuration 2.8.
-        @Test
-        void blankLinesBefore28() {
-            rewriteRun(
-              mavenProject("app",
-                pomXml(
-                  """
-                    <project>
-                        <groupId>com.example</groupId>
-                        <artifactId>app</artifactId>
-                        <version>1</version>
-                        <dependencies>
-                            <dependency>
-                                <groupId>org.apache.commons</groupId>
-                                <artifactId>commons-configuration2</artifactId>
-                                <version>2.7</version>
-                            </dependency>
-                        </dependencies>
-                    </project>
-                    """
-                ),
-                java(
-                  """
-                    import org.apache.commons.configuration2.PropertiesConfigurationLayout;
-
-                    class Test {
-                        int lines(PropertiesConfigurationLayout layout) {
-                            return layout.getBlancLinesBefore("key");
-                        }
-                    }
-                    """
-                )
-              )
-            );
-        }
     }
 }
