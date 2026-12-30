@@ -85,7 +85,7 @@ Most of this is mechanical, so fix it directly:
 - **Before and after:** each changing test has a before and an after text block. A test with one text block asserts that nothing changes.
 - **One test class per main file:**
   - Every imperative recipe `Foo` has its own `FooTest`, even when a composite's test also exercises it. That includes helpers used as preconditions, which are easier to test in isolation.
-  - The only exception is a recipe whose input or output doesn't compile without the other recipes in its composite. Say so in the PR description.
+  - A possible exception is a recipe whose input or output doesn't compile without the other recipes in its composite. Say so in the PR description.
   - A YAML file can have one test class, named after its main recipe. Test its other recipes in isolation only when that adds something, in a `@Nested` class there.
 - **Naming:** `FooTest` runs `Foo` in `defaults()`. Remove a per-test `spec.recipe` identical to `defaults()`.
 - **Test what ships:** load YAML recipes with `recipeFromResources` rather than rebuilding them in the test. A pure YAML composite of tested recipes doesn't need its own test of every step.
