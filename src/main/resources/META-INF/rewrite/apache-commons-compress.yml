@@ -47,42 +47,7 @@ recipeList:
   - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
       existingFullyQualifiedConstantName: org.apache.commons.compress.utils.Charsets.UTF_8
       fullyQualifiedConstantName: java.nio.charset.StandardCharsets.UTF_8
-  - org.openrewrite.java.ChangeStaticFieldToMethod:
-      oldClassName: org.apache.commons.compress.utils.CharsetNames
-      oldFieldName: ISO_8859_1
-      newClassName: java.nio.charset.StandardCharsets
-      newTarget: ISO_8859_1
-      newMethodName: name
-  - org.openrewrite.java.ChangeStaticFieldToMethod:
-      oldClassName: org.apache.commons.compress.utils.CharsetNames
-      oldFieldName: US_ASCII
-      newClassName: java.nio.charset.StandardCharsets
-      newTarget: US_ASCII
-      newMethodName: name
-  - org.openrewrite.java.ChangeStaticFieldToMethod:
-      oldClassName: org.apache.commons.compress.utils.CharsetNames
-      oldFieldName: UTF_16
-      newClassName: java.nio.charset.StandardCharsets
-      newTarget: UTF_16
-      newMethodName: name
-  - org.openrewrite.java.ChangeStaticFieldToMethod:
-      oldClassName: org.apache.commons.compress.utils.CharsetNames
-      oldFieldName: UTF_16BE
-      newClassName: java.nio.charset.StandardCharsets
-      newTarget: UTF_16BE
-      newMethodName: name
-  - org.openrewrite.java.ChangeStaticFieldToMethod:
-      oldClassName: org.apache.commons.compress.utils.CharsetNames
-      oldFieldName: UTF_16LE
-      newClassName: java.nio.charset.StandardCharsets
-      newTarget: UTF_16LE
-      newMethodName: name
-  - org.openrewrite.java.ChangeStaticFieldToMethod:
-      oldClassName: org.apache.commons.compress.utils.CharsetNames
-      oldFieldName: UTF_8
-      newClassName: java.nio.charset.StandardCharsets
-      newTarget: UTF_8
-      newMethodName: name
+  - org.openrewrite.apache.commons.compress.CharsetNamesToStandardCharsets
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: org.apache.commons.compress.utils.ArchiveUtils isEqual(byte[], byte[])
       replacement: Arrays.equals(buffer1, buffer2)
