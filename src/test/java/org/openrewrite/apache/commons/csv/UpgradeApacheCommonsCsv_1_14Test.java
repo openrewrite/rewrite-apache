@@ -260,23 +260,25 @@ class UpgradeApacheCommonsCsv_1_14Test implements RewriteTest {
     }
 
     @Test
-    void formatBuilderOnItsOwnUsesBuild() {
+    void allowDuplicateHeaderNamesTwiceInOneChain() {
         rewriteRun(
-          spec -> spec.recipe(new UseCSVFormatBuilder()),
           //language=java
           java(
             """
               import org.apache.commons.csv.CSVFormat;
 
               class Test {
-                  CSVFormat format = CSVFormat.DEFAULT.withTrim().withAllowDuplicateHeaderNames(false);
+                  CSVFormat format = CSVFormat.DEFAULT.builder().setAllowDuplicateHeaderNames(true).setTrim(true).setAllowDuplicateHeaderNames(false).get();
               }
               """,
             """
               import org.apache.commons.csv.CSVFormat;
 
+              import static org.apache.commons.csv.DuplicateHeaderMode.ALLOW_ALL;
+              import static org.apache.commons.csv.DuplicateHeaderMode.ALLOW_EMPTY;
+
               class Test {
-                  CSVFormat format = CSVFormat.DEFAULT.builder().setTrim(true).setAllowDuplicateHeaderNames(false).build();
+                  CSVFormat format = CSVFormat.DEFAULT.builder().setDuplicateHeaderMode(ALLOW_ALL).setTrim(true).setDuplicateHeaderMode(ALLOW_EMPTY).get();
               }
               """
           )

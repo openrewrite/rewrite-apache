@@ -217,6 +217,100 @@ class MigrateApacheHttpCoreNioTest implements RewriteTest {
     }
 
     @Test
+    void readNestedInReceiverOfRead() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.http.nio.util.SharedInputBuffer;
+
+              class A {
+                  void method(SharedInputBuffer buffer, byte[] bytes) {
+                      next(() -> buffer.read(bytes))
+                              // second
+                              .read(bytes);
+                  }
+
+                  SharedInputBuffer next(Action action) {
+                      return null;
+                  }
+
+                  interface Action {
+                      void run() throws Exception;
+                  }
+              }
+              """,
+            """
+              import org.apache.hc.core5.http.nio.support.classic.SharedInputBuffer;
+
+              class A {
+                  void method(SharedInputBuffer buffer, byte[] bytes) {
+                      next(() -> buffer.read(bytes, 0, bytes.length))
+                              // second
+                              .read(bytes, 0, bytes.length);
+                  }
+
+                  SharedInputBuffer next(Action action) {
+                      return null;
+                  }
+
+                  interface Action {
+                      void run() throws Exception;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void writeNestedInReceiverOfWrite() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.http.nio.util.SharedOutputBuffer;
+
+              class A {
+                  void method(SharedOutputBuffer buffer, byte[] bytes) {
+                      next(() -> buffer.write(bytes))
+                              // second
+                              .write(bytes);
+                  }
+
+                  SharedOutputBuffer next(Action action) {
+                      return null;
+                  }
+
+                  interface Action {
+                      void run() throws Exception;
+                  }
+              }
+              """,
+            """
+              import org.apache.hc.core5.http.nio.support.classic.SharedOutputBuffer;
+
+              class A {
+                  void method(SharedOutputBuffer buffer, byte[] bytes) {
+                      next(() -> buffer.write(bytes, 0, bytes.length))
+                              // second
+                              .write(bytes, 0, bytes.length);
+                  }
+
+                  SharedOutputBuffer next(Action action) {
+                      return null;
+                  }
+
+                  interface Action {
+                      void run() throws Exception;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void migratesUtilClasses() {
         rewriteRun(
           //language=java
