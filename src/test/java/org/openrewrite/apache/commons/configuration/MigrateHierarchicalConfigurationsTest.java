@@ -37,6 +37,116 @@ class MigrateHierarchicalConfigurationsTest implements RewriteTest {
 
     @DocumentExample
     @Test
+    void subConfigurations() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.configuration2.HierarchicalConfiguration;
+              import org.apache.commons.configuration2.XMLConfiguration;
+
+              class Channels {
+                  void read(XMLConfiguration config) {
+                      for (HierarchicalConfiguration channel : config.configurationsAt("channel")) {
+                          System.out.println(channel.getString("host"));
+                      }
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.configuration2.HierarchicalConfiguration;
+              import org.apache.commons.configuration2.XMLConfiguration;
+              import org.apache.commons.configuration2.tree.ImmutableNode;
+
+              class Channels {
+                  void read(XMLConfiguration config) {
+                      for (HierarchicalConfiguration<ImmutableNode> channel : config.configurationsAt("channel")) {
+                          System.out.println(channel.getString("host"));
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void typeArgumentOfField() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.configuration2.HierarchicalConfiguration;
+
+              import java.util.List;
+
+              class Channels {
+                  List<HierarchicalConfiguration> channels;
+
+                  int count() {
+                      return channels.size();
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.configuration2.HierarchicalConfiguration;
+              import org.apache.commons.configuration2.tree.ImmutableNode;
+
+              import java.util.List;
+
+              class Channels {
+                  List<HierarchicalConfiguration<ImmutableNode>> channels;
+
+                  int count() {
+                      return channels.size();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void returnTypeAndParameter() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.configuration2.HierarchicalConfiguration;
+
+              class Channels {
+                  HierarchicalConfiguration channels;
+
+                  HierarchicalConfiguration channels() {
+                      return this.channels;
+                  }
+
+                  String host(HierarchicalConfiguration channel) {
+                      return channel == null ? host(channels()) : channel.getString("host");
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.configuration2.HierarchicalConfiguration;
+              import org.apache.commons.configuration2.tree.ImmutableNode;
+
+              class Channels {
+                  HierarchicalConfiguration<ImmutableNode> channels;
+
+                  HierarchicalConfiguration<ImmutableNode> channels() {
+                      return this.channels;
+                  }
+
+                  String host(HierarchicalConfiguration<ImmutableNode> channel) {
+                      return channel == null ? host(channels()) : channel.getString("host");
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void cast() {
         rewriteRun(
           //language=java
@@ -83,6 +193,65 @@ class MigrateHierarchicalConfigurationsTest implements RewriteTest {
                   class Channels {
                       List<HierarchicalConfiguration<ImmutableNode>> channels(HierarchicalConfiguration<ImmutableNode> config) {
                           return config.configurationsAt("channel");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void elementOfRawArray() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.apache.commons.configuration2.HierarchicalConfiguration;
+
+                  class Channels {
+                      String host(HierarchicalConfiguration[] channels) {
+                          return channels[0].getString("host");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void inferredType() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.apache.commons.configuration2.XMLConfiguration;
+
+                  class Channels {
+                      void read(XMLConfiguration config) {
+                          for (var channel : config.configurationsAt("channel")) {
+                              System.out.println(channel.getString("host"));
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void typeNameThatTakesNoTypeArgument() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.apache.commons.configuration2.Configuration;
+                  import org.apache.commons.configuration2.HierarchicalConfiguration;
+
+                  class Channels {
+                      Class<HierarchicalConfiguration> type = HierarchicalConfiguration.class;
+
+                      boolean hierarchical(Configuration config) {
+                          return config instanceof HierarchicalConfiguration;
                       }
                   }
                   """

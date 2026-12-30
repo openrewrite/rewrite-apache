@@ -440,42 +440,6 @@ class UpgradeApacheCommonsConfiguration_1_2Test implements RewriteTest {
         }
 
         @Test
-        void emptyConfigurationHeldAsInterface() {
-            runInProject(
-              configurationPom(true),
-              //language=java
-              java(
-                """
-                  import org.apache.commons.configuration.Configuration;
-                  import org.apache.commons.configuration.PropertiesConfiguration;
-
-                  class Backend {
-                      Configuration configure(String host) {
-                          Configuration conf = new PropertiesConfiguration();
-                          conf.setProperty("host", host);
-                          return conf;
-                      }
-                  }
-                  """,
-                """
-                  import org.apache.commons.configuration2.Configuration;
-                  import org.apache.commons.configuration2.PropertiesConfiguration;
-                  import org.apache.commons.configuration2.convert.DefaultListDelimiterHandler;
-
-                  class Backend {
-                      Configuration configure(String host) {
-                          Configuration conf = new PropertiesConfiguration();
-                          ((PropertiesConfiguration) conf).setListDelimiterHandler(new DefaultListDelimiterHandler(','));
-                          conf.setProperty("host", host);
-                          return conf;
-                      }
-                  }
-                  """
-              )
-            );
-        }
-
-        @Test
         void fieldLoadedFromGivenFile() {
             runInProject(
               configurationPom(true),

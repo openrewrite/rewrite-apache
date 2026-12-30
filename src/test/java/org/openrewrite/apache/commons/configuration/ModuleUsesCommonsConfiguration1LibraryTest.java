@@ -225,6 +225,58 @@ class ModuleUsesCommonsConfiguration1LibraryTest implements RewriteTest {
     }
 
     @Test
+    void configurationPassedToLibraryByOtherModule() {
+        rewriteRun(
+          mavenProject("store",
+            //language=java
+            java(
+              """
+                package org.example.store;
+
+                import org.apache.commons.configuration.BaseConfiguration;
+
+                public class StoreConfiguration extends BaseConfiguration {
+                }
+                """,
+              """
+                /*~~(This module exchanges Commons Configuration 1.x types with `org.example.store.StoreConfiguration`.)~~>*/package org.example.store;
+
+                import org.apache.commons.configuration.BaseConfiguration;
+
+                public class StoreConfiguration extends BaseConfiguration {
+                }
+                """
+            )
+          ),
+          mavenProject("graph",
+            //language=java
+            java(
+              """
+                import org.example.graph.GraphFactory;
+                import org.example.store.StoreConfiguration;
+
+                class Graphs {
+                    Object open() {
+                        return GraphFactory.open(new StoreConfiguration());
+                    }
+                }
+                """,
+              """
+                /*~~(This module exchanges Commons Configuration 1.x types with `org.example.graph.GraphFactory`.)~~>*/import org.example.graph.GraphFactory;
+                import org.example.store.StoreConfiguration;
+
+                class Graphs {
+                    Object open() {
+                        return GraphFactory.open(new StoreConfiguration());
+                    }
+                }
+                """
+            )
+          )
+        );
+    }
+
+    @Test
     void callsMethodOnWhatLibraryReturns() {
         rewriteRun(
           mavenProject("example",

@@ -17,6 +17,7 @@ package org.openrewrite.apache.commons.configuration;
 
 import lombok.EqualsAndHashCode;
 import lombok.Value;
+import org.jspecify.annotations.Nullable;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
@@ -103,7 +104,7 @@ public class MigrateHierarchicalConfigurations extends Recipe {
             public J.ParameterizedType visitParameterizedType(J.ParameterizedType type, ExecutionContext ctx) {
                 J.ParameterizedType p = super.visitParameterizedType(type, ctx);
                 // configurationsAt gives the sub configurations as HierarchicalConfiguration<ImmutableNode>
-                return p.withTypeParameters(ListUtils.map(p.getTypeParameters(), this::parameterize));
+                return isClass(p.getType()) ? p : p.withTypeParameters(ListUtils.map(p.getTypeParameters(), this::parameterize));
             }
 
             @Override
@@ -125,22 +126,69 @@ public class MigrateHierarchicalConfigurations extends Recipe {
                 return t.withClazz(t.getClazz().withTree(parameterize(t.getClazz().getTree())));
             }
 
+            @Override
+            public J.Identifier visitIdentifier(J.Identifier identifier, ExecutionContext ctx) {
+                return isTypeName(identifier) ? identifier : super.visitIdentifier(identifier, ctx);
+            }
+
+            @Override
+            public J.FieldAccess visitFieldAccess(J.FieldAccess fieldAccess, ExecutionContext ctx) {
+                return isTypeName(fieldAccess.getName()) ? fieldAccess : super.visitFieldAccess(fieldAccess, ctx);
+            }
+
+            // The type stays raw where its name does, such as in an import or `instanceof`
+            private boolean isTypeName(J.Identifier name) {
+                return "HierarchicalConfiguration".equals(name.getSimpleName()) && name.getFieldType() == null;
+            }
+
+            @Override
+            public @Nullable JavaType visitType(@Nullable JavaType javaType, ExecutionContext ctx) {
+                if (getCursor().getValue() instanceof J.ArrayAccess) {
+                    // Arrays stay raw, and so do their elements
+                    return javaType;
+                }
+                if (javaType instanceof JavaType.Variable) {
+                    JavaType.Variable variable = (JavaType.Variable) javaType;
+                    return variable.withType(parameterizeType(variable.getType()));
+                }
+                if (javaType instanceof JavaType.Method) {
+                    JavaType.Method method = (JavaType.Method) javaType;
+                    return method.withReturnType(parameterizeType(method.getReturnType()))
+                            .withParameterTypes(ListUtils.map(method.getParameterTypes(), this::parameterizeType));
+                }
+                return parameterizeType(javaType);
+            }
+
+            private @Nullable JavaType parameterizeType(@Nullable JavaType type) {
+                if (type instanceof JavaType.Parameterized && !isClass(type)) {
+                    JavaType.Parameterized parameterized = (JavaType.Parameterized) type;
+                    return parameterized.withTypeParameters(ListUtils.map(parameterized.getTypeParameters(), this::parameterizeType));
+                }
+                return type instanceof JavaType.Class && TypeUtils.isOfClassType(type, HIERARCHICAL_CONFIGURATION) ?
+                        new JavaType.Parameterized(null, (JavaType.Class) type, singletonList(JavaType.ShallowClass.build(IMMUTABLE_NODE))) :
+                        type;
+            }
+
+            // HierarchicalConfiguration.class is a Class<HierarchicalConfiguration>
+            private boolean isClass(@Nullable JavaType type) {
+                return TypeUtils.isOfClassType(type, "java.lang.Class");
+            }
+
             @SuppressWarnings("unchecked")
             private <T extends J> T parameterize(T tree) {
                 if (!(tree instanceof J.Identifier || tree instanceof J.FieldAccess) ||
+                    tree instanceof J.Identifier && "var".equals(((J.Identifier) tree).getSimpleName()) ||
                     !TypeUtils.isOfClassType(((TypeTree) tree).getType(), HIERARCHICAL_CONFIGURATION)) {
                     return tree;
                 }
                 maybeAddImport(IMMUTABLE_NODE);
                 TypeTree typeTree = (TypeTree) tree;
-                JavaType.FullyQualified hierarchical = (JavaType.FullyQualified) typeTree.getType();
-                JavaType.ShallowClass immutableNode = JavaType.ShallowClass.build(IMMUTABLE_NODE);
                 J.Identifier argument = new J.Identifier(randomId(), Space.EMPTY, Markers.EMPTY, new ArrayList<>(),
-                        "ImmutableNode", immutableNode, null);
+                        "ImmutableNode", JavaType.ShallowClass.build(IMMUTABLE_NODE), null);
                 return (T) new J.ParameterizedType(randomId(), typeTree.getPrefix(), Markers.EMPTY,
                         (NameTree) typeTree.withPrefix(Space.EMPTY),
                         JContainer.build(singletonList(JRightPadded.build((Expression) argument))),
-                        new JavaType.Parameterized(null, hierarchical, singletonList(immutableNode)));
+                        parameterizeType(typeTree.getType()));
             }
         });
     }
