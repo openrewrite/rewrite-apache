@@ -43,13 +43,6 @@ public class CharsetNamesToStandardCharsets extends Recipe {
     public TreeVisitor<?, ExecutionContext> getVisitor() {
         return Preconditions.check(new UsesType<>(CHARSET_NAMES, false), new JavaVisitor<ExecutionContext>() {
             @Override
-            public J visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
-                return TypeUtils.isOfClassType(classDecl.getType(), CHARSET_NAMES) ?
-                        classDecl :
-                        super.visitClassDeclaration(classDecl, ctx);
-            }
-
-            @Override
             public J visitImport(J.Import import_, ExecutionContext ctx) {
                 return import_;
             }
