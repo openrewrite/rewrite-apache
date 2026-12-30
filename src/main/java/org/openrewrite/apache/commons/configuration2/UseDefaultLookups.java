@@ -26,7 +26,8 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
-import org.openrewrite.java.search.UsesType;
+import org.openrewrite.java.MethodMatcher;
+import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.tree.*;
 
 import java.util.List;
@@ -41,6 +42,9 @@ public class UseDefaultLookups extends Recipe {
     private static final String DEFAULT_LOOKUPS = PACKAGE + "DefaultLookups";
     private static final String LOOKUP = PACKAGE + "Lookup";
 
+    private static final MethodMatcher NEW_ENVIRONMENT_LOOKUP = new MethodMatcher(ENVIRONMENT_LOOKUP + " <constructor>()");
+    private static final MethodMatcher NEW_SYSTEM_PROPERTIES_LOOKUP = new MethodMatcher(SYSTEM_PROPERTIES_LOOKUP + " <constructor>()");
+
     String displayName = "Use `DefaultLookups` instead of the deprecated lookup classes";
 
     String description = "Replace `new EnvironmentLookup()` and `new SystemPropertiesLookup()`, which Commons " +
@@ -51,7 +55,7 @@ public class UseDefaultLookups extends Recipe {
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
         return Preconditions.check(
-                Preconditions.or(new UsesType<>(ENVIRONMENT_LOOKUP, false), new UsesType<>(SYSTEM_PROPERTIES_LOOKUP, false)),
+                Preconditions.or(new UsesMethod<>(NEW_ENVIRONMENT_LOOKUP), new UsesMethod<>(NEW_SYSTEM_PROPERTIES_LOOKUP)),
                 new JavaVisitor<ExecutionContext>() {
                     @Override
                     public J visitNewClass(J.NewClass newClass, ExecutionContext ctx) {
@@ -62,10 +66,10 @@ public class UseDefaultLookups extends Recipe {
                         J.NewClass n = (J.NewClass) j;
                         String constant;
                         String lookupClass;
-                        if (TypeUtils.isOfClassType(n.getType(), ENVIRONMENT_LOOKUP)) {
+                        if (NEW_ENVIRONMENT_LOOKUP.matches(n)) {
                             constant = "ENVIRONMENT";
                             lookupClass = ENVIRONMENT_LOOKUP;
-                        } else if (TypeUtils.isOfClassType(n.getType(), SYSTEM_PROPERTIES_LOOKUP)) {
+                        } else if (NEW_SYSTEM_PROPERTIES_LOOKUP.matches(n)) {
                             constant = "SYSTEM_PROPERTIES";
                             lookupClass = SYSTEM_PROPERTIES_LOOKUP;
                         } else {
@@ -83,10 +87,6 @@ public class UseDefaultLookups extends Recipe {
                                 .apply(getCursor(), n.getCoordinates().replace());
                     }
 
-                    /**
-                     * The type that the argument, variable, assignment or return statement the lookup is part of
-                     * expects it to have.
-                     */
                     private @Nullable JavaType expectedType(Cursor parent, J.NewClass n) {
                         Object tree = parent.getValue();
                         if (tree instanceof MethodCall) {
