@@ -47,14 +47,16 @@ class RemoveByteBufferAllocatorsTest implements RewriteTest {
               import java.nio.ByteBuffer;
 
               class A {
-                  ByteBuffer buffer = DirectByteBufferAllocator.INSTANCE.allocate(1024);
+                  ByteBuffer constant = DirectByteBufferAllocator.INSTANCE.allocate(1024);
+                  ByteBuffer created = new DirectByteBufferAllocator().allocate(2048);
               }
               """,
             """
               import java.nio.ByteBuffer;
 
               class A {
-                  ByteBuffer buffer = ByteBuffer.allocateDirect(1024);
+                  ByteBuffer constant = ByteBuffer.allocateDirect(1024);
+                  ByteBuffer created = ByteBuffer.allocateDirect(2048);
               }
               """
           )
@@ -70,14 +72,16 @@ class RemoveByteBufferAllocatorsTest implements RewriteTest {
               import org.apache.http.nio.util.HeapByteBufferAllocator;
 
               class A {
-                  int capacity = new HeapByteBufferAllocator().allocate(1024).capacity();
+                  int constant = HeapByteBufferAllocator.INSTANCE.allocate(1024).capacity();
+                  int created = new HeapByteBufferAllocator().allocate(2048).capacity();
               }
               """,
             """
               import java.nio.ByteBuffer;
 
               class A {
-                  int capacity = ByteBuffer.allocate(1024).capacity();
+                  int constant = ByteBuffer.allocate(1024).capacity();
+                  int created = ByteBuffer.allocate(2048).capacity();
               }
               """
           )
