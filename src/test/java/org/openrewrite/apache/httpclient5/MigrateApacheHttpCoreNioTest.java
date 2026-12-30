@@ -753,4 +753,33 @@ class MigrateApacheHttpCoreNioTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void migratesArrayLiteralWrittenToSharedOutputBuffer() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.http.nio.util.SharedOutputBuffer;
+
+              class A {
+                  void method(SharedOutputBuffer buffer) throws Exception {
+                      buffer.write(new byte[]{1, 2});
+                      buffer.write(new byte[]{});
+                  }
+              }
+              """,
+            """
+              import org.apache.hc.core5.http.nio.support.classic.SharedOutputBuffer;
+
+              class A {
+                  void method(SharedOutputBuffer buffer) throws Exception {
+                      buffer.write(new byte[]{1, 2}, 0, 2);
+                      buffer.write(new byte[]{}, 0, 0);
+                  }
+              }
+              """
+          )
+        );
+    }
 }
