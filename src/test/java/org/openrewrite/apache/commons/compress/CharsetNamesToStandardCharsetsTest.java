@@ -145,6 +145,32 @@ class CharsetNamesToStandardCharsetsTest implements RewriteTest {
         );
     }
 
+    @Test
+    void keepImportForConstantLeftAlone() {
+        rewriteRun(
+          java(
+            """
+              import org.apache.commons.compress.utils.CharsetNames;
+
+              class Test {
+                  static final String CONSTANT = CharsetNames.UTF_8;
+                  String encoding = CharsetNames.UTF_8;
+              }
+              """,
+            """
+              import org.apache.commons.compress.utils.CharsetNames;
+
+              import java.nio.charset.StandardCharsets;
+
+              class Test {
+                  static final String CONSTANT = CharsetNames.UTF_8;
+                  String encoding = StandardCharsets.UTF_8.name();
+              }
+              """
+          )
+        );
+    }
+
     /// The names are constant expressions up to Commons Compress 1.25 only.
     @Nested
     class NoChange implements RewriteTest {
