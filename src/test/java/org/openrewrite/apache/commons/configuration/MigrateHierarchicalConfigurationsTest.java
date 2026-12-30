@@ -201,6 +201,24 @@ class MigrateHierarchicalConfigurationsTest implements RewriteTest {
         }
 
         @Test
+        void elementOfRawArray() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.apache.commons.configuration2.HierarchicalConfiguration;
+
+                  class Channels {
+                      String host(HierarchicalConfiguration[] channels) {
+                          return channels[0].getString("host");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void inferredType() {
             rewriteRun(
               //language=java

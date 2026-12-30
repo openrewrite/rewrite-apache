@@ -143,6 +143,10 @@ public class MigrateHierarchicalConfigurations extends Recipe {
 
             @Override
             public @Nullable JavaType visitType(@Nullable JavaType javaType, ExecutionContext ctx) {
+                if (getCursor().getValue() instanceof J.ArrayAccess) {
+                    // Arrays stay raw, and so do their elements
+                    return javaType;
+                }
                 if (javaType instanceof JavaType.Variable) {
                     JavaType.Variable variable = (JavaType.Variable) javaType;
                     return variable.withType(parameterizeType(variable.getType()));
