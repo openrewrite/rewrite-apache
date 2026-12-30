@@ -146,6 +146,10 @@ recipeList:
         - java.time.Duration
       classpathFromResources:
         - commons-vfs2
+  # `getTimeout` can't read the `Duration` that `setSessionTimeout` stores
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: org.apache.commons.vfs2.provider.sftp.SftpFileSystemConfigBuilder getTimeout(org.apache.commons.vfs2.FileSystemOptions)
+      newMethodName: getSessionTimeoutMillis
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: org.apache.commons.vfs2.provider.sftp.SftpFileSystemConfigBuilder setTimeout(org.apache.commons.vfs2.FileSystemOptions, java.lang.Integer)
       replacement: setSessionTimeout(options, Duration.ofMillis(timeout))

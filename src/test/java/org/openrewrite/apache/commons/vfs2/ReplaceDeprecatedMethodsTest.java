@@ -162,6 +162,42 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
     }
 
     @Test
+    void sftpTimeoutGetterFollowsSetter() {
+        rewriteRun(
+          commonsVfs("2.10.0",
+            java(
+              """
+                import org.apache.commons.vfs2.FileSystemOptions;
+                import org.apache.commons.vfs2.provider.sftp.SftpFileSystemConfigBuilder;
+
+                class Test {
+                    Integer configure(FileSystemOptions options) {
+                        SftpFileSystemConfigBuilder sftp = SftpFileSystemConfigBuilder.getInstance();
+                        sftp.setTimeout(options, 10000);
+                        return sftp.getTimeout(options);
+                    }
+                }
+                """,
+              """
+                import org.apache.commons.vfs2.FileSystemOptions;
+                import org.apache.commons.vfs2.provider.sftp.SftpFileSystemConfigBuilder;
+
+                import java.time.Duration;
+
+                class Test {
+                    Integer configure(FileSystemOptions options) {
+                        SftpFileSystemConfigBuilder sftp = SftpFileSystemConfigBuilder.getInstance();
+                        sftp.setSessionTimeout(options, Duration.ofMillis(10000));
+                        return sftp.getSessionTimeoutMillis(options);
+                    }
+                }
+                """
+            )
+          )
+        );
+    }
+
+    @Test
     void fileFiltersAndPassphrase() {
         rewriteRun(
           commonsVfs("2.10.0",
