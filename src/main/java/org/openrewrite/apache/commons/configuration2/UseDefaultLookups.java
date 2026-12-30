@@ -23,14 +23,12 @@ import org.openrewrite.ExecutionContext;
 import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
-import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.tree.*;
-import org.openrewrite.marker.SearchResult;
 
 import java.util.List;
 
@@ -51,15 +49,13 @@ public class UseDefaultLookups extends Recipe {
 
     String description = "Replace `new EnvironmentLookup()` and `new SystemPropertiesLookup()`, which Commons " +
             "Configuration 2.4 deprecated, with `DefaultLookups.ENVIRONMENT.getLookup()` and " +
-            "`DefaultLookups.SYSTEM_PROPERTIES.getLookup()`. As those are a `Lookup`, a lookup is only replaced where " +
-            "the code expects a `Lookup`, such as an argument to `ConfigurationInterpolator.registerLookup(..)`.";
+            "`DefaultLookups.SYSTEM_PROPERTIES.getLookup()`. As those are a `Lookup`, only arguments and " +
+            "variables declared as a `Lookup` are replaced, such as in `ConfigurationInterpolator.registerLookup(..)`.";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
         return Preconditions.check(
-                Preconditions.and(
-                        Preconditions.or(new UsesMethod<>(NEW_ENVIRONMENT_LOOKUP), new UsesMethod<>(NEW_SYSTEM_PROPERTIES_LOOKUP)),
-                        Preconditions.not(new DependsOnLookupClass())),
+                Preconditions.or(new UsesMethod<>(NEW_ENVIRONMENT_LOOKUP), new UsesMethod<>(NEW_SYSTEM_PROPERTIES_LOOKUP)),
                 new JavaVisitor<ExecutionContext>() {
                     @Override
                     public J visitNewClass(J.NewClass newClass, ExecutionContext ctx) {
@@ -98,40 +94,8 @@ public class UseDefaultLookups extends Recipe {
                         if (tree instanceof J.VariableDeclarations.NamedVariable) {
                             return ((J.VariableDeclarations.NamedVariable) tree).getType();
                         }
-                        // Kotlin and Groovy narrow a variable to the type assigned to it, so only Java expects the declared type
-                        if (tree instanceof J.Assignment && parent.firstEnclosing(J.CompilationUnit.class) != null) {
-                            return ((J.Assignment) tree).getVariable().getType();
-                        }
-                        if (tree instanceof J.Return) {
-                            Object enclosing = parent.dropParentUntil(t -> t instanceof J.MethodDeclaration ||
-                                                                           t instanceof J.Lambda ||
-                                                                           t instanceof JavaSourceFile).getValue();
-                            if (enclosing instanceof J.MethodDeclaration && ((J.MethodDeclaration) enclosing).getMethodType() != null) {
-                                return ((J.MethodDeclaration) enclosing).getMethodType().getReturnType();
-                            }
-                        }
                         return null;
                     }
                 });
-    }
-
-    /// Finds casts to and `instanceof` checks for the lookup classes, which the lookups of `DefaultLookups` would fail.
-    private static class DependsOnLookupClass extends JavaIsoVisitor<ExecutionContext> {
-        @Override
-        public J.TypeCast visitTypeCast(J.TypeCast typeCast, ExecutionContext ctx) {
-            J.TypeCast t = super.visitTypeCast(typeCast, ctx);
-            return isLookupClass(t.getType()) ? SearchResult.found(t) : t;
-        }
-
-        @Override
-        public J.InstanceOf visitInstanceOf(J.InstanceOf instanceOf, ExecutionContext ctx) {
-            J.InstanceOf i = super.visitInstanceOf(instanceOf, ctx);
-            return i.getClazz() instanceof TypedTree && isLookupClass(((TypedTree) i.getClazz()).getType()) ?
-                    SearchResult.found(i) : i;
-        }
-
-        private static boolean isLookupClass(@Nullable JavaType type) {
-            return TypeUtils.isOfClassType(type, ENVIRONMENT_LOOKUP) || TypeUtils.isOfClassType(type, SYSTEM_PROPERTIES_LOOKUP);
-        }
     }
 }

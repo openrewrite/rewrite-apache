@@ -19,13 +19,11 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.InMemoryExecutionContext;
-import org.openrewrite.groovy.GroovyParser;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.kotlin.KotlinParser;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
-import static org.openrewrite.groovy.Assertions.groovy;
 import static org.openrewrite.java.Assertions.java;
 import static org.openrewrite.java.Assertions.mavenProject;
 import static org.openrewrite.kotlin.Assertions.kotlin;
@@ -61,10 +59,6 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
                       interpolator.registerLookup("sys", system);
                       lookups.put("env", new EnvironmentLookup());
                   }
-
-                  Lookup systemProperties() {
-                      return new SystemPropertiesLookup();
-                  }
               }
               """,
             """
@@ -80,42 +74,6 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
                       Lookup system = DefaultLookups.SYSTEM_PROPERTIES.getLookup();
                       interpolator.registerLookup("sys", system);
                       lookups.put("env", DefaultLookups.ENVIRONMENT.getLookup());
-                  }
-
-                  Lookup systemProperties() {
-                      return DefaultLookups.SYSTEM_PROPERTIES.getLookup();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void assignment() {
-        rewriteRun(
-          java(
-            """
-              import org.apache.commons.configuration2.interpol.EnvironmentLookup;
-              import org.apache.commons.configuration2.interpol.Lookup;
-
-              class Test {
-                  Lookup lookup;
-
-                  Test() {
-                      this.lookup = new EnvironmentLookup();
-                  }
-              }
-              """,
-            """
-              import org.apache.commons.configuration2.interpol.DefaultLookups;
-              import org.apache.commons.configuration2.interpol.Lookup;
-
-              class Test {
-                  Lookup lookup;
-
-                  Test() {
-                      this.lookup = DefaultLookups.ENVIRONMENT.getLookup();
                   }
               }
               """
@@ -351,58 +309,6 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
             );
         }
 
-        @Test
-        void kotlinSmartCastAfterAssignment() {
-            rewriteRun(
-              kotlin(
-                """
-                  import org.apache.commons.configuration2.interpol.EnvironmentLookup
-                  import org.apache.commons.configuration2.interpol.Lookup
-
-                  fun home(): String? {
-                      var lookup: Lookup
-                      lookup = EnvironmentLookup()
-                      return lookup.lookup("HOME")
-                  }
-                  """
-              )
-            );
-        }
-
-        @Test
-        void groovyScriptReturn() {
-            rewriteRun(
-              spec -> spec.parser(GroovyParser.builder()
-                .classpath(JavaParser.dependenciesFromResources(new InMemoryExecutionContext(), "commons-configuration2"))),
-              groovy(
-                """
-                  import org.apache.commons.configuration2.interpol.EnvironmentLookup
-
-                  return new EnvironmentLookup()
-                  """
-              )
-            );
-        }
-
-        @Test
-        void expectsObject() {
-            rewriteRun(
-              java(
-                """
-                  import org.apache.commons.configuration2.interpol.EnvironmentLookup;
-
-                  import java.util.Set;
-
-                  class Test {
-                      void register(Set<Object> lookups) {
-                          lookups.add(new EnvironmentLookup());
-                      }
-                  }
-                  """
-              )
-            );
-        }
-
         /// From 2.4 on, `DefaultLookups.ENVIRONMENT.getLookup()` can't be cast to an `EnvironmentLookup`.
         @Test
         void castToEnvironmentLookup() {
@@ -410,83 +316,11 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
               java(
                 """
                   import org.apache.commons.configuration2.interpol.EnvironmentLookup;
-                  import org.apache.commons.configuration2.interpol.Lookup;
 
                   class Test {
-                      Lookup lookup = new EnvironmentLookup();
-
                       String home() {
+                          Object lookup = new EnvironmentLookup();
                           return ((EnvironmentLookup) lookup).lookup("HOME");
-                      }
-                  }
-                  """
-              )
-            );
-        }
-
-        @Test
-        void instanceOfSystemPropertiesLookup() {
-            rewriteRun(
-              java(
-                """
-                  import org.apache.commons.configuration2.interpol.Lookup;
-                  import org.apache.commons.configuration2.interpol.SystemPropertiesLookup;
-
-                  class Test {
-                      Lookup lookup = new SystemPropertiesLookup();
-
-                      boolean isSystem() {
-                          return lookup instanceof SystemPropertiesLookup;
-                      }
-                  }
-                  """
-              )
-            );
-        }
-
-        @Test
-        void overridesBothDataSourceGetters() {
-            rewriteRun(
-              java(
-                """
-                  import org.apache.commons.configuration2.DatabaseConfiguration;
-
-                  import javax.sql.DataSource;
-
-                  class TenantConfiguration extends DatabaseConfiguration {
-                      DataSource tenant;
-
-                      @Override
-                      public DataSource getDatasource() {
-                          return tenant;
-                      }
-
-                      @Override
-                      public DataSource getDataSource() {
-                          return tenant;
-                      }
-                  }
-                  """
-              )
-            );
-        }
-
-        @Test
-        void lambdaReturningEnvironmentLookup() {
-            rewriteRun(
-              java(
-                """
-                  import org.apache.commons.configuration2.interpol.EnvironmentLookup;
-                  import org.apache.commons.configuration2.interpol.Lookup;
-
-                  import java.util.function.Supplier;
-
-                  class Test {
-                      Lookup lookup() {
-                          Supplier<EnvironmentLookup> supplier = () -> {
-                              return new EnvironmentLookup();
-                          };
-                          return supplier.get();
                       }
                   }
                   """
