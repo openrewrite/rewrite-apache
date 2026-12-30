@@ -167,6 +167,23 @@ recipeList:
         - java.time.Duration
       classpathFromResources:
         - commons-vfs2
+  - org.openrewrite.apache.commons.vfs2.SimplifyDurationUnits
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.vfs2.SimplifyDurationUnits
+displayName: Simplify `Duration` units in code that uses Commons VFS
+description: >-
+  Simplify `java.time.Duration` units in source files that use Apache Commons VFS 2, such as `Duration.ofMillis(5000)`
+  to `Duration.ofSeconds(5)`.
+tags:
+  - apache
+  - commons
+  - vfs
+preconditions:
+  - org.openrewrite.java.search.FindTypes:
+      fullyQualifiedTypeName: org.apache.commons.vfs2..*
+recipeList:
+  - org.openrewrite.staticanalysis.SimplifyDurationCreationUnits
 ---
 type: specs.openrewrite.org/v1beta/recipe
 name: org.openrewrite.apache.commons.vfs2.ReplaceDeprecatedMethods_2_10

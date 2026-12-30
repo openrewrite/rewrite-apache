@@ -88,10 +88,10 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
                         GenericObjectPoolConfig<String> config = new GenericObjectPoolConfig<>();
                         config.setMaxTotal(8);
                         config.setMaxWait(Duration.ofMillis(maxWait));
-                        config.setMinEvictableIdleDuration(Duration.ofMillis(60000));
+                        config.setMinEvictableIdleDuration(Duration.ofMinutes(1));
                         config.setSoftMinEvictableIdleDuration(Duration.ofMillis(-1));
-                        config.setTimeBetweenEvictionRuns(Duration.ofMillis(30 * 1000L));
-                        config.setEvictorShutdownTimeout(Duration.ofMillis(1000));
+                        config.setTimeBetweenEvictionRuns(Duration.ofSeconds(30));
+                        config.setEvictorShutdownTimeout(Duration.ofSeconds(1));
                         return config;
                     }
                 }
@@ -135,8 +135,8 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
                         pool.setSoftMinEvictableIdleDuration(Duration.ofMillis(300));
                         pool.setDurationBetweenEvictionRuns(Duration.ofMillis(400));
                         pool.setEvictorShutdownTimeout(Duration.ofMillis(500));
-                        abandoned.setRemoveAbandonedTimeout(Duration.ofSeconds(60));
-                        return pool.borrowObject(Duration.ofMillis(1000));
+                        abandoned.setRemoveAbandonedTimeout(Duration.ofMinutes(1));
+                        return pool.borrowObject(Duration.ofSeconds(1));
                     }
                 }
                 """
@@ -167,8 +167,8 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
 
                 class CustomConfig extends GenericObjectPoolConfig<String> {
                     CustomConfig() {
-                        setMinEvictableIdleDuration(Duration.ofMillis(60000));
-                        setTimeBetweenEvictionRuns(Duration.ofMillis(30000));
+                        setMinEvictableIdleDuration(Duration.ofMinutes(1));
+                        setTimeBetweenEvictionRuns(Duration.ofSeconds(30));
                     }
                 }
                 """

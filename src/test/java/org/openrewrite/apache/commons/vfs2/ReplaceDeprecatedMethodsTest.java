@@ -91,7 +91,7 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
                     FileFilter all = TrueFileFilter.INSTANCE;
 
                     byte[] changed(FileChangeEvent event, FileSystemOptions options) throws IOException {
-                        FtpFileSystemConfigBuilder.getInstance().setConnectTimeout(options, Duration.ofMillis(5000));
+                        FtpFileSystemConfigBuilder.getInstance().setConnectTimeout(options, Duration.ofSeconds(5));
                         return FileObjectUtils.getContentAsByteArray(event.getFileObject());
                     }
                 }
@@ -437,17 +437,17 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
                     class Test {
                         void configure(FileSystemOptions options, Integer timeout) {
                             FtpFileSystemConfigBuilder ftp = FtpFileSystemConfigBuilder.getInstance();
-                            ftp.setConnectTimeout(options, Duration.ofMillis(5000));
+                            ftp.setConnectTimeout(options, Duration.ofSeconds(5));
                             ftp.setDataTimeout(options, Duration.ofMillis(timeout));
-                            ftp.setSoTimeout(options, Duration.ofMillis(1000));
+                            ftp.setSoTimeout(options, Duration.ofSeconds(1));
 
                             SftpFileSystemConfigBuilder sftp = SftpFileSystemConfigBuilder.getInstance();
-                            sftp.setConnectTimeout(options, Duration.ofMillis(5000));
+                            sftp.setConnectTimeout(options, Duration.ofSeconds(5));
                             sftp.setSessionTimeout(options, Duration.ofMillis(timeout));
 
                             Http5FileSystemConfigBuilder http = Http5FileSystemConfigBuilder.getInstance();
-                            http.setConnectionTimeout(options, Duration.ofMillis(5000));
-                            http.setSoTimeout(options, Duration.ofMillis(1000));
+                            http.setConnectionTimeout(options, Duration.ofSeconds(5));
+                            http.setSoTimeout(options, Duration.ofSeconds(1));
                         }
                     }
                     """
@@ -547,7 +547,7 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
 
                     class Test {
                         void configure(FileSystemOptions options) {
-                            FtpsFileSystemConfigBuilder.getInstance().setConnectTimeout(options, Duration.ofMillis(5 * 1000));
+                            FtpsFileSystemConfigBuilder.getInstance().setConnectTimeout(options, Duration.ofSeconds(5));
                         }
                     }
                     """

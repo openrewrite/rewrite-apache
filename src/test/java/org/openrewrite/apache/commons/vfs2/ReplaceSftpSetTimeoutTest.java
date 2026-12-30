@@ -42,10 +42,10 @@ class ReplaceSftpSetTimeoutTest implements RewriteTest {
               import org.apache.commons.vfs2.provider.sftp.SftpFileSystemConfigBuilder;
 
               class Test {
-                  void configure(FileSystemOptions options, int seconds) {
+                  void configure(FileSystemOptions options, int attempts) {
                       SftpFileSystemConfigBuilder sftp = SftpFileSystemConfigBuilder.getInstance();
                       sftp.setTimeout(options, 10000);
-                      sftp.setTimeout(options, seconds * 1000);
+                      sftp.setTimeout(options, attempts * 500);
                   }
               }
               """,
@@ -56,10 +56,10 @@ class ReplaceSftpSetTimeoutTest implements RewriteTest {
               import java.time.Duration;
 
               class Test {
-                  void configure(FileSystemOptions options, int seconds) {
+                  void configure(FileSystemOptions options, int attempts) {
                       SftpFileSystemConfigBuilder sftp = SftpFileSystemConfigBuilder.getInstance();
                       sftp.setSessionTimeout(options, Duration.ofSeconds(10));
-                      sftp.setSessionTimeout(options, Duration.ofMillis(seconds * 1000));
+                      sftp.setSessionTimeout(options, Duration.ofMillis(attempts * 500));
                   }
               }
               """
