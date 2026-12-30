@@ -66,6 +66,11 @@ packageName: org.openrewrite.apache.commons.configuration
 description: Recipes for [Apache Commons Configuration](https://commons.apache.org/proper/commons-configuration/) migrations.
 ---
 type: specs.openrewrite.org/v1beta/category
+name: Commons Configuration 2
+packageName: org.openrewrite.apache.commons.configuration2
+description: Recipes for [Apache Commons Configuration 2](https://commons.apache.org/proper/commons-configuration/) best practices.
+---
+type: specs.openrewrite.org/v1beta/category
 name: Commons DBCP
 packageName: org.openrewrite.apache.commons.dbcp
 description: Recipes for [Apache Commons DBCP](https://commons.apache.org/proper/commons-dbcp/) migrations.
