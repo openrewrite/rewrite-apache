@@ -76,6 +76,11 @@ packageName: org.openrewrite.apache.commons.math
 description: Recipes for [Apache Commons Math](https://commons.apache.org/proper/commons-math/) migrations.
 ---
 type: specs.openrewrite.org/v1beta/category
+name: Commons VFS
+packageName: org.openrewrite.apache.commons.vfs2
+description: Recipes for [Apache Commons VFS](https://commons.apache.org/proper/commons-vfs/) migrations.
+---
+type: specs.openrewrite.org/v1beta/category
 name: Apache PDFBox
 packageName: org.openrewrite.apache.pdfbox
 description: Recipes for migrating [Apache PDFBox](https://pdfbox.apache.org/) PDF library code.

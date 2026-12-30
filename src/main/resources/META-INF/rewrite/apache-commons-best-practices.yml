@@ -38,4 +38,5 @@ recipeList:
   - org.openrewrite.apache.commons.lang3.ReplaceDeprecatedMethods
   - org.openrewrite.apache.commons.pool2.ReplaceDeprecatedMethods
   - org.openrewrite.apache.commons.codec.ReplaceDeprecatedMethods
+  - org.openrewrite.apache.commons.vfs2.ReplaceDeprecatedMethods
   - org.openrewrite.apache.commons.PreferJavaStandardLibrary
