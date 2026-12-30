@@ -100,7 +100,8 @@ description: >-
   Replace calls to the FTP, SFTP and HTTP 5 timeout setters that take a number of milliseconds, which Apache Commons
   VFS 2.8 deprecated, with the setters that take a `Duration`, such as
   `FtpFileSystemConfigBuilder.setConnectTimeout(FileSystemOptions, Integer)` with
-  `FtpFileSystemConfigBuilder.setConnectTimeout(FileSystemOptions, Duration)`.
+  `FtpFileSystemConfigBuilder.setConnectTimeout(FileSystemOptions, Duration)`. Also replaces the SFTP
+  `getTimeout(FileSystemOptions)` with `getSessionTimeoutMillis(FileSystemOptions)`, which can read that `Duration`.
 tags:
   - apache
   - commons
