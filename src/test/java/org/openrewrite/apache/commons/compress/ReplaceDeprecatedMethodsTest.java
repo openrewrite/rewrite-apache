@@ -21,9 +21,9 @@ import org.openrewrite.DocumentExample;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
-import org.openrewrite.test.SourceSpecs;
 
-import static org.openrewrite.java.Assertions.*;
+import static org.openrewrite.java.Assertions.java;
+import static org.openrewrite.java.Assertions.mavenProject;
 import static org.openrewrite.maven.Assertions.pomXml;
 
 class ReplaceDeprecatedMethodsTest implements RewriteTest {
@@ -35,32 +35,27 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
           .recipeFromResources("org.openrewrite.apache.commons.compress.ReplaceDeprecatedMethods");
     }
 
-    private static SourceSpecs commonsCompress(String version, SourceSpecs... sources) {
-        SourceSpecs[] all = new SourceSpecs[sources.length + 1];
-        all[0] = pomXml(
-          """
-            <project>
-                <groupId>com.example</groupId>
-                <artifactId>app</artifactId>
-                <version>1</version>
-                <dependencies>
-                    <dependency>
-                        <groupId>org.apache.commons</groupId>
-                        <artifactId>commons-compress</artifactId>
-                        <version>%s</version>
-                    </dependency>
-                </dependencies>
-            </project>
-            """.formatted(version));
-        System.arraycopy(sources, 0, all, 1, sources.length);
-        return mavenProject("app", all);
-    }
-
     @DocumentExample
     @Test
     void fileNameMethods() {
         rewriteRun(
-          commonsCompress("1.28.0",
+          mavenProject("app",
+            pomXml(
+              """
+                <project>
+                    <groupId>com.example</groupId>
+                    <artifactId>app</artifactId>
+                    <version>1</version>
+                    <dependencies>
+                        <dependency>
+                            <groupId>org.apache.commons</groupId>
+                            <artifactId>commons-compress</artifactId>
+                            <version>1.28.0</version>
+                        </dependency>
+                    </dependencies>
+                </project>
+                """
+            ),
             java(
               """
                 import org.apache.commons.compress.compressors.bzip2.BZip2Utils;
@@ -168,7 +163,23 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
         @Test
         void fileNameMethodsBefore125() {
             rewriteRun(
-              commonsCompress("1.24.0",
+              mavenProject("app",
+                pomXml(
+                  """
+                    <project>
+                        <groupId>com.example</groupId>
+                        <artifactId>app</artifactId>
+                        <version>1</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.commons</groupId>
+                                <artifactId>commons-compress</artifactId>
+                                <version>1.24.0</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                ),
                 java(
                   """
                     import org.apache.commons.compress.compressors.gzip.GzipUtils;
