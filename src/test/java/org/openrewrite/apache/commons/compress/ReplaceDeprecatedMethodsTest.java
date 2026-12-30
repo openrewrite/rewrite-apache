@@ -64,6 +64,7 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
                 import org.apache.commons.compress.compressors.bzip2.BZip2Utils;
                 import org.apache.commons.compress.compressors.gzip.GzipParameters;
                 import org.apache.commons.compress.compressors.gzip.GzipUtils;
+                import org.apache.commons.compress.compressors.lzma.LZMAUtils;
                 import org.apache.commons.compress.compressors.xz.XZUtils;
 
                 class Test {
@@ -73,6 +74,7 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
                         String b = GzipUtils.getCompressedFilename(name);
                         String c = BZip2Utils.getUncompressedFilename(name);
                         boolean d = XZUtils.isCompressedFilename(name);
+                        boolean e = LZMAUtils.isCompressedFilename(name);
                     }
                 }
                 """,
@@ -80,6 +82,7 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
                 import org.apache.commons.compress.compressors.bzip2.BZip2Utils;
                 import org.apache.commons.compress.compressors.gzip.GzipParameters;
                 import org.apache.commons.compress.compressors.gzip.GzipUtils;
+                import org.apache.commons.compress.compressors.lzma.LZMAUtils;
                 import org.apache.commons.compress.compressors.xz.XZUtils;
 
                 class Test {
@@ -89,6 +92,7 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
                         String b = GzipUtils.getCompressedFileName(name);
                         String c = BZip2Utils.getUncompressedFileName(name);
                         boolean d = XZUtils.isCompressedFileName(name);
+                        boolean e = LZMAUtils.isCompressedFileName(name);
                     }
                 }
                 """
@@ -216,7 +220,6 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
 
     @Nested
     class NoChange {
-        /// The `FileName` methods were added in Commons Compress 1.25.
         @Test
         void fileNameMethodsBefore125() {
             rewriteRun(

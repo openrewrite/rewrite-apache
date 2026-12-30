@@ -21,9 +21,8 @@ type: specs.openrewrite.org/v1beta/recipe
 name: org.openrewrite.apache.commons.compress.ReplaceDeprecatedMethods
 displayName: Replace deprecated Commons Compress APIs
 description: >-
-  Replace uses of deprecated Apache Commons Compress APIs that have a direct replacement, such as the `Charsets` and
-  `CharsetNames` constants with `StandardCharsets`, `ArchiveUtils.isEqual(byte[], byte[])` with `Arrays.equals(..)`,
-  and the `Filename` methods of `GzipParameters` and the compressor utility classes with their `FileName` equivalents.
+  Replace uses of deprecated Apache Commons Compress APIs that have a direct replacement in the JDK or in Commons
+  Compress itself.
 tags:
   - apache
   - commons
@@ -89,50 +88,14 @@ recipeList:
       newMethodName: setFileName
       matchOverrides: true
   - org.openrewrite.java.ChangeMethodName:
-      methodPattern: org.apache.commons.compress.compressors.FileNameUtil getCompressedFilename(String)
+      methodPattern: org.apache.commons.compress.compressors..*Util* getCompressedFilename(String)
       newMethodName: getCompressedFileName
       matchOverrides: true
   - org.openrewrite.java.ChangeMethodName:
-      methodPattern: org.apache.commons.compress.compressors.FileNameUtil getUncompressedFilename(String)
+      methodPattern: org.apache.commons.compress.compressors..*Util* getUncompressedFilename(String)
       newMethodName: getUncompressedFileName
       matchOverrides: true
   - org.openrewrite.java.ChangeMethodName:
-      methodPattern: org.apache.commons.compress.compressors.FileNameUtil isCompressedFilename(String)
+      methodPattern: org.apache.commons.compress.compressors..*Util* isCompressedFilename(String)
       newMethodName: isCompressedFileName
       matchOverrides: true
-  - org.openrewrite.java.ChangeMethodName:
-      methodPattern: org.apache.commons.compress.compressors.bzip2.BZip2Utils getCompressedFilename(String)
-      newMethodName: getCompressedFileName
-  - org.openrewrite.java.ChangeMethodName:
-      methodPattern: org.apache.commons.compress.compressors.bzip2.BZip2Utils getUncompressedFilename(String)
-      newMethodName: getUncompressedFileName
-  - org.openrewrite.java.ChangeMethodName:
-      methodPattern: org.apache.commons.compress.compressors.bzip2.BZip2Utils isCompressedFilename(String)
-      newMethodName: isCompressedFileName
-  - org.openrewrite.java.ChangeMethodName:
-      methodPattern: org.apache.commons.compress.compressors.gzip.GzipUtils getCompressedFilename(String)
-      newMethodName: getCompressedFileName
-  - org.openrewrite.java.ChangeMethodName:
-      methodPattern: org.apache.commons.compress.compressors.gzip.GzipUtils getUncompressedFilename(String)
-      newMethodName: getUncompressedFileName
-  - org.openrewrite.java.ChangeMethodName:
-      methodPattern: org.apache.commons.compress.compressors.gzip.GzipUtils isCompressedFilename(String)
-      newMethodName: isCompressedFileName
-  - org.openrewrite.java.ChangeMethodName:
-      methodPattern: org.apache.commons.compress.compressors.lzma.LZMAUtils getCompressedFilename(String)
-      newMethodName: getCompressedFileName
-  - org.openrewrite.java.ChangeMethodName:
-      methodPattern: org.apache.commons.compress.compressors.lzma.LZMAUtils getUncompressedFilename(String)
-      newMethodName: getUncompressedFileName
-  - org.openrewrite.java.ChangeMethodName:
-      methodPattern: org.apache.commons.compress.compressors.lzma.LZMAUtils isCompressedFilename(String)
-      newMethodName: isCompressedFileName
-  - org.openrewrite.java.ChangeMethodName:
-      methodPattern: org.apache.commons.compress.compressors.xz.XZUtils getCompressedFilename(String)
-      newMethodName: getCompressedFileName
-  - org.openrewrite.java.ChangeMethodName:
-      methodPattern: org.apache.commons.compress.compressors.xz.XZUtils getUncompressedFilename(String)
-      newMethodName: getUncompressedFileName
-  - org.openrewrite.java.ChangeMethodName:
-      methodPattern: org.apache.commons.compress.compressors.xz.XZUtils isCompressedFilename(String)
-      newMethodName: isCompressedFileName
