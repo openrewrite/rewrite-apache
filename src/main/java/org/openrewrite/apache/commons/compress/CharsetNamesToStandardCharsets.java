@@ -16,7 +16,6 @@
 package org.openrewrite.apache.commons.compress;
 
 import lombok.Getter;
-import org.jspecify.annotations.Nullable;
 import org.openrewrite.Cursor;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Preconditions;
@@ -48,21 +47,29 @@ public class CharsetNamesToStandardCharsets extends Recipe {
             }
 
             @Override
+            public J visitAnnotation(J.Annotation annotation, ExecutionContext ctx) {
+                return annotation;
+            }
+
+            @Override
+            public J visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
+                return classDecl.getKind() == J.ClassDeclaration.Kind.Type.Annotation ?
+                        classDecl :
+                        super.visitClassDeclaration(classDecl, ctx);
+            }
+
+            @Override
             public J visitFieldAccess(J.FieldAccess fieldAccess, ExecutionContext ctx) {
-                return isCharsetName(fieldAccess.getName().getFieldType()) ?
+                return TypeUtils.isFieldDeclaredBy(fieldAccess.getName().getFieldType(), CHARSET_NAMES) ?
                         replace(fieldAccess, fieldAccess.getSimpleName()) :
                         super.visitFieldAccess(fieldAccess, ctx);
             }
 
             @Override
             public J visitIdentifier(J.Identifier identifier, ExecutionContext ctx) {
-                return isCharsetName(identifier.getFieldType()) ?
+                return TypeUtils.isFieldDeclaredBy(identifier.getFieldType(), CHARSET_NAMES) ?
                         replace(identifier, identifier.getSimpleName()) :
                         super.visitIdentifier(identifier, ctx);
-            }
-
-            private boolean isCharsetName(JavaType.@Nullable Variable fieldType) {
-                return fieldType != null && TypeUtils.isOfClassType(fieldType.getOwner(), CHARSET_NAMES);
             }
 
             private J replace(Expression constant, String name) {
@@ -78,9 +85,6 @@ public class CharsetNamesToStandardCharsets extends Recipe {
             }
 
             private boolean mayNeedConstantExpression() {
-                if (getCursor().firstEnclosing(J.Annotation.class) != null) {
-                    return true;
-                }
                 Cursor child = getCursor();
                 Cursor parent = child.getParentTreeCursor();
                 while (parent.getValue() instanceof J.Binary ||
@@ -90,9 +94,6 @@ public class CharsetNamesToStandardCharsets extends Recipe {
                     child = parent;
                     parent = child.getParentTreeCursor();
                 }
-                if (isAnnotationMemberDefault(parent)) {
-                    return true;
-                }
                 if (parent.getValue() instanceof J.Case) {
                     return ((J.Case) parent.getValue()).getCaseLabels().contains(child.getValue());
                 }
@@ -101,11 +102,6 @@ public class CharsetNamesToStandardCharsets extends Recipe {
                     return variableType == null || variableType.hasFlags(Flag.Final);
                 }
                 return false;
-            }
-
-            private boolean isAnnotationMemberDefault(Cursor parent) {
-                Cursor declaration = parent.getValue() instanceof J.NewArray ? parent.getParentTreeCursor() : parent;
-                return declaration.getValue() instanceof J.MethodDeclaration;
             }
         });
     }
