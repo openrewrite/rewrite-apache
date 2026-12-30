@@ -498,7 +498,7 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
                     class Test {
                         Integer configure(FileSystemOptions options) {
                             SftpFileSystemConfigBuilder sftp = SftpFileSystemConfigBuilder.getInstance();
-                            sftp.setSessionTimeout(options, Duration.ofMillis(10000));
+                            sftp.setSessionTimeout(options, Duration.ofSeconds(10));
                             return sftp.getSessionTimeoutMillis(options);
                         }
                     }

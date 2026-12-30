@@ -29,6 +29,7 @@ import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JavaType;
+import org.openrewrite.staticanalysis.SimplifyDurationCreationUnits;
 
 @EqualsAndHashCode(callSuper = false)
 @Value
@@ -54,6 +55,7 @@ public class ReplaceSftpSetTimeout extends Recipe {
                 Expression timeout = m.getArguments().get(1);
                 maybeAddImport("java.time.Duration");
                 maybeAddImport("java.util.Optional");
+                doAfterVisit(new SimplifyDurationCreationUnits().getVisitor());
                 J.MethodInvocation replaced = JavaTemplate.builder("#{any()}.setSessionTimeout(#{any()}, " + duration(timeout) + ")")
                         .imports("java.time.Duration", "java.util.Optional")
                         .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "commons-vfs2"))
