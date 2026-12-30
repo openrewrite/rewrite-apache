@@ -101,7 +101,8 @@ description: >-
   VFS 2.8 deprecated, with the setters that take a `Duration`, such as
   `FtpFileSystemConfigBuilder.setConnectTimeout(FileSystemOptions, Integer)` with
   `FtpFileSystemConfigBuilder.setConnectTimeout(FileSystemOptions, Duration)`. Also replaces the SFTP
-  `getTimeout(FileSystemOptions)` with `getSessionTimeoutMillis(FileSystemOptions)`, which can read that `Duration`.
+  `getTimeout(FileSystemOptions)` with `getSessionTimeoutMillis(FileSystemOptions)`, which can read that `Duration`, but
+  returns `0` rather than `null` when no timeout is set.
 tags:
   - apache
   - commons
@@ -151,13 +152,7 @@ recipeList:
   - org.openrewrite.java.ChangeMethodName:
       methodPattern: org.apache.commons.vfs2.provider.sftp.SftpFileSystemConfigBuilder getTimeout(org.apache.commons.vfs2.FileSystemOptions)
       newMethodName: getSessionTimeoutMillis
-  - org.openrewrite.java.InlineMethodCalls:
-      methodPattern: org.apache.commons.vfs2.provider.sftp.SftpFileSystemConfigBuilder setTimeout(org.apache.commons.vfs2.FileSystemOptions, java.lang.Integer)
-      replacement: setSessionTimeout(options, Duration.ofMillis(timeout))
-      imports:
-        - java.time.Duration
-      classpathFromResources:
-        - commons-vfs2
+  - org.openrewrite.apache.commons.vfs2.ReplaceSftpSetTimeout
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: org.apache.commons.vfs2.provider.http5.Http5FileSystemConfigBuilder setConnectionTimeout(org.apache.commons.vfs2.FileSystemOptions, int)
       replacement: setConnectionTimeout(opts, Duration.ofMillis(connectionTimeout))

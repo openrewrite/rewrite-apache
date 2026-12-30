@@ -199,6 +199,47 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
     }
 
     @Test
+    void sftpTimeoutThatCanBeNull() {
+        rewriteRun(
+          commonsVfs("2.10.0",
+            java(
+              """
+                import org.apache.commons.vfs2.FileSystemOptions;
+                import org.apache.commons.vfs2.provider.sftp.SftpFileSystemConfigBuilder;
+
+                class Test {
+                    void configure(FileSystemOptions options, Integer boxed, int primitive) {
+                        SftpFileSystemConfigBuilder.getInstance()
+                                .setTimeout(options, boxed);
+                        SftpFileSystemConfigBuilder.getInstance().setTimeout(options, Integer.getInteger("timeout"));
+                        SftpFileSystemConfigBuilder.getInstance().setTimeout(options, null);
+                        SftpFileSystemConfigBuilder.getInstance().setTimeout(options, primitive * 1000);
+                    }
+                }
+                """,
+              """
+                import org.apache.commons.vfs2.FileSystemOptions;
+                import org.apache.commons.vfs2.provider.sftp.SftpFileSystemConfigBuilder;
+
+                import java.time.Duration;
+                import java.util.Optional;
+
+                class Test {
+                    void configure(FileSystemOptions options, Integer boxed, int primitive) {
+                        SftpFileSystemConfigBuilder.getInstance()
+                                .setSessionTimeout(options, Optional.ofNullable(boxed).map(Duration::ofMillis).orElse(null));
+                        SftpFileSystemConfigBuilder.getInstance().setSessionTimeout(options, Optional.ofNullable(Integer.getInteger("timeout")).map(Duration::ofMillis).orElse(null));
+                        SftpFileSystemConfigBuilder.getInstance().setSessionTimeout(options, null);
+                        SftpFileSystemConfigBuilder.getInstance().setSessionTimeout(options, Duration.ofMillis(primitive * 1000));
+                    }
+                }
+                """
+            )
+          )
+        );
+    }
+
+    @Test
     void fileFiltersAndPassphrase() {
         rewriteRun(
           commonsVfs("2.10.0",
