@@ -90,6 +90,9 @@ public class CharsetNamesToStandardCharsets extends Recipe {
                     child = parent;
                     parent = child.getParentTreeCursor();
                 }
+                if (isAnnotationMemberDefault(parent)) {
+                    return true;
+                }
                 if (parent.getValue() instanceof J.Case) {
                     return ((J.Case) parent.getValue()).getCaseLabels().contains(child.getValue());
                 }
@@ -98,6 +101,11 @@ public class CharsetNamesToStandardCharsets extends Recipe {
                     return variableType == null || variableType.hasFlags(Flag.Final);
                 }
                 return false;
+            }
+
+            private boolean isAnnotationMemberDefault(Cursor parent) {
+                Cursor declaration = parent.getValue() instanceof J.NewArray ? parent.getParentTreeCursor() : parent;
+                return declaration.getValue() instanceof J.MethodDeclaration;
             }
         });
     }

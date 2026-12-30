@@ -221,6 +221,23 @@ class CharsetNamesToStandardCharsetsTest implements RewriteTest {
         }
 
         @Test
+        void annotationMemberDefault() {
+            rewriteRun(
+              java(
+                """
+                  import org.apache.commons.compress.utils.CharsetNames;
+
+                  @interface Encoding {
+                      String value() default CharsetNames.UTF_8;
+
+                      String[] alternatives() default {CharsetNames.UTF_8};
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void caseLabel() {
             rewriteRun(
               java(
