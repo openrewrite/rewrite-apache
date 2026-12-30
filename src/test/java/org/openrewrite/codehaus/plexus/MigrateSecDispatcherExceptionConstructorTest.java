@@ -63,6 +63,101 @@ class MigrateSecDispatcherExceptionConstructorTest implements RewriteTest {
         );
     }
 
+    @Test
+    void anonymousSubclass() {
+        rewriteRun(
+          java(
+            """
+              import org.sonatype.plexus.components.sec.dispatcher.SecDispatcherException;
+
+              class Failures {
+                  SecDispatcherException locked = new SecDispatcherException() {
+                      @Override
+                      public String getMessage() {
+                          return "Locked";
+                      }
+                  };
+              }
+              """,
+            """
+              import org.sonatype.plexus.components.sec.dispatcher.SecDispatcherException;
+
+              class Failures {
+                  SecDispatcherException locked = new SecDispatcherException((String) null) {
+                      @Override
+                      public String getMessage() {
+                          return "Locked";
+                      }
+                  };
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void subclassConstructors() {
+        rewriteRun(
+          java(
+            """
+              import org.sonatype.plexus.components.sec.dispatcher.SecDispatcherException;
+
+              class LockedException extends SecDispatcherException {
+                  String user;
+
+                  LockedException() {
+                      // no user known
+                      super();
+                  }
+
+                  LockedException(String user) {
+                      this.user = user;
+                  }
+              }
+              """,
+            """
+              import org.sonatype.plexus.components.sec.dispatcher.SecDispatcherException;
+
+              class LockedException extends SecDispatcherException {
+                  String user;
+
+                  LockedException() {
+                      // no user known
+                      super((String) null);
+                  }
+
+                  LockedException(String user) {
+                      super((String) null);
+                      this.user = user;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void subclassWithoutConstructorGetsOne() {
+        rewriteRun(
+          java(
+            """
+              import org.sonatype.plexus.components.sec.dispatcher.SecDispatcherException;
+
+              class LockedException extends SecDispatcherException {}
+              """,
+            """
+              import org.sonatype.plexus.components.sec.dispatcher.SecDispatcherException;
+
+              class LockedException extends SecDispatcherException {
+                  LockedException() {
+                      super((String) null);
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -76,6 +171,27 @@ class MigrateSecDispatcherExceptionConstructorTest implements RewriteTest {
                   class Failures {
                       SecDispatcherException message = new SecDispatcherException("No master password");
                       SecDispatcherException cause = new SecDispatcherException(new IllegalStateException());
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void subclassPassesMessage() {
+            rewriteRun(
+              java(
+                """
+                  import org.sonatype.plexus.components.sec.dispatcher.SecDispatcherException;
+
+                  class LockedException extends SecDispatcherException {
+                      LockedException() {
+                          this("Locked");
+                      }
+
+                      LockedException(String message) {
+                          super(message);
+                      }
                   }
                   """
               )
