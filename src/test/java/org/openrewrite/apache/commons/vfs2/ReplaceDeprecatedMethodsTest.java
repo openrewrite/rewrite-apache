@@ -23,7 +23,8 @@ import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 import org.openrewrite.test.SourceSpecs;
 
-import static org.openrewrite.java.Assertions.*;
+import static org.openrewrite.java.Assertions.java;
+import static org.openrewrite.java.Assertions.mavenProject;
 import static org.openrewrite.maven.Assertions.pomXml;
 
 class ReplaceDeprecatedMethodsTest implements RewriteTest {
@@ -206,6 +207,7 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
                 import org.apache.commons.vfs2.FileFilter;
                 import org.apache.commons.vfs2.filter.FalseFileFilter;
                 import org.apache.commons.vfs2.filter.TrueFileFilter;
+                import org.apache.commons.vfs2.provider.sftp.BytesIdentityInfo;
                 import org.apache.commons.vfs2.provider.sftp.IdentityInfo;
 
                 class Test {
@@ -215,12 +217,17 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
                     byte[] passphrase(IdentityInfo identity) {
                         return identity.getPassPhrase();
                     }
+
+                    byte[] passphrase(BytesIdentityInfo identity) {
+                        return identity.getPassPhrase();
+                    }
                 }
                 """,
               """
                 import org.apache.commons.vfs2.FileFilter;
                 import org.apache.commons.vfs2.filter.FalseFileFilter;
                 import org.apache.commons.vfs2.filter.TrueFileFilter;
+                import org.apache.commons.vfs2.provider.sftp.BytesIdentityInfo;
                 import org.apache.commons.vfs2.provider.sftp.IdentityInfo;
 
                 class Test {
@@ -229,6 +236,92 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
 
                     byte[] passphrase(IdentityInfo identity) {
                         return identity.getPassphrase();
+                    }
+
+                    byte[] passphrase(BytesIdentityInfo identity) {
+                        return identity.getPassphrase();
+                    }
+                }
+                """
+            )
+          )
+        );
+    }
+
+    @Test
+    void methodsInheritedBySubclasses() {
+        rewriteRun(
+          commonsVfs("2.10.0",
+            java(
+              """
+                import org.apache.commons.vfs2.FileObject;
+                import org.apache.commons.vfs2.FileSystemOptions;
+                import org.apache.commons.vfs2.events.ChangedEvent;
+                import org.apache.commons.vfs2.provider.ftps.FtpsFileSystemConfigBuilder;
+
+                class Test {
+                    FileObject changed(ChangedEvent event, FileSystemOptions options) {
+                        FtpsFileSystemConfigBuilder.getInstance().setConnectTimeout(options, 5 * 1000);
+                        return event.getFile();
+                    }
+                }
+                """,
+              """
+                import org.apache.commons.vfs2.FileObject;
+                import org.apache.commons.vfs2.FileSystemOptions;
+                import org.apache.commons.vfs2.events.ChangedEvent;
+                import org.apache.commons.vfs2.provider.ftps.FtpsFileSystemConfigBuilder;
+
+                import java.time.Duration;
+
+                class Test {
+                    FileObject changed(ChangedEvent event, FileSystemOptions options) {
+                        FtpsFileSystemConfigBuilder.getInstance().setConnectTimeout(options, Duration.ofMillis(5 * 1000));
+                        return event.getFileObject();
+                    }
+                }
+                """
+            )
+          )
+        );
+    }
+
+    @Test
+    void staticImports() {
+        rewriteRun(
+          commonsVfs("2.10.0",
+            java(
+              """
+                import org.apache.commons.vfs2.FileFilter;
+                import org.apache.commons.vfs2.FileObject;
+
+                import java.io.IOException;
+
+                import static org.apache.commons.vfs2.FileUtil.getContent;
+                import static org.apache.commons.vfs2.filter.TrueFileFilter.TRUE;
+
+                class Test {
+                    FileFilter all = TRUE;
+
+                    byte[] read(FileObject file) throws IOException {
+                        return getContent(file);
+                    }
+                }
+                """,
+              """
+                import org.apache.commons.vfs2.FileFilter;
+                import org.apache.commons.vfs2.FileObject;
+                import org.apache.commons.vfs2.util.FileObjectUtils;
+
+                import java.io.IOException;
+
+                import static org.apache.commons.vfs2.filter.TrueFileFilter.INSTANCE;
+
+                class Test {
+                    FileFilter all = INSTANCE;
+
+                    byte[] read(FileObject file) throws IOException {
+                        return FileObjectUtils.getContentAsByteArray(file);
                     }
                 }
                 """
@@ -239,7 +332,6 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
 
     @Nested
     class NoChange {
-        /// `FileChangeEvent.getFileObject()` was added in Commons VFS 2.5.
         @Test
         void fileChangeEventBefore25() {
             rewriteRun(
@@ -260,7 +352,28 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
             );
         }
 
-        /// The setters that take a `Duration` were added in Commons VFS 2.8.
+        @Test
+        void fileUtilBefore26() {
+            rewriteRun(
+              commonsVfs("2.5.0",
+                java(
+                  """
+                    import org.apache.commons.vfs2.FileObject;
+                    import org.apache.commons.vfs2.FileUtil;
+
+                    import java.io.IOException;
+
+                    class Test {
+                        byte[] read(FileObject file) throws IOException {
+                            return FileUtil.getContent(file);
+                        }
+                    }
+                    """
+                )
+              )
+            );
+        }
+
         @Test
         void timeoutsBefore28() {
             rewriteRun(
@@ -281,7 +394,6 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
             );
         }
 
-        /// `TrueFileFilter.INSTANCE` was added in Commons VFS 2.10.
         @Test
         void fileFiltersBefore210() {
             rewriteRun(
