@@ -289,6 +289,37 @@ class UpgradeApacheHttpClient5Test implements RewriteTest {
         );
     }
 
+    @Test
+    void changeUsernamePasswordCredentialsWithPasswordThatCanBeNull() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.http.auth.UsernamePasswordCredentials;
+
+              class Example {
+                  UsernamePasswordCredentials withoutPassword = new UsernamePasswordCredentials("username", null);
+
+                  UsernamePasswordCredentials method(boolean anonymous, String password) {
+                      return new UsernamePasswordCredentials("username", anonymous ? null : password);
+                  }
+              }
+              """,
+            """
+              import org.apache.hc.client5.http.auth.UsernamePasswordCredentials;
+
+              class Example {
+                  UsernamePasswordCredentials withoutPassword = new UsernamePasswordCredentials("username", null);
+
+                  UsernamePasswordCredentials method(boolean anonymous, String password) {
+                      return new UsernamePasswordCredentials("username", anonymous ? null : password.toCharArray());
+                  }
+              }
+              """
+          )
+        );
+    }
+
     // For `setStaleConnectionCheckEnabled(false)`, with an existing `connManager`, just call `connManager.setValidateAfterInactivity(TimeValue.NEG_ONE_MILLISECOND);`
     @Test
     void setStaleConnectionCheckEnabledFalseWithConnManager() {

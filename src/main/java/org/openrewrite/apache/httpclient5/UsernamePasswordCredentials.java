@@ -16,6 +16,7 @@
 package org.openrewrite.apache.httpclient5;
 
 import lombok.Getter;
+import org.openrewrite.Cursor;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
@@ -32,6 +33,7 @@ import org.openrewrite.java.tree.JavaType;
 public class UsernamePasswordCredentials extends Recipe {
     private static final String FQN = "org.apache.http.auth.UsernamePasswordCredentials";
     private static final String METHOD_PATTERN = FQN + " <constructor>(String, String)";
+    private static final JavaType CHAR_ARRAY = new JavaType.Array(null, JavaType.Primitive.Char, null);
 
     @Getter
     final String displayName = "Migrate `UsernamePasswordCredentials` to httpclient5";
@@ -46,18 +48,28 @@ public class UsernamePasswordCredentials extends Recipe {
             @Override
             public J.NewClass visitNewClass(J.NewClass newClass, ExecutionContext ctx) {
                 J.NewClass nc = super.visitNewClass(newClass, ctx);
-                if (methodMatcher.matches(nc)) {
-                    Expression passwordArgument = nc.getArguments().get(1);
-                    JavaType.Method constructor = nc.getConstructorType();
-                    nc = JavaTemplate.apply("#{any(String)}.toCharArray()",
-                            getCursor(), passwordArgument.getCoordinates().replace(), passwordArgument);
-                    if (constructor != null) {
-                        JavaType.Array chars = new JavaType.Array(null, JavaType.Primitive.Char, null);
-                        nc = nc.withConstructorType(constructor.withParameterTypes(
-                                ListUtils.mapLast(constructor.getParameterTypes(), password -> chars)));
-                    }
+                if (!methodMatcher.matches(nc)) {
+                    return nc;
                 }
-                return nc;
+                nc = nc.withArguments(ListUtils.mapLast(nc.getArguments(), arg -> toCharArray(arg, getCursor())));
+                JavaType.Method constructor = nc.getConstructorType();
+                return constructor == null ? nc : nc.withConstructorType(constructor.withParameterTypes(
+                        ListUtils.mapLast(constructor.getParameterTypes(), type -> CHAR_ARRAY)));
+            }
+
+            private Expression toCharArray(Expression password, Cursor parent) {
+                if (J.Literal.isLiteralValue(password, null)) {
+                    return password;
+                }
+                Cursor cursor = new Cursor(parent, password);
+                if (password instanceof J.Ternary) {
+                    J.Ternary ternary = (J.Ternary) password;
+                    return ternary
+                            .withTruePart(toCharArray(ternary.getTruePart(), cursor))
+                            .withFalsePart(toCharArray(ternary.getFalsePart(), cursor))
+                            .withType(CHAR_ARRAY);
+                }
+                return JavaTemplate.apply("#{any(String)}.toCharArray()", cursor, password.getCoordinates().replace(), password);
             }
         });
     }

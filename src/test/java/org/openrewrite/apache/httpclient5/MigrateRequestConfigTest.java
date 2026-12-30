@@ -79,5 +79,105 @@ class MigrateRequestConfigTest implements RewriteTest {
               )
             );
         }
+
+        @Test
+        void staleConnectionCheckEnabledBesideDisabled() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.apache.http.client.config.RequestConfig;
+
+                  class A {
+                      RequestConfig disabled() {
+                          return RequestConfig.custom().setStaleConnectionCheckEnabled(false).build();
+                      }
+
+                      RequestConfig enabled() {
+                          return RequestConfig.custom().setStaleConnectionCheckEnabled(true).build();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void noClientBuilderToSetConnectionManagerOn() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.apache.http.client.config.RequestConfig;
+
+                  class A {
+                      RequestConfig config() {
+                          return RequestConfig.custom().setStaleConnectionCheckEnabled(false).build();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void staleConnectionCheckDisabledInField() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.apache.http.client.config.RequestConfig;
+
+                  class A {
+                      RequestConfig config = RequestConfig.custom().setStaleConnectionCheckEnabled(false).build();
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void clientBuilderHasConnectionManager() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.apache.http.client.config.RequestConfig;
+                  import org.apache.http.conn.HttpClientConnectionManager;
+                  import org.apache.http.impl.client.CloseableHttpClient;
+                  import org.apache.http.impl.client.HttpClientBuilder;
+
+                  class A {
+                      CloseableHttpClient client(HttpClientConnectionManager manager) {
+                          RequestConfig config = RequestConfig.custom().setStaleConnectionCheckEnabled(false).build();
+                          return HttpClientBuilder.create().setConnectionManager(manager).setDefaultRequestConfig(config).build();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void clientBuilderHasPoolFromParameter() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.apache.http.client.config.RequestConfig;
+                  import org.apache.http.impl.client.CloseableHttpClient;
+                  import org.apache.http.impl.client.HttpClientBuilder;
+                  import org.apache.http.impl.conn.PoolingHttpClientConnectionManager;
+
+                  class A {
+                      CloseableHttpClient client(PoolingHttpClientConnectionManager manager) {
+                          RequestConfig config = RequestConfig.custom().setStaleConnectionCheckEnabled(false).build();
+                          return HttpClientBuilder.create().setConnectionManager(manager).setDefaultRequestConfig(config).build();
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }
