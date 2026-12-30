@@ -530,7 +530,6 @@ class MigrateApacheHttpCoreNioTest implements RewriteTest {
             """
               import org.apache.hc.core5.http.nio.entity.AsyncEntityProducers;
               import org.apache.hc.core5.http.nio.support.AsyncRequestBuilder;
-              import org.apache.http.client.methods.HttpPost;
               import org.apache.http.entity.ContentType;
               import org.apache.http.nio.protocol.BasicAsyncRequestProducer;
 
@@ -570,7 +569,6 @@ class MigrateApacheHttpCoreNioTest implements RewriteTest {
             """
               import org.apache.hc.core5.http.nio.entity.AsyncEntityProducers;
               import org.apache.hc.core5.http.nio.support.AsyncRequestBuilder;
-              import org.apache.http.client.methods.HttpPost;
               import org.apache.http.entity.ContentType;
               import org.apache.http.nio.protocol.BasicAsyncRequestProducer;
 
@@ -736,6 +734,7 @@ class MigrateApacheHttpCoreNioTest implements RewriteTest {
               class B {
                   void consume() {
                       HttpAsyncResponseConsumer<HttpResponse> consumer = HttpAsyncMethods.createConsumer();
+                      System.out.println(consumer);
                   }
               }
               """,
@@ -747,6 +746,157 @@ class MigrateApacheHttpCoreNioTest implements RewriteTest {
               class B {
                   void consume() {
                       AsyncResponseConsumer<SimpleHttpResponse> consumer = SimpleResponseConsumer.create();
+                      System.out.println(consumer);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void migratesArrayLiteralWrittenToSharedOutputBuffer() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.http.nio.util.SharedOutputBuffer;
+
+              class A {
+                  void method(SharedOutputBuffer buffer) throws Exception {
+                      buffer.write(new byte[]{1, 2});
+                      buffer.write(new byte[]{});
+                  }
+              }
+              """,
+            """
+              import org.apache.hc.core5.http.nio.support.classic.SharedOutputBuffer;
+
+              class A {
+                  void method(SharedOutputBuffer buffer) throws Exception {
+                      buffer.write(new byte[]{1, 2}, 0, 2);
+                      buffer.write(new byte[]{}, 0, 0);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void migratesShape2WithoutContentType() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.http.HttpHost;
+              import org.apache.http.client.methods.HttpPost;
+              import org.apache.http.nio.entity.NByteArrayEntity;
+              import org.apache.http.nio.entity.NFileEntity;
+              import org.apache.http.nio.entity.NStringEntity;
+              import org.apache.http.nio.protocol.BasicAsyncRequestProducer;
+              import org.apache.http.nio.protocol.HttpAsyncRequestProducer;
+
+              import java.io.File;
+              import java.nio.charset.Charset;
+
+              class A {
+                  HttpAsyncRequestProducer string(String body) throws Exception {
+                      HttpPost post = new HttpPost("/api");
+                      post.setEntity(new NStringEntity(body));
+                      return new BasicAsyncRequestProducer(HttpHost.create("http://example.com"), post);
+                  }
+
+                  HttpAsyncRequestProducer charset(String body, Charset charset) throws Exception {
+                      HttpPost post = new HttpPost("/api");
+                      post.setEntity(new NStringEntity(body, charset));
+                      return new BasicAsyncRequestProducer(HttpHost.create("http://example.com"), post);
+                  }
+
+                  HttpAsyncRequestProducer charsetName(String body) throws Exception {
+                      HttpPost post = new HttpPost("/api");
+                      post.setEntity(new NStringEntity(body, "UTF-8"));
+                      return new BasicAsyncRequestProducer(HttpHost.create("http://example.com"), post);
+                  }
+
+                  HttpAsyncRequestProducer bytes(byte[] bytes) throws Exception {
+                      HttpPost post = new HttpPost("/api");
+                      post.setEntity(new NByteArrayEntity(bytes));
+                      return new BasicAsyncRequestProducer(HttpHost.create("http://example.com"), post);
+                  }
+
+                  HttpAsyncRequestProducer file(File file) throws Exception {
+                      HttpPost post = new HttpPost("/api");
+                      post.setEntity(new NFileEntity(file));
+                      return new BasicAsyncRequestProducer(HttpHost.create("http://example.com"), post);
+                  }
+              }
+              """,
+            """
+              import org.apache.hc.core5.http.nio.AsyncRequestProducer;
+              import org.apache.hc.core5.http.nio.entity.AsyncEntityProducers;
+              import org.apache.hc.core5.http.nio.support.AsyncRequestBuilder;
+
+              import java.io.File;
+              import java.nio.charset.Charset;
+              import java.nio.charset.StandardCharsets;
+
+              class A {
+                  AsyncRequestProducer string(String body) throws Exception {
+                      return AsyncRequestBuilder.post("http://example.com" + "/api").setEntity(AsyncEntityProducers.create(body, StandardCharsets.ISO_8859_1)).build();
+                  }
+
+                  AsyncRequestProducer charset(String body, Charset charset) throws Exception {
+                      return AsyncRequestBuilder.post("http://example.com" + "/api").setEntity(AsyncEntityProducers.create(body, charset)).build();
+                  }
+
+                  AsyncRequestProducer charsetName(String body) throws Exception {
+                      return AsyncRequestBuilder.post("http://example.com" + "/api").setEntity(AsyncEntityProducers.create(body, Charset.forName("UTF-8"))).build();
+                  }
+
+                  AsyncRequestProducer bytes(byte[] bytes) throws Exception {
+                      return AsyncRequestBuilder.post("http://example.com" + "/api").setEntity(AsyncEntityProducers.create(bytes, null)).build();
+                  }
+
+                  AsyncRequestProducer file(File file) throws Exception {
+                      return AsyncRequestBuilder.post("http://example.com" + "/api").setEntity(AsyncEntityProducers.create(file, null)).build();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void migratesShape2WithProducerVariable() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.http.HttpHost;
+              import org.apache.http.client.methods.HttpPost;
+              import org.apache.http.nio.entity.NByteArrayEntity;
+              import org.apache.http.nio.protocol.BasicAsyncRequestProducer;
+              import org.apache.http.nio.protocol.HttpAsyncRequestProducer;
+
+              class A {
+                  HttpAsyncRequestProducer producer(byte[] bytes) {
+                      HttpPost post = new HttpPost("/api");
+                      post.setEntity(new NByteArrayEntity(bytes));
+                      BasicAsyncRequestProducer producer = new BasicAsyncRequestProducer(HttpHost.create("http://example.com"), post);
+                      return producer;
+                  }
+              }
+              """,
+            """
+              import org.apache.hc.core5.http.nio.AsyncRequestProducer;
+              import org.apache.hc.core5.http.nio.entity.AsyncEntityProducers;
+              import org.apache.hc.core5.http.nio.support.AsyncRequestBuilder;
+
+              class A {
+                  AsyncRequestProducer producer(byte[] bytes) {
+                      AsyncRequestProducer producer = AsyncRequestBuilder.post("http://example.com" + "/api").setEntity(AsyncEntityProducers.create(bytes, null)).build();
+                      return producer;
                   }
               }
               """

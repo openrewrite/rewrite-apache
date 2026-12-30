@@ -82,9 +82,9 @@ class InlineBasicAsyncRequestProducerLocalsTest implements RewriteTest {
 
               class A {
                   BasicAsyncRequestProducer producer(String body) {
-                      NStringEntity stringEntity = new NStringEntity(body, ContentType.APPLICATION_JSON);
+                      NStringEntity entity = new NStringEntity(body, ContentType.APPLICATION_JSON);
                       HttpPost post = new HttpPost("/api");
-                      post.setEntity(stringEntity);
+                      post.setEntity(entity);
                       post.addHeader("X-Extra", "1");
                       return new BasicAsyncRequestProducer(HttpHost.create("http://example.com"), post);
                   }
@@ -142,6 +142,40 @@ class InlineBasicAsyncRequestProducerLocalsTest implements RewriteTest {
                           return new BasicAsyncRequestProducer(host, new HttpGet("/one"));
                       }
                       return new BasicAsyncRequestProducer(host, new HttpGet("/two"));
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void producerInVariableInitializer() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.http.HttpHost;
+              import org.apache.http.client.methods.HttpGet;
+              import org.apache.http.nio.protocol.BasicAsyncRequestProducer;
+
+              class A {
+                  BasicAsyncRequestProducer producer(HttpHost host) {
+                      HttpGet get = new HttpGet("/api");
+                      BasicAsyncRequestProducer producer = new BasicAsyncRequestProducer(host, get);
+                      return producer;
+                  }
+              }
+              """,
+            """
+              import org.apache.http.HttpHost;
+              import org.apache.http.client.methods.HttpGet;
+              import org.apache.http.nio.protocol.BasicAsyncRequestProducer;
+
+              class A {
+                  BasicAsyncRequestProducer producer(HttpHost host) {
+                      BasicAsyncRequestProducer producer = new BasicAsyncRequestProducer(host, new HttpGet("/api"));
+                      return producer;
                   }
               }
               """
@@ -217,6 +251,98 @@ class InlineBasicAsyncRequestProducerLocalsTest implements RewriteTest {
 
                       BasicAsyncRequestProducer producer(HttpHost host) {
                           return new BasicAsyncRequestProducer(host, request());
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void requestAlsoUsedInVariableInitializer() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.apache.http.HttpHost;
+                  import org.apache.http.client.methods.HttpGet;
+                  import org.apache.http.nio.protocol.BasicAsyncRequestProducer;
+
+                  class A {
+                      BasicAsyncRequestProducer producer(HttpHost host) {
+                          HttpGet get = new HttpGet("/api");
+                          String method = get.getMethod();
+                          return new BasicAsyncRequestProducer(host, get);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void producerInLambda() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.apache.http.HttpHost;
+                  import org.apache.http.client.methods.HttpGet;
+                  import org.apache.http.nio.protocol.BasicAsyncRequestProducer;
+
+                  import java.util.function.Supplier;
+
+                  class A {
+                      Supplier<BasicAsyncRequestProducer> producer(HttpHost host) {
+                          HttpGet get = new HttpGet("/api");
+                          Supplier<BasicAsyncRequestProducer> supplier = () -> new BasicAsyncRequestProducer(host, get);
+                          return supplier;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void requestWithEntityForUnknownHost() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.apache.http.HttpHost;
+                  import org.apache.http.client.methods.HttpPost;
+                  import org.apache.http.nio.entity.NStringEntity;
+                  import org.apache.http.nio.protocol.BasicAsyncRequestProducer;
+
+                  class A {
+                      BasicAsyncRequestProducer producer(HttpHost host, String body) throws Exception {
+                          HttpPost post = new HttpPost("/api");
+                          post.setEntity(new NStringEntity(body));
+                          return new BasicAsyncRequestProducer(host, post);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void entityWithoutEquivalentProducer() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.apache.http.HttpHost;
+                  import org.apache.http.client.methods.HttpPost;
+                  import org.apache.http.nio.entity.NByteArrayEntity;
+                  import org.apache.http.nio.protocol.BasicAsyncRequestProducer;
+
+                  class A {
+                      BasicAsyncRequestProducer producer(byte[] bytes) {
+                          HttpPost post = new HttpPost("/api");
+                          post.setEntity(new NByteArrayEntity(bytes, 0, 3));
+                          return new BasicAsyncRequestProducer(HttpHost.create("http://example.com"), post);
                       }
                   }
                   """

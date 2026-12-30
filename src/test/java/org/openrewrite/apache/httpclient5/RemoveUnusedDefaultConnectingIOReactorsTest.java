@@ -146,5 +146,60 @@ class RemoveUnusedDefaultConnectingIOReactorsTest implements RewriteTest {
               )
             );
         }
+
+        @Test
+        void field() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.apache.http.impl.nio.reactor.DefaultConnectingIOReactor;
+                  import org.apache.http.nio.reactor.ConnectingIOReactor;
+                  import org.apache.http.nio.reactor.IOReactorException;
+
+                  class A {
+                      final ConnectingIOReactor ioReactor = new DefaultConnectingIOReactor();
+
+                      A() throws IOReactorException {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void exceptionCaught() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.apache.http.impl.nio.reactor.DefaultConnectingIOReactor;
+                  import org.apache.http.nio.reactor.ConnectingIOReactor;
+                  import org.apache.http.nio.reactor.IOReactorException;
+
+                  import java.io.IOException;
+
+                  class A {
+                      void ioReactorException() {
+                          try {
+                              ConnectingIOReactor ioReactor = new DefaultConnectingIOReactor();
+                          } catch (IOReactorException e) {
+                              throw new IllegalStateException(e);
+                          }
+                      }
+
+                      void ioException() {
+                          try {
+                              ConnectingIOReactor ioReactor = new DefaultConnectingIOReactor();
+                          } catch (IllegalStateException | IOException e) {
+                              throw new IllegalStateException(e);
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

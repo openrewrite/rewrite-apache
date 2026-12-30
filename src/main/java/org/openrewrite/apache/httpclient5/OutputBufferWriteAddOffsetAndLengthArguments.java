@@ -32,6 +32,8 @@ import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.TextComment;
 import org.openrewrite.marker.Markers;
 
+import java.util.List;
+
 @EqualsAndHashCode(callSuper = false)
 @Value
 public class OutputBufferWriteAddOffsetAndLengthArguments extends Recipe {
@@ -54,6 +56,13 @@ public class OutputBufferWriteAddOffsetAndLengthArguments extends Recipe {
                             .builder("#{any(byte[])}, 0, #{any(byte[])}.length")
                             .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "httpcore5"))
                             .build();
+                    if (firstArg instanceof J.NewArray && ((J.NewArray) firstArg).getInitializer() != null) {
+                        List<Expression> bytes = ((J.NewArray) firstArg).getInitializer();
+                        int length = bytes.get(0) instanceof J.Empty ? 0 : bytes.size();
+                        return JavaTemplate.builder("#{any(byte[])}, 0, " + length)
+                                .build()
+                                .apply(updateCursor(m), m.getCoordinates().replaceArguments(), firstArg);
+                    }
                     if (new RepeatableByteArrayArgumentMatcher().matches(firstArg)) {
                         return after.apply(updateCursor(m), m.getCoordinates().replaceArguments(), firstArg, firstArg);
                     }

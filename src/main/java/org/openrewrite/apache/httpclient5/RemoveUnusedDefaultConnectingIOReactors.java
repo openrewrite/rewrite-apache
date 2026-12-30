@@ -25,12 +25,13 @@ import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
-import org.openrewrite.java.tree.J;
-import org.openrewrite.java.tree.JavaType;
-import org.openrewrite.java.tree.Statement;
-import org.openrewrite.java.tree.TypeUtils;
+import org.openrewrite.java.tree.*;
 
+import java.util.Iterator;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+
+import static java.util.Collections.singletonList;
 
 @EqualsAndHashCode(callSuper = false)
 @Value
@@ -51,6 +52,9 @@ public class RemoveUnusedDefaultConnectingIOReactors extends Recipe {
             @Override
             public J.Block visitBlock(J.Block block, ExecutionContext ctx) {
                 J.Block b = super.visitBlock(block, ctx);
+                if (isClassBody() || isReactorExceptionCaught()) {
+                    return b;
+                }
                 return b.withStatements(ListUtils.map(b.getStatements(), statement -> {
                     if (!isUnusedReactor(statement, b)) {
                         return statement;
@@ -62,6 +66,30 @@ public class RemoveUnusedDefaultConnectingIOReactors extends Recipe {
                     maybeRemoveImport("org.apache.http.impl.nio.reactor.DefaultConnectingIOReactor");
                     return null;
                 }));
+            }
+
+            private boolean isClassBody() {
+                Object parent = getCursor().getParentTreeCursor().getValue();
+                return parent instanceof J.ClassDeclaration || parent instanceof J.NewClass;
+            }
+
+            // Without the constructor call, nothing might throw the checked exception that the `catch` names
+            private boolean isReactorExceptionCaught() {
+                Iterator<Object> tries = getCursor().getPath(J.Try.class::isInstance);
+                while (tries.hasNext()) {
+                    for (J.Try.Catch aCatch : ((J.Try) tries.next()).getCatches()) {
+                        TypeTree caught = aCatch.getParameter().getTree().getTypeExpression();
+                        List<NameTree> types = caught instanceof J.MultiCatch ?
+                                ((J.MultiCatch) caught).getAlternatives() : singletonList(caught);
+                        for (NameTree type : types) {
+                            if (type != null && (TypeUtils.isOfClassType(type.getType(), "org.apache.http.nio.reactor.IOReactorException") ||
+                                                 TypeUtils.isOfClassType(type.getType(), "java.io.IOException"))) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+                return false;
             }
         });
     }
