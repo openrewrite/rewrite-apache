@@ -49,19 +49,18 @@ public class ReplaceSftpSetTimeout extends Recipe {
             @Override
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
-                if (!SET_TIMEOUT.matches(m) || m.getSelect() == null) {
+                if (!SET_TIMEOUT.matches(m)) {
                     return m;
                 }
                 Expression timeout = m.getArguments().get(1);
                 maybeAddImport("java.time.Duration");
                 maybeAddImport("java.util.Optional");
                 doAfterVisit(new SimplifyDurationCreationUnits().getVisitor());
-                J.MethodInvocation replaced = JavaTemplate.builder("#{any()}.setSessionTimeout(#{any()}, " + duration(timeout) + ")")
+                return JavaTemplate.builder("setSessionTimeout(#{any()}, " + duration(timeout) + ")")
                         .imports("java.time.Duration", "java.util.Optional")
                         .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "commons-vfs2"))
                         .build()
-                        .apply(getCursor(), m.getCoordinates().replace(), m.getSelect(), m.getArguments().get(0), timeout);
-                return replaced.getPadding().withSelect(replaced.getPadding().getSelect().withAfter(m.getPadding().getSelect().getAfter()));
+                        .apply(updateCursor(m), m.getCoordinates().replaceMethod(), m.getArguments().get(0), timeout);
             }
 
             private String duration(Expression timeout) {
