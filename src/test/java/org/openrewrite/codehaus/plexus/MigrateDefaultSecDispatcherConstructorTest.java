@@ -208,6 +208,37 @@ class MigrateDefaultSecDispatcherConstructorTest implements RewriteTest {
         );
     }
 
+    @Test
+    void subclassConstructorPassesParameterItAssigned() {
+        rewriteRun(
+          java(
+            """
+              import org.sonatype.plexus.components.cipher.PlexusCipher;
+              import org.sonatype.plexus.components.sec.dispatcher.DefaultSecDispatcher;
+
+              class FileSecDispatcher extends DefaultSecDispatcher {
+                  FileSecDispatcher(PlexusCipher cipher, String file) {
+                      super();
+                      _cipher = cipher;
+                      _configurationFile = file;
+                  }
+              }
+              """,
+            """
+              import org.sonatype.plexus.components.cipher.PlexusCipher;
+              import org.sonatype.plexus.components.sec.dispatcher.DefaultSecDispatcher;
+
+              class FileSecDispatcher extends DefaultSecDispatcher {
+                  FileSecDispatcher(PlexusCipher cipher, String file) {
+                      super(cipher);
+                      _configurationFile = file;
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 

@@ -191,7 +191,7 @@ class UpgradeMavenPluginPluginForPlexusSecDispatcher2Test implements RewriteTest
                               <plugin>
                                   <groupId>org.apache.maven.plugins</groupId>
                                   <artifactId>maven-plugin-plugin</artifactId>
-                                  <version>3.6.0</version>
+                                  <version>3.5</version>
                               </plugin>
                           </plugins>
                       </build>
