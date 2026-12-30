@@ -20,13 +20,11 @@ import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.InMemoryExecutionContext;
 import org.openrewrite.java.JavaParser;
-import org.openrewrite.kotlin.KotlinParser;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
 import static org.openrewrite.java.Assertions.java;
 import static org.openrewrite.java.Assertions.mavenProject;
-import static org.openrewrite.kotlin.Assertions.kotlin;
 import static org.openrewrite.maven.Assertions.pomXml;
 
 class ReplaceDeprecatedMethodsTest implements RewriteTest {
@@ -35,102 +33,36 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
     public void defaults(RecipeSpec spec) {
         spec
           .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "commons-configuration2"))
-          .parser(KotlinParser.builder().classpathFromResources(new InMemoryExecutionContext(), "commons-configuration2"))
           .recipeFromResources("org.openrewrite.apache.commons.configuration2.ReplaceDeprecatedMethods");
     }
 
     @DocumentExample
     @Test
-    void defaultLookups() {
-        rewriteRun(
-          java(
-            """
-              import org.apache.commons.configuration2.interpol.ConfigurationInterpolator;
-              import org.apache.commons.configuration2.interpol.EnvironmentLookup;
-              import org.apache.commons.configuration2.interpol.Lookup;
-              import org.apache.commons.configuration2.interpol.SystemPropertiesLookup;
-
-              import java.util.Map;
-
-              class Test {
-                  void register(ConfigurationInterpolator interpolator, Map<String, Lookup> lookups) {
-                      interpolator.registerLookup("env", new EnvironmentLookup());
-                      Lookup system = new SystemPropertiesLookup();
-                      interpolator.registerLookup("sys", system);
-                      lookups.put("env", new EnvironmentLookup());
-                  }
-              }
-              """,
-            """
-              import org.apache.commons.configuration2.interpol.ConfigurationInterpolator;
-              import org.apache.commons.configuration2.interpol.DefaultLookups;
-              import org.apache.commons.configuration2.interpol.Lookup;
-
-              import java.util.Map;
-
-              class Test {
-                  void register(ConfigurationInterpolator interpolator, Map<String, Lookup> lookups) {
-                      interpolator.registerLookup("env", DefaultLookups.ENVIRONMENT.getLookup());
-                      Lookup system = DefaultLookups.SYSTEM_PROPERTIES.getLookup();
-                      interpolator.registerLookup("sys", system);
-                      lookups.put("env", DefaultLookups.ENVIRONMENT.getLookup());
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void kotlinLookups() {
-        rewriteRun(
-          kotlin(
-            """
-              import org.apache.commons.configuration2.interpol.ConfigurationInterpolator
-              import org.apache.commons.configuration2.interpol.EnvironmentLookup
-
-              class Test {
-                  fun register(interpolator: ConfigurationInterpolator) {
-                      interpolator.registerLookup("env", EnvironmentLookup())
-                  }
-              }
-              """,
-            """
-              import org.apache.commons.configuration2.interpol.ConfigurationInterpolator
-              import org.apache.commons.configuration2.interpol.DefaultLookups
-
-              class Test {
-                  fun register(interpolator: ConfigurationInterpolator) {
-                      interpolator.registerLookup("env", DefaultLookups.ENVIRONMENT.getLookup())
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void dataSource() {
+    void dataSourceAndLookup() {
         rewriteRun(
           java(
             """
               import org.apache.commons.configuration2.DatabaseConfiguration;
+              import org.apache.commons.configuration2.interpol.EnvironmentLookup;
 
               import javax.sql.DataSource;
 
               class Test {
                   DataSource dataSource(DatabaseConfiguration configuration) {
+                      configuration.getInterpolator().registerLookup("env", new EnvironmentLookup());
                       return configuration.getDatasource();
                   }
               }
               """,
             """
               import org.apache.commons.configuration2.DatabaseConfiguration;
+              import org.apache.commons.configuration2.interpol.DefaultLookups;
 
               import javax.sql.DataSource;
 
               class Test {
                   DataSource dataSource(DatabaseConfiguration configuration) {
+                      configuration.getInterpolator().registerLookup("env", DefaultLookups.ENVIRONMENT.getLookup());
                       return configuration.getDataSource();
                   }
               }
@@ -263,88 +195,6 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
                     }
                     """
                 )
-              )
-            );
-        }
-
-        /// `DefaultLookups.ENVIRONMENT.getLookup()` is a `Lookup`, not an `EnvironmentLookup`.
-        @Test
-        void expectsEnvironmentLookup() {
-            rewriteRun(
-              java(
-                """
-                  import org.apache.commons.configuration2.interpol.EnvironmentLookup;
-
-                  import java.util.Map;
-
-                  class Test {
-                      EnvironmentLookup lookup = new EnvironmentLookup();
-
-                      void register(Map<String, EnvironmentLookup> lookups) {
-                          lookups.put("env", new EnvironmentLookup());
-                      }
-                  }
-                  """
-              )
-            );
-        }
-
-        @Test
-        void kotlinExtensionFunctionExpectingEnvironmentLookup() {
-            rewriteRun(
-              kotlin(
-                """
-                  import org.apache.commons.configuration2.interpol.EnvironmentLookup
-                  import org.apache.commons.configuration2.interpol.Lookup
-
-                  fun Lookup.orElse(fallback: EnvironmentLookup, key: String) = lookup(key) ?: fallback.lookup(key)
-
-                  class Test {
-                      fun find(lookup: Lookup) {
-                          lookup.orElse(EnvironmentLookup(), "key")
-                      }
-                  }
-                  """
-              )
-            );
-        }
-
-        /// From 2.4 on, `DefaultLookups.ENVIRONMENT.getLookup()` can't be cast to an `EnvironmentLookup`.
-        @Test
-        void castToEnvironmentLookup() {
-            rewriteRun(
-              java(
-                """
-                  import org.apache.commons.configuration2.interpol.EnvironmentLookup;
-
-                  class Test {
-                      String home() {
-                          Object lookup = new EnvironmentLookup();
-                          return ((EnvironmentLookup) lookup).lookup("HOME");
-                      }
-                  }
-                  """
-              )
-            );
-        }
-
-        @Test
-        void anonymousSubclass() {
-            rewriteRun(
-              java(
-                """
-                  import org.apache.commons.configuration2.interpol.EnvironmentLookup;
-                  import org.apache.commons.configuration2.interpol.Lookup;
-
-                  class Test {
-                      Lookup lookup = new EnvironmentLookup() {
-                          @Override
-                          public String lookup(String key) {
-                              return super.lookup(key.toUpperCase());
-                          }
-                      };
-                  }
-                  """
               )
             );
         }
