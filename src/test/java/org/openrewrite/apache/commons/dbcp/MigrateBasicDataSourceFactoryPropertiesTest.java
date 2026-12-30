@@ -86,6 +86,7 @@ class MigrateBasicDataSourceFactoryPropertiesTest implements RewriteTest {
     @Nested
     class NoChange {
 
+        /// Keys in a file of placeholders are the application's own, and `${maxActive}` would no longer resolve.
         @Test
         void propertiesFileTheFactoryClassDoesNotName() {
             rewriteRun(

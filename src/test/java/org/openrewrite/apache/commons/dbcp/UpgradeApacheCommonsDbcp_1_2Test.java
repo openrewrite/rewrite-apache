@@ -687,66 +687,6 @@ class UpgradeApacheCommonsDbcp_1_2Test implements RewriteTest {
               )
             );
         }
-
-        /// Keys in a file of placeholders are the application's own, and `${maxActive}` would no longer resolve.
-        @Test
-        void propertiesTheFactoryIsNotGiven() {
-            runInProject(
-              spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
-              dbcpPom(),
-              //language=java
-              java(
-                """
-                  import org.apache.commons.dbcp.BasicDataSourceFactory;
-
-                  import javax.sql.DataSource;
-                  import java.util.Properties;
-
-                  class Pool {
-                      DataSource dataSource() throws Exception {
-                          Properties properties = new Properties();
-                          properties.load(Pool.class.getResourceAsStream("/dbcp.properties"));
-                          return BasicDataSourceFactory.createDataSource(properties);
-                      }
-                  }
-                  """,
-                """
-                  import org.apache.commons.dbcp2.BasicDataSourceFactory;
-
-                  import javax.sql.DataSource;
-                  import java.util.Properties;
-
-                  class Pool {
-                      DataSource dataSource() throws Exception {
-                          Properties properties = new Properties();
-                          properties.load(Pool.class.getResourceAsStream("/dbcp.properties"));
-                          return BasicDataSourceFactory.createDataSource(properties);
-                      }
-                  }
-                  """
-              ),
-              //language=java
-              java(
-                """
-                  import java.util.Properties;
-
-                  class Settings {
-                      Properties settings() throws Exception {
-                          Properties properties = new Properties();
-                          properties.load(Settings.class.getResourceAsStream("/jdbc.properties"));
-                          return properties;
-                      }
-                  }
-                  """
-              ),
-              properties(
-                """
-                  maxActive=20
-                  """,
-                spec -> spec.path("src/main/resources/jdbc.properties")
-              )
-            );
-        }
     }
 
     @Nested
