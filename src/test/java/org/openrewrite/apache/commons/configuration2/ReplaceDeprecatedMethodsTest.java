@@ -19,13 +19,16 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.InMemoryExecutionContext;
+import org.openrewrite.groovy.GroovyParser;
 import org.openrewrite.java.JavaParser;
+import org.openrewrite.kotlin.KotlinParser;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
-import org.openrewrite.test.SourceSpecs;
 
+import static org.openrewrite.groovy.Assertions.groovy;
 import static org.openrewrite.java.Assertions.java;
 import static org.openrewrite.java.Assertions.mavenProject;
+import static org.openrewrite.kotlin.Assertions.kotlin;
 import static org.openrewrite.maven.Assertions.pomXml;
 
 class ReplaceDeprecatedMethodsTest implements RewriteTest {
@@ -34,28 +37,8 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
     public void defaults(RecipeSpec spec) {
         spec
           .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "commons-configuration2"))
+          .parser(KotlinParser.builder().classpathFromResources(new InMemoryExecutionContext(), "commons-configuration2"))
           .recipeFromResources("org.openrewrite.apache.commons.configuration2.ReplaceDeprecatedMethods");
-    }
-
-    private static SourceSpecs commonsConfiguration(String version, SourceSpecs... sources) {
-        SourceSpecs[] all = new SourceSpecs[sources.length + 1];
-        all[0] = pomXml(
-          """
-            <project>
-                <groupId>com.example</groupId>
-                <artifactId>app</artifactId>
-                <version>1</version>
-                <dependencies>
-                    <dependency>
-                        <groupId>org.apache.commons</groupId>
-                        <artifactId>commons-configuration2</artifactId>
-                        <version>%s</version>
-                    </dependency>
-                </dependencies>
-            </project>
-            """.formatted(version));
-        System.arraycopy(sources, 0, all, 1, sources.length);
-        return mavenProject("app", all);
     }
 
     @DocumentExample
@@ -109,6 +92,66 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
     }
 
     @Test
+    void assignment() {
+        rewriteRun(
+          java(
+            """
+              import org.apache.commons.configuration2.interpol.EnvironmentLookup;
+              import org.apache.commons.configuration2.interpol.Lookup;
+
+              class Test {
+                  Lookup lookup;
+
+                  Test() {
+                      this.lookup = new EnvironmentLookup();
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.configuration2.interpol.DefaultLookups;
+              import org.apache.commons.configuration2.interpol.Lookup;
+
+              class Test {
+                  Lookup lookup;
+
+                  Test() {
+                      this.lookup = DefaultLookups.ENVIRONMENT.getLookup();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void kotlinLookups() {
+        rewriteRun(
+          kotlin(
+            """
+              import org.apache.commons.configuration2.interpol.ConfigurationInterpolator
+              import org.apache.commons.configuration2.interpol.EnvironmentLookup
+
+              class Test {
+                  fun register(interpolator: ConfigurationInterpolator) {
+                      interpolator.registerLookup("env", EnvironmentLookup())
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.configuration2.interpol.ConfigurationInterpolator
+              import org.apache.commons.configuration2.interpol.DefaultLookups
+
+              class Test {
+                  fun register(interpolator: ConfigurationInterpolator) {
+                      interpolator.registerLookup("env", DefaultLookups.ENVIRONMENT.getLookup())
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void dataSource() {
         rewriteRun(
           java(
@@ -141,7 +184,23 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
     @Test
     void blankLinesBefore() {
         rewriteRun(
-          commonsConfiguration("2.15.1",
+          mavenProject("app",
+            pomXml(
+              """
+                <project>
+                    <groupId>com.example</groupId>
+                    <artifactId>app</artifactId>
+                    <version>1</version>
+                    <dependencies>
+                        <dependency>
+                            <groupId>org.apache.commons</groupId>
+                            <artifactId>commons-configuration2</artifactId>
+                            <version>2.15.1</version>
+                        </dependency>
+                    </dependencies>
+                </project>
+                """
+            ),
             java(
               """
                 import org.apache.commons.configuration2.PropertiesConfigurationLayout;
@@ -174,7 +233,23 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
         @Test
         void blankLinesBefore28() {
             rewriteRun(
-              commonsConfiguration("2.7",
+              mavenProject("app",
+                pomXml(
+                  """
+                    <project>
+                        <groupId>com.example</groupId>
+                        <artifactId>app</artifactId>
+                        <version>1</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.commons</groupId>
+                                <artifactId>commons-configuration2</artifactId>
+                                <version>2.7</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                ),
                 java(
                   """
                     import org.apache.commons.configuration2.PropertiesConfigurationLayout;
@@ -212,6 +287,78 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
             );
         }
 
+        @Test
+        void kotlinExtensionFunctionExpectingEnvironmentLookup() {
+            rewriteRun(
+              kotlin(
+                """
+                  import org.apache.commons.configuration2.interpol.EnvironmentLookup
+                  import org.apache.commons.configuration2.interpol.Lookup
+
+                  fun Lookup.orElse(fallback: EnvironmentLookup, key: String) = lookup(key) ?: fallback.lookup(key)
+
+                  class Test {
+                      fun find(lookup: Lookup) {
+                          lookup.orElse(EnvironmentLookup(), "key")
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void kotlinSmartCastAfterAssignment() {
+            rewriteRun(
+              kotlin(
+                """
+                  import org.apache.commons.configuration2.interpol.EnvironmentLookup
+                  import org.apache.commons.configuration2.interpol.Lookup
+
+                  fun home(): String? {
+                      var lookup: Lookup
+                      lookup = EnvironmentLookup()
+                      return lookup.lookup("HOME")
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void groovyScriptReturn() {
+            rewriteRun(
+              spec -> spec.parser(GroovyParser.builder()
+                .classpath(JavaParser.dependenciesFromResources(new InMemoryExecutionContext(), "commons-configuration2"))),
+              groovy(
+                """
+                  import org.apache.commons.configuration2.interpol.EnvironmentLookup
+
+                  return new EnvironmentLookup()
+                  """
+              )
+            );
+        }
+
+        @Test
+        void expectsObject() {
+            rewriteRun(
+              java(
+                """
+                  import org.apache.commons.configuration2.interpol.EnvironmentLookup;
+
+                  import java.util.Set;
+
+                  class Test {
+                      void register(Set<Object> lookups) {
+                          lookups.add(new EnvironmentLookup());
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
         /// From 2.4 on, `DefaultLookups.ENVIRONMENT.getLookup()` can't be cast to an `EnvironmentLookup`.
         @Test
         void castToEnvironmentLookup() {
@@ -219,12 +366,78 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
               java(
                 """
                   import org.apache.commons.configuration2.interpol.EnvironmentLookup;
+                  import org.apache.commons.configuration2.interpol.Lookup;
 
                   class Test {
+                      Lookup lookup = new EnvironmentLookup();
+
                       String home() {
-                          Object lookup = new EnvironmentLookup();
                           return ((EnvironmentLookup) lookup).lookup("HOME");
                       }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void instanceOfSystemPropertiesLookup() {
+            rewriteRun(
+              java(
+                """
+                  import org.apache.commons.configuration2.interpol.Lookup;
+                  import org.apache.commons.configuration2.interpol.SystemPropertiesLookup;
+
+                  class Test {
+                      Lookup lookup = new SystemPropertiesLookup();
+
+                      boolean isSystem() {
+                          return lookup instanceof SystemPropertiesLookup;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void lambdaReturningEnvironmentLookup() {
+            rewriteRun(
+              java(
+                """
+                  import org.apache.commons.configuration2.interpol.EnvironmentLookup;
+                  import org.apache.commons.configuration2.interpol.Lookup;
+
+                  import java.util.function.Supplier;
+
+                  class Test {
+                      Lookup lookup() {
+                          Supplier<EnvironmentLookup> supplier = () -> {
+                              return new EnvironmentLookup();
+                          };
+                          return supplier.get();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void anonymousSubclass() {
+            rewriteRun(
+              java(
+                """
+                  import org.apache.commons.configuration2.interpol.EnvironmentLookup;
+                  import org.apache.commons.configuration2.interpol.Lookup;
+
+                  class Test {
+                      Lookup lookup = new EnvironmentLookup() {
+                          @Override
+                          public String lookup(String key) {
+                              return super.lookup(key.toUpperCase());
+                          }
+                      };
                   }
                   """
               )

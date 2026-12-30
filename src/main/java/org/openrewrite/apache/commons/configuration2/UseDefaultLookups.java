@@ -23,12 +23,14 @@ import org.openrewrite.ExecutionContext;
 import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
+import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.tree.*;
+import org.openrewrite.marker.SearchResult;
 
 import java.util.List;
 
@@ -55,32 +57,21 @@ public class UseDefaultLookups extends Recipe {
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
         return Preconditions.check(
-                Preconditions.or(new UsesMethod<>(NEW_ENVIRONMENT_LOOKUP), new UsesMethod<>(NEW_SYSTEM_PROPERTIES_LOOKUP)),
+                Preconditions.and(
+                        Preconditions.or(new UsesMethod<>(NEW_ENVIRONMENT_LOOKUP), new UsesMethod<>(NEW_SYSTEM_PROPERTIES_LOOKUP)),
+                        Preconditions.not(new DependsOnLookupClass())),
                 new JavaVisitor<ExecutionContext>() {
                     @Override
                     public J visitNewClass(J.NewClass newClass, ExecutionContext ctx) {
-                        J j = super.visitNewClass(newClass, ctx);
-                        if (!(j instanceof J.NewClass)) {
-                            return j;
-                        }
-                        J.NewClass n = (J.NewClass) j;
-                        String constant;
-                        String lookupClass;
-                        if (NEW_ENVIRONMENT_LOOKUP.matches(n)) {
-                            constant = "ENVIRONMENT";
-                            lookupClass = ENVIRONMENT_LOOKUP;
-                        } else if (NEW_SYSTEM_PROPERTIES_LOOKUP.matches(n)) {
-                            constant = "SYSTEM_PROPERTIES";
-                            lookupClass = SYSTEM_PROPERTIES_LOOKUP;
-                        } else {
+                        J.NewClass n = (J.NewClass) super.visitNewClass(newClass, ctx);
+                        boolean environment = NEW_ENVIRONMENT_LOOKUP.matches(n);
+                        if (!environment && !NEW_SYSTEM_PROPERTIES_LOOKUP.matches(n) || n.getBody() != null ||
+                            !TypeUtils.isOfClassType(expectedType(getCursor().getParentTreeCursor(), n), LOOKUP)) {
                             return n;
                         }
-                        if (n.getBody() != null || !TypeUtils.isOfClassType(expectedType(getCursor().getParentTreeCursor(), n), LOOKUP)) {
-                            return n;
-                        }
-                        maybeRemoveImport(lookupClass);
+                        maybeRemoveImport(environment ? ENVIRONMENT_LOOKUP : SYSTEM_PROPERTIES_LOOKUP);
                         maybeAddImport(DEFAULT_LOOKUPS);
-                        return JavaTemplate.builder("DefaultLookups." + constant + ".getLookup()")
+                        return JavaTemplate.builder("DefaultLookups." + (environment ? "ENVIRONMENT" : "SYSTEM_PROPERTIES") + ".getLookup()")
                                 .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "commons-configuration2"))
                                 .imports(DEFAULT_LOOKUPS)
                                 .build()
@@ -97,22 +88,24 @@ public class UseDefaultLookups extends Recipe {
                                 return null;
                             }
                             List<JavaType> parameters = method.getParameterTypes();
-                            if (index < parameters.size() - 1 || index == parameters.size() - 1 && !method.hasFlags(Flag.Varargs)) {
-                                return parameters.get(index);
+                            // The parameters of a Kotlin extension function start with its receiver, which is not an argument
+                            if (parameters.size() != call.getArguments().size() ||
+                                index == parameters.size() - 1 && method.hasFlags(Flag.Varargs)) {
+                                return null;
                             }
-                            return null;
+                            return parameters.get(index);
                         }
-                        if (tree instanceof J.VariableDeclarations.NamedVariable &&
-                            ((J.VariableDeclarations.NamedVariable) tree).getInitializer() == n) {
+                        if (tree instanceof J.VariableDeclarations.NamedVariable) {
                             return ((J.VariableDeclarations.NamedVariable) tree).getType();
                         }
-                        if (tree instanceof J.Assignment && ((J.Assignment) tree).getAssignment() == n) {
+                        // Kotlin and Groovy narrow a variable to the type assigned to it, so only Java expects the declared type
+                        if (tree instanceof J.Assignment && parent.firstEnclosing(J.CompilationUnit.class) != null) {
                             return ((J.Assignment) tree).getVariable().getType();
                         }
                         if (tree instanceof J.Return) {
                             Object enclosing = parent.dropParentUntil(t -> t instanceof J.MethodDeclaration ||
                                                                            t instanceof J.Lambda ||
-                                                                           t instanceof J.ClassDeclaration).getValue();
+                                                                           t instanceof JavaSourceFile).getValue();
                             if (enclosing instanceof J.MethodDeclaration && ((J.MethodDeclaration) enclosing).getMethodType() != null) {
                                 return ((J.MethodDeclaration) enclosing).getMethodType().getReturnType();
                             }
@@ -120,5 +113,25 @@ public class UseDefaultLookups extends Recipe {
                         return null;
                     }
                 });
+    }
+
+    /// Finds casts to and `instanceof` checks for the lookup classes, which the lookups of `DefaultLookups` would fail.
+    private static class DependsOnLookupClass extends JavaIsoVisitor<ExecutionContext> {
+        @Override
+        public J.TypeCast visitTypeCast(J.TypeCast typeCast, ExecutionContext ctx) {
+            J.TypeCast t = super.visitTypeCast(typeCast, ctx);
+            return isLookupClass(t.getType()) ? SearchResult.found(t) : t;
+        }
+
+        @Override
+        public J.InstanceOf visitInstanceOf(J.InstanceOf instanceOf, ExecutionContext ctx) {
+            J.InstanceOf i = super.visitInstanceOf(instanceOf, ctx);
+            return i.getClazz() instanceof TypedTree && isLookupClass(((TypedTree) i.getClazz()).getType()) ?
+                    SearchResult.found(i) : i;
+        }
+
+        private static boolean isLookupClass(@Nullable JavaType type) {
+            return TypeUtils.isOfClassType(type, ENVIRONMENT_LOOKUP) || TypeUtils.isOfClassType(type, SYSTEM_PROPERTIES_LOOKUP);
+        }
     }
 }
