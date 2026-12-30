@@ -1,0 +1,149 @@
+#
+# Copyright 2026 the original author or authors.
+# <p>
+# Licensed under the Moderne Source Available License (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+# <p>
+# https://docs.moderne.io/licensing/moderne-source-available-license
+# <p>
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+########################################################################################################################
+# Apache Commons Compress
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.compress.ReplaceDeprecatedMethods
+displayName: Replace deprecated Commons Compress APIs
+description: >-
+  Replace uses of deprecated Apache Commons Compress APIs that have a direct replacement in the JDK or in Commons
+  Compress itself.
+tags:
+  - apache
+  - commons
+  - compress
+recipeList:
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: org.apache.commons.compress.utils.Charsets.ISO_8859_1
+      fullyQualifiedConstantName: java.nio.charset.StandardCharsets.ISO_8859_1
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: org.apache.commons.compress.utils.Charsets.US_ASCII
+      fullyQualifiedConstantName: java.nio.charset.StandardCharsets.US_ASCII
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: org.apache.commons.compress.utils.Charsets.UTF_16
+      fullyQualifiedConstantName: java.nio.charset.StandardCharsets.UTF_16
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: org.apache.commons.compress.utils.Charsets.UTF_16BE
+      fullyQualifiedConstantName: java.nio.charset.StandardCharsets.UTF_16BE
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: org.apache.commons.compress.utils.Charsets.UTF_16LE
+      fullyQualifiedConstantName: java.nio.charset.StandardCharsets.UTF_16LE
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: org.apache.commons.compress.utils.Charsets.UTF_8
+      fullyQualifiedConstantName: java.nio.charset.StandardCharsets.UTF_8
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: org.apache.commons.compress.utils.ArchiveUtils isEqual(byte[], byte[])
+      replacement: Arrays.equals(buffer1, buffer2)
+      imports:
+        - java.util.Arrays
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: org.apache.commons.compress.archivers.zip.ZipUtil signedByteToUnsignedInt(byte)
+      replacement: Byte.toUnsignedInt(b)
+  - org.openrewrite.apache.commons.compress.ReplaceDeprecatedMethods_1_25
+  - org.openrewrite.apache.commons.compress.ReplaceDeprecatedMethods_1_26
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.compress.ReplaceDeprecatedMethods_1_25
+displayName: Replace deprecated methods in Commons Compress 1.25 and later
+description: >-
+  Replace calls to the `Filename` methods that Apache Commons Compress 1.25 deprecated with the `FileName` methods it
+  added in their place, such as `GzipUtils.getCompressedFilename(String)` with `GzipUtils.getCompressedFileName(String)`.
+tags:
+  - apache
+  - commons
+  - compress
+preconditions:
+  - org.openrewrite.java.dependencies.search.ModuleHasDependency:
+      groupIdPattern: org.apache.commons
+      artifactIdPattern: commons-compress
+      version: "[1.25,)"
+recipeList:
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: org.apache.commons.compress.compressors.gzip.GzipParameters getFilename()
+      newMethodName: getFileName
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: org.apache.commons.compress.compressors.gzip.GzipParameters setFilename(String)
+      newMethodName: setFileName
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: org.apache.commons.compress.compressors..*Util* getCompressedFilename(String)
+      newMethodName: getCompressedFileName
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: org.apache.commons.compress.compressors..*Util* getUncompressedFilename(String)
+      newMethodName: getUncompressedFileName
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: org.apache.commons.compress.compressors..*Util* isCompressedFilename(String)
+      newMethodName: isCompressedFileName
+      matchOverrides: true
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.compress.ReplaceDeprecatedMethods_1_26
+displayName: Replace deprecated constants in Commons Compress 1.26 and later
+description: >-
+  Replace the Apache Commons Compress `CharsetNames` constants with the name of the matching `StandardCharsets`
+  constant, such as `StandardCharsets.UTF_8.name()`.
+tags:
+  - apache
+  - commons
+  - compress
+# Before 1.26 these are compile-time constants, which annotations and `case` labels can refer to
+preconditions:
+  - org.openrewrite.java.dependencies.search.ModuleHasDependency:
+      groupIdPattern: org.apache.commons
+      artifactIdPattern: commons-compress
+      version: "[1.26,)"
+recipeList:
+  - org.openrewrite.java.ChangeStaticFieldToMethod:
+      oldClassName: org.apache.commons.compress.utils.CharsetNames
+      oldFieldName: ISO_8859_1
+      newClassName: java.nio.charset.StandardCharsets
+      newTarget: ISO_8859_1
+      newMethodName: name
+  - org.openrewrite.java.ChangeStaticFieldToMethod:
+      oldClassName: org.apache.commons.compress.utils.CharsetNames
+      oldFieldName: US_ASCII
+      newClassName: java.nio.charset.StandardCharsets
+      newTarget: US_ASCII
+      newMethodName: name
+  - org.openrewrite.java.ChangeStaticFieldToMethod:
+      oldClassName: org.apache.commons.compress.utils.CharsetNames
+      oldFieldName: UTF_16
+      newClassName: java.nio.charset.StandardCharsets
+      newTarget: UTF_16
+      newMethodName: name
+  - org.openrewrite.java.ChangeStaticFieldToMethod:
+      oldClassName: org.apache.commons.compress.utils.CharsetNames
+      oldFieldName: UTF_16BE
+      newClassName: java.nio.charset.StandardCharsets
+      newTarget: UTF_16BE
+      newMethodName: name
+  - org.openrewrite.java.ChangeStaticFieldToMethod:
+      oldClassName: org.apache.commons.compress.utils.CharsetNames
+      oldFieldName: UTF_16LE
+      newClassName: java.nio.charset.StandardCharsets
+      newTarget: UTF_16LE
+      newMethodName: name
+  - org.openrewrite.java.ChangeStaticFieldToMethod:
+      oldClassName: org.apache.commons.compress.utils.CharsetNames
+      oldFieldName: UTF_8
+      newClassName: java.nio.charset.StandardCharsets
+      newTarget: UTF_8
+      newMethodName: name

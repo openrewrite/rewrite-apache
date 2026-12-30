@@ -51,6 +51,11 @@ packageName: org.openrewrite.apache.commons.codec
 description: Recipes for [Apache Commons Codec](https://commons.apache.org/proper/commons-codec/) migrations.
 ---
 type: specs.openrewrite.org/v1beta/category
+name: Commons Compress
+packageName: org.openrewrite.apache.commons.compress
+description: Recipes for [Apache Commons Compress](https://commons.apache.org/proper/commons-compress/) migrations.
+---
+type: specs.openrewrite.org/v1beta/category
 name: Commons IO
 packageName: org.openrewrite.apache.commons.io
 description: Recipes for [Apache Commons IO](https://commons.apache.org/proper/commons-io/) migrations.
@@ -79,6 +84,11 @@ type: specs.openrewrite.org/v1beta/category
 name: Commons Math
 packageName: org.openrewrite.apache.commons.math
 description: Recipes for [Apache Commons Math](https://commons.apache.org/proper/commons-math/) migrations.
+---
+type: specs.openrewrite.org/v1beta/category
+name: Commons VFS
+packageName: org.openrewrite.apache.commons.vfs2
+description: Recipes for [Apache Commons VFS](https://commons.apache.org/proper/commons-vfs/) migrations.
 ---
 type: specs.openrewrite.org/v1beta/category
 name: Apache PDFBox
