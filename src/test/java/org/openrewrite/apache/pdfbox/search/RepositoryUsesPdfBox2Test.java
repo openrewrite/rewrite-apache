@@ -358,5 +358,31 @@ class RepositoryUsesPdfBox2Test implements RewriteTest {
               )
             );
         }
+
+        @Test
+        void pdfBox2OnlyThroughLibrary() {
+            rewriteRun(
+              mavenProject("example",
+                //language=xml
+                pomXml(
+                  """
+                    <project>
+                        <modelVersion>4.0.0</modelVersion>
+                        <groupId>org.example</groupId>
+                        <artifactId>example</artifactId>
+                        <version>1.0.0</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>com.openhtmltopdf</groupId>
+                                <artifactId>openhtmltopdf-pdfbox</artifactId>
+                                <version>1.0.10</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                )
+              )
+            );
+        }
     }
 }
