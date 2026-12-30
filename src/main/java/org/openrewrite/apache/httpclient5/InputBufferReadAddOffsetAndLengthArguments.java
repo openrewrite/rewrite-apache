@@ -32,7 +32,6 @@ import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.TextComment;
 import org.openrewrite.marker.Markers;
 
-import static java.util.Objects.requireNonNull;
 
 @EqualsAndHashCode(callSuper = false)
 @Value
@@ -53,14 +52,14 @@ public class InputBufferReadAddOffsetAndLengthArguments extends Recipe {
                 if (READ_MATCHER.matches(m)) {
                     Expression firstArg = m.getArguments().get(0);
                     JavaTemplate after = JavaTemplate
-                            .builder("#{any(org.apache.hc.core5.http.nio.support.classic.SharedInputBuffer)}.read(#{any(byte[])}, 0, #{any(byte[])}.length)")
+                            .builder("#{any(byte[])}, 0, #{any(byte[])}.length")
                             .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "httpcore5"))
                             .build();
                     if (new RepeatableByteArrayArgumentMatcher().matches(firstArg)) {
-                        return after.apply(getCursor(), m.getCoordinates().replace(), requireNonNull(m.getSelect()), firstArg, firstArg);
+                        return after.apply(getCursor(), m.getCoordinates().replaceArguments(), firstArg, firstArg);
                     }
                     if (new NonRepeatableByteArrayArgumentMatcher().matches(firstArg)) {
-                        return after.apply(getCursor(), m.getCoordinates().replace(), requireNonNull(m.getSelect()), firstArg, firstArg)
+                        return after.apply(getCursor(), m.getCoordinates().replaceArguments(), firstArg, firstArg)
                                 .withComments(ListUtils.concat(m.getComments(),
                                         new TextComment(true, " TODO: Please check that repeated obtaining of byte[] is safe here ", m.getPrefix().getWhitespace(), Markers.EMPTY)));
                     }
