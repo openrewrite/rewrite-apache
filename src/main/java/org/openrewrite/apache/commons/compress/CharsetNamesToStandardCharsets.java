@@ -91,7 +91,7 @@ public class CharsetNamesToStandardCharsets extends Recipe {
                     parent = child.getParentTreeCursor();
                 }
                 if (parent.getValue() instanceof J.Case) {
-                    return ((J.Case) parent.getValue()).getCaseLabels().contains((J) child.getValue());
+                    return ((J.Case) parent.getValue()).getCaseLabels().contains(child.getValue());
                 }
                 if (parent.getValue() instanceof J.VariableDeclarations.NamedVariable) {
                     JavaType.Variable variableType = ((J.VariableDeclarations.NamedVariable) parent.getValue()).getVariableType();
