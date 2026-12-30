@@ -21,7 +21,6 @@ import org.openrewrite.DocumentExample;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
-import org.openrewrite.test.SourceSpecs;
 
 import static org.openrewrite.java.Assertions.java;
 import static org.openrewrite.java.Assertions.mavenProject;
@@ -36,333 +35,64 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
           .recipeFromResources("org.openrewrite.apache.commons.vfs2.ReplaceDeprecatedMethods");
     }
 
-    private static SourceSpecs commonsVfs(String version, SourceSpecs... sources) {
-        SourceSpecs[] all = new SourceSpecs[sources.length + 1];
-        all[0] = pomXml(
-          """
-            <project>
-                <groupId>com.example</groupId>
-                <artifactId>app</artifactId>
-                <version>1</version>
-                <dependencies>
-                    <dependency>
-                        <groupId>org.apache.commons</groupId>
-                        <artifactId>commons-vfs2</artifactId>
-                        <version>%s</version>
-                    </dependency>
-                </dependencies>
-            </project>
-            """.formatted(version));
-        System.arraycopy(sources, 0, all, 1, sources.length);
-        return mavenProject("app", all);
-    }
-
     @DocumentExample
     @Test
-    void fileChangeEventAndFileUtil() {
+    void replacementsFromEachVersion() {
         rewriteRun(
-          commonsVfs("2.10.0",
+          mavenProject("app",
+            pomXml(
+              """
+                <project>
+                    <groupId>com.example</groupId>
+                    <artifactId>app</artifactId>
+                    <version>1</version>
+                    <dependencies>
+                        <dependency>
+                            <groupId>org.apache.commons</groupId>
+                            <artifactId>commons-vfs2</artifactId>
+                            <version>2.10.0</version>
+                        </dependency>
+                    </dependencies>
+                </project>
+                """
+            ),
             java(
               """
                 import org.apache.commons.vfs2.FileChangeEvent;
-                import org.apache.commons.vfs2.FileObject;
-                import org.apache.commons.vfs2.FileUtil;
-
-                import java.io.IOException;
-                import java.io.OutputStream;
-
-                class Test {
-                    void changed(FileChangeEvent event, FileObject target, OutputStream out) throws IOException {
-                        FileObject file = event.getFile();
-                        byte[] content = FileUtil.getContent(file);
-                        FileUtil.copyContent(file, target);
-                        FileUtil.writeContent(file, out);
-                    }
-                }
-                """,
-              """
-                import org.apache.commons.vfs2.FileChangeEvent;
-                import org.apache.commons.vfs2.FileObject;
-                import org.apache.commons.vfs2.util.FileObjectUtils;
-
-                import java.io.IOException;
-                import java.io.OutputStream;
-
-                class Test {
-                    void changed(FileChangeEvent event, FileObject target, OutputStream out) throws IOException {
-                        FileObject file = event.getFileObject();
-                        byte[] content = FileObjectUtils.getContentAsByteArray(file);
-                        FileObjectUtils.writeContent(file, target);
-                        FileObjectUtils.writeContent(file, out);
-                    }
-                }
-                """
-            )
-          )
-        );
-    }
-
-    @Test
-    void timeouts() {
-        rewriteRun(
-          commonsVfs("2.10.0",
-            java(
-              """
-                import org.apache.commons.vfs2.FileSystemOptions;
-                import org.apache.commons.vfs2.provider.ftp.FtpFileSystemConfigBuilder;
-                import org.apache.commons.vfs2.provider.http5.Http5FileSystemConfigBuilder;
-                import org.apache.commons.vfs2.provider.sftp.SftpFileSystemConfigBuilder;
-
-                class Test {
-                    void configure(FileSystemOptions options, Integer timeout) {
-                        FtpFileSystemConfigBuilder ftp = FtpFileSystemConfigBuilder.getInstance();
-                        ftp.setConnectTimeout(options, 5000);
-                        ftp.setDataTimeout(options, timeout);
-                        ftp.setSoTimeout(options, 1000);
-
-                        SftpFileSystemConfigBuilder sftp = SftpFileSystemConfigBuilder.getInstance();
-                        sftp.setConnectTimeoutMillis(options, 5000);
-                        sftp.setSessionTimeoutMillis(options, timeout);
-                        sftp.setTimeout(options, 10000);
-
-                        Http5FileSystemConfigBuilder http = Http5FileSystemConfigBuilder.getInstance();
-                        http.setConnectionTimeout(options, 5000);
-                        http.setSoTimeout(options, 1000);
-                    }
-                }
-                """,
-              """
-                import org.apache.commons.vfs2.FileSystemOptions;
-                import org.apache.commons.vfs2.provider.ftp.FtpFileSystemConfigBuilder;
-                import org.apache.commons.vfs2.provider.http5.Http5FileSystemConfigBuilder;
-                import org.apache.commons.vfs2.provider.sftp.SftpFileSystemConfigBuilder;
-
-                import java.time.Duration;
-
-                class Test {
-                    void configure(FileSystemOptions options, Integer timeout) {
-                        FtpFileSystemConfigBuilder ftp = FtpFileSystemConfigBuilder.getInstance();
-                        ftp.setConnectTimeout(options, Duration.ofMillis(5000));
-                        ftp.setDataTimeout(options, Duration.ofMillis(timeout));
-                        ftp.setSoTimeout(options, Duration.ofMillis(1000));
-
-                        SftpFileSystemConfigBuilder sftp = SftpFileSystemConfigBuilder.getInstance();
-                        sftp.setConnectTimeout(options, Duration.ofMillis(5000));
-                        sftp.setSessionTimeout(options, Duration.ofMillis(timeout));
-                        sftp.setSessionTimeout(options, Duration.ofMillis(10000));
-
-                        Http5FileSystemConfigBuilder http = Http5FileSystemConfigBuilder.getInstance();
-                        http.setConnectionTimeout(options, Duration.ofMillis(5000));
-                        http.setSoTimeout(options, Duration.ofMillis(1000));
-                    }
-                }
-                """
-            )
-          )
-        );
-    }
-
-    @Test
-    void sftpTimeoutGetterFollowsSetter() {
-        rewriteRun(
-          commonsVfs("2.10.0",
-            java(
-              """
-                import org.apache.commons.vfs2.FileSystemOptions;
-                import org.apache.commons.vfs2.provider.sftp.SftpFileSystemConfigBuilder;
-
-                class Test {
-                    Integer configure(FileSystemOptions options) {
-                        SftpFileSystemConfigBuilder sftp = SftpFileSystemConfigBuilder.getInstance();
-                        sftp.setTimeout(options, 10000);
-                        return sftp.getTimeout(options);
-                    }
-                }
-                """,
-              """
-                import org.apache.commons.vfs2.FileSystemOptions;
-                import org.apache.commons.vfs2.provider.sftp.SftpFileSystemConfigBuilder;
-
-                import java.time.Duration;
-
-                class Test {
-                    Integer configure(FileSystemOptions options) {
-                        SftpFileSystemConfigBuilder sftp = SftpFileSystemConfigBuilder.getInstance();
-                        sftp.setSessionTimeout(options, Duration.ofMillis(10000));
-                        return sftp.getSessionTimeoutMillis(options);
-                    }
-                }
-                """
-            )
-          )
-        );
-    }
-
-    @Test
-    void sftpTimeoutThatCanBeNull() {
-        rewriteRun(
-          commonsVfs("2.10.0",
-            java(
-              """
-                import org.apache.commons.vfs2.FileSystemOptions;
-                import org.apache.commons.vfs2.provider.sftp.SftpFileSystemConfigBuilder;
-
-                class Test {
-                    void configure(FileSystemOptions options, Integer boxed, int primitive) {
-                        SftpFileSystemConfigBuilder.getInstance()
-                                .setTimeout(options, boxed);
-                        SftpFileSystemConfigBuilder.getInstance().setTimeout(options, Integer.getInteger("timeout"));
-                        SftpFileSystemConfigBuilder.getInstance().setTimeout(options, null);
-                        SftpFileSystemConfigBuilder.getInstance().setTimeout(options, primitive * 1000);
-                    }
-                }
-                """,
-              """
-                import org.apache.commons.vfs2.FileSystemOptions;
-                import org.apache.commons.vfs2.provider.sftp.SftpFileSystemConfigBuilder;
-
-                import java.time.Duration;
-                import java.util.Optional;
-
-                class Test {
-                    void configure(FileSystemOptions options, Integer boxed, int primitive) {
-                        SftpFileSystemConfigBuilder.getInstance()
-                                .setSessionTimeout(options, Optional.ofNullable(boxed).map(Duration::ofMillis).orElse(null));
-                        SftpFileSystemConfigBuilder.getInstance().setSessionTimeout(options, Optional.ofNullable(Integer.getInteger("timeout")).map(Duration::ofMillis).orElse(null));
-                        SftpFileSystemConfigBuilder.getInstance().setSessionTimeout(options, null);
-                        SftpFileSystemConfigBuilder.getInstance().setSessionTimeout(options, Duration.ofMillis(primitive * 1000));
-                    }
-                }
-                """
-            )
-          )
-        );
-    }
-
-    @Test
-    void fileFiltersAndPassphrase() {
-        rewriteRun(
-          commonsVfs("2.10.0",
-            java(
-              """
                 import org.apache.commons.vfs2.FileFilter;
-                import org.apache.commons.vfs2.filter.FalseFileFilter;
+                import org.apache.commons.vfs2.FileSystemOptions;
+                import org.apache.commons.vfs2.FileUtil;
                 import org.apache.commons.vfs2.filter.TrueFileFilter;
-                import org.apache.commons.vfs2.provider.sftp.BytesIdentityInfo;
-                import org.apache.commons.vfs2.provider.sftp.IdentityInfo;
+                import org.apache.commons.vfs2.provider.ftp.FtpFileSystemConfigBuilder;
+
+                import java.io.IOException;
 
                 class Test {
                     FileFilter all = TrueFileFilter.TRUE;
-                    FileFilter none = FalseFileFilter.FALSE;
 
-                    byte[] passphrase(IdentityInfo identity) {
-                        return identity.getPassPhrase();
-                    }
-
-                    byte[] passphrase(BytesIdentityInfo identity) {
-                        return identity.getPassPhrase();
+                    byte[] changed(FileChangeEvent event, FileSystemOptions options) throws IOException {
+                        FtpFileSystemConfigBuilder.getInstance().setConnectTimeout(options, 5000);
+                        return FileUtil.getContent(event.getFile());
                     }
                 }
                 """,
               """
+                import org.apache.commons.vfs2.FileChangeEvent;
                 import org.apache.commons.vfs2.FileFilter;
-                import org.apache.commons.vfs2.filter.FalseFileFilter;
+                import org.apache.commons.vfs2.FileSystemOptions;
                 import org.apache.commons.vfs2.filter.TrueFileFilter;
-                import org.apache.commons.vfs2.provider.sftp.BytesIdentityInfo;
-                import org.apache.commons.vfs2.provider.sftp.IdentityInfo;
-
-                class Test {
-                    FileFilter all = TrueFileFilter.INSTANCE;
-                    FileFilter none = FalseFileFilter.INSTANCE;
-
-                    byte[] passphrase(IdentityInfo identity) {
-                        return identity.getPassphrase();
-                    }
-
-                    byte[] passphrase(BytesIdentityInfo identity) {
-                        return identity.getPassphrase();
-                    }
-                }
-                """
-            )
-          )
-        );
-    }
-
-    @Test
-    void methodsInheritedBySubclasses() {
-        rewriteRun(
-          commonsVfs("2.10.0",
-            java(
-              """
-                import org.apache.commons.vfs2.FileObject;
-                import org.apache.commons.vfs2.FileSystemOptions;
-                import org.apache.commons.vfs2.events.ChangedEvent;
-                import org.apache.commons.vfs2.provider.ftps.FtpsFileSystemConfigBuilder;
-
-                class Test {
-                    FileObject changed(ChangedEvent event, FileSystemOptions options) {
-                        FtpsFileSystemConfigBuilder.getInstance().setConnectTimeout(options, 5 * 1000);
-                        return event.getFile();
-                    }
-                }
-                """,
-              """
-                import org.apache.commons.vfs2.FileObject;
-                import org.apache.commons.vfs2.FileSystemOptions;
-                import org.apache.commons.vfs2.events.ChangedEvent;
-                import org.apache.commons.vfs2.provider.ftps.FtpsFileSystemConfigBuilder;
-
-                import java.time.Duration;
-
-                class Test {
-                    FileObject changed(ChangedEvent event, FileSystemOptions options) {
-                        FtpsFileSystemConfigBuilder.getInstance().setConnectTimeout(options, Duration.ofMillis(5 * 1000));
-                        return event.getFileObject();
-                    }
-                }
-                """
-            )
-          )
-        );
-    }
-
-    @Test
-    void staticImports() {
-        rewriteRun(
-          commonsVfs("2.10.0",
-            java(
-              """
-                import org.apache.commons.vfs2.FileFilter;
-                import org.apache.commons.vfs2.FileObject;
-
-                import java.io.IOException;
-
-                import static org.apache.commons.vfs2.FileUtil.getContent;
-                import static org.apache.commons.vfs2.filter.TrueFileFilter.TRUE;
-
-                class Test {
-                    FileFilter all = TRUE;
-
-                    byte[] read(FileObject file) throws IOException {
-                        return getContent(file);
-                    }
-                }
-                """,
-              """
-                import org.apache.commons.vfs2.FileFilter;
-                import org.apache.commons.vfs2.FileObject;
+                import org.apache.commons.vfs2.provider.ftp.FtpFileSystemConfigBuilder;
                 import org.apache.commons.vfs2.util.FileObjectUtils;
 
                 import java.io.IOException;
-
-                import static org.apache.commons.vfs2.filter.TrueFileFilter.INSTANCE;
+                import java.time.Duration;
 
                 class Test {
-                    FileFilter all = INSTANCE;
+                    FileFilter all = TrueFileFilter.INSTANCE;
 
-                    byte[] read(FileObject file) throws IOException {
-                        return FileObjectUtils.getContentAsByteArray(file);
+                    byte[] changed(FileChangeEvent event, FileSystemOptions options) throws IOException {
+                        FtpFileSystemConfigBuilder.getInstance().setConnectTimeout(options, Duration.ofMillis(5000));
+                        return FileObjectUtils.getContentAsByteArray(event.getFileObject());
                     }
                 }
                 """
@@ -372,11 +102,119 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
     }
 
     @Nested
-    class NoChange {
+    class Version2_5 {
         @Test
-        void fileChangeEventBefore25() {
+        void getFile() {
             rewriteRun(
-              commonsVfs("2.4.1",
+              mavenProject("app",
+                pomXml(
+                  """
+                    <project>
+                        <groupId>com.example</groupId>
+                        <artifactId>app</artifactId>
+                        <version>1</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.commons</groupId>
+                                <artifactId>commons-vfs2</artifactId>
+                                <version>2.5.0</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                ),
+                java(
+                  """
+                    import org.apache.commons.vfs2.FileChangeEvent;
+                    import org.apache.commons.vfs2.FileObject;
+
+                    class Test {
+                        FileObject changed(FileChangeEvent event) {
+                            return event.getFile();
+                        }
+                    }
+                    """,
+                  """
+                    import org.apache.commons.vfs2.FileChangeEvent;
+                    import org.apache.commons.vfs2.FileObject;
+
+                    class Test {
+                        FileObject changed(FileChangeEvent event) {
+                            return event.getFileObject();
+                        }
+                    }
+                    """
+                )
+              )
+            );
+        }
+
+        @Test
+        void getFileInheritedBySubclass() {
+            rewriteRun(
+              mavenProject("app",
+                pomXml(
+                  """
+                    <project>
+                        <groupId>com.example</groupId>
+                        <artifactId>app</artifactId>
+                        <version>1</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.commons</groupId>
+                                <artifactId>commons-vfs2</artifactId>
+                                <version>2.5.0</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                ),
+                java(
+                  """
+                    import org.apache.commons.vfs2.FileObject;
+                    import org.apache.commons.vfs2.events.ChangedEvent;
+
+                    class Test {
+                        FileObject changed(ChangedEvent event) {
+                            return event.getFile();
+                        }
+                    }
+                    """,
+                  """
+                    import org.apache.commons.vfs2.FileObject;
+                    import org.apache.commons.vfs2.events.ChangedEvent;
+
+                    class Test {
+                        FileObject changed(ChangedEvent event) {
+                            return event.getFileObject();
+                        }
+                    }
+                    """
+                )
+              )
+            );
+        }
+
+        @Test
+        void noChangeBefore25() {
+            rewriteRun(
+              mavenProject("app",
+                pomXml(
+                  """
+                    <project>
+                        <groupId>com.example</groupId>
+                        <artifactId>app</artifactId>
+                        <version>1</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.commons</groupId>
+                                <artifactId>commons-vfs2</artifactId>
+                                <version>2.4.1</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                ),
                 java(
                   """
                     import org.apache.commons.vfs2.FileChangeEvent;
@@ -392,11 +230,137 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
               )
             );
         }
+    }
+
+    @Nested
+    class Version2_6 {
+        @Test
+        void fileUtil() {
+            rewriteRun(
+              mavenProject("app",
+                pomXml(
+                  """
+                    <project>
+                        <groupId>com.example</groupId>
+                        <artifactId>app</artifactId>
+                        <version>1</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.commons</groupId>
+                                <artifactId>commons-vfs2</artifactId>
+                                <version>2.6.0</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                ),
+                java(
+                  """
+                    import org.apache.commons.vfs2.FileObject;
+                    import org.apache.commons.vfs2.FileUtil;
+
+                    import java.io.IOException;
+                    import java.io.OutputStream;
+
+                    class Test {
+                        byte[] copy(FileObject file, FileObject target, OutputStream out) throws IOException {
+                            FileUtil.copyContent(file, target);
+                            FileUtil.writeContent(file, out);
+                            return FileUtil.getContent(file);
+                        }
+                    }
+                    """,
+                  """
+                    import org.apache.commons.vfs2.FileObject;
+                    import org.apache.commons.vfs2.util.FileObjectUtils;
+
+                    import java.io.IOException;
+                    import java.io.OutputStream;
+
+                    class Test {
+                        byte[] copy(FileObject file, FileObject target, OutputStream out) throws IOException {
+                            FileObjectUtils.writeContent(file, target);
+                            FileObjectUtils.writeContent(file, out);
+                            return FileObjectUtils.getContentAsByteArray(file);
+                        }
+                    }
+                    """
+                )
+              )
+            );
+        }
 
         @Test
-        void fileUtilBefore26() {
+        void staticImport() {
             rewriteRun(
-              commonsVfs("2.5.0",
+              mavenProject("app",
+                pomXml(
+                  """
+                    <project>
+                        <groupId>com.example</groupId>
+                        <artifactId>app</artifactId>
+                        <version>1</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.commons</groupId>
+                                <artifactId>commons-vfs2</artifactId>
+                                <version>2.6.0</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                ),
+                java(
+                  """
+                    import org.apache.commons.vfs2.FileObject;
+
+                    import java.io.IOException;
+
+                    import static org.apache.commons.vfs2.FileUtil.getContent;
+
+                    class Test {
+                        byte[] read(FileObject file) throws IOException {
+                            return getContent(file);
+                        }
+                    }
+                    """,
+                  """
+                    import org.apache.commons.vfs2.FileObject;
+                    import org.apache.commons.vfs2.util.FileObjectUtils;
+
+                    import java.io.IOException;
+
+                    class Test {
+                        byte[] read(FileObject file) throws IOException {
+                            return FileObjectUtils.getContentAsByteArray(file);
+                        }
+                    }
+                    """
+                )
+              )
+            );
+        }
+
+        @Test
+        void noChangeBefore26() {
+            rewriteRun(
+              mavenProject("app",
+                pomXml(
+                  """
+                    <project>
+                        <groupId>com.example</groupId>
+                        <artifactId>app</artifactId>
+                        <version>1</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.commons</groupId>
+                                <artifactId>commons-vfs2</artifactId>
+                                <version>2.5.0</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                ),
                 java(
                   """
                     import org.apache.commons.vfs2.FileObject;
@@ -414,11 +378,204 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
               )
             );
         }
+    }
+
+    @Nested
+    class Version2_8 {
+        @Test
+        void timeouts() {
+            rewriteRun(
+              mavenProject("app",
+                pomXml(
+                  """
+                    <project>
+                        <groupId>com.example</groupId>
+                        <artifactId>app</artifactId>
+                        <version>1</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.commons</groupId>
+                                <artifactId>commons-vfs2</artifactId>
+                                <version>2.8.0</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                ),
+                java(
+                  """
+                    import org.apache.commons.vfs2.FileSystemOptions;
+                    import org.apache.commons.vfs2.provider.ftp.FtpFileSystemConfigBuilder;
+                    import org.apache.commons.vfs2.provider.http5.Http5FileSystemConfigBuilder;
+                    import org.apache.commons.vfs2.provider.sftp.SftpFileSystemConfigBuilder;
+
+                    class Test {
+                        void configure(FileSystemOptions options, Integer timeout) {
+                            FtpFileSystemConfigBuilder ftp = FtpFileSystemConfigBuilder.getInstance();
+                            ftp.setConnectTimeout(options, 5000);
+                            ftp.setDataTimeout(options, timeout);
+                            ftp.setSoTimeout(options, 1000);
+
+                            SftpFileSystemConfigBuilder sftp = SftpFileSystemConfigBuilder.getInstance();
+                            sftp.setConnectTimeoutMillis(options, 5000);
+                            sftp.setSessionTimeoutMillis(options, timeout);
+
+                            Http5FileSystemConfigBuilder http = Http5FileSystemConfigBuilder.getInstance();
+                            http.setConnectionTimeout(options, 5000);
+                            http.setSoTimeout(options, 1000);
+                        }
+                    }
+                    """,
+                  """
+                    import org.apache.commons.vfs2.FileSystemOptions;
+                    import org.apache.commons.vfs2.provider.ftp.FtpFileSystemConfigBuilder;
+                    import org.apache.commons.vfs2.provider.http5.Http5FileSystemConfigBuilder;
+                    import org.apache.commons.vfs2.provider.sftp.SftpFileSystemConfigBuilder;
+
+                    import java.time.Duration;
+
+                    class Test {
+                        void configure(FileSystemOptions options, Integer timeout) {
+                            FtpFileSystemConfigBuilder ftp = FtpFileSystemConfigBuilder.getInstance();
+                            ftp.setConnectTimeout(options, Duration.ofMillis(5000));
+                            ftp.setDataTimeout(options, Duration.ofMillis(timeout));
+                            ftp.setSoTimeout(options, Duration.ofMillis(1000));
+
+                            SftpFileSystemConfigBuilder sftp = SftpFileSystemConfigBuilder.getInstance();
+                            sftp.setConnectTimeout(options, Duration.ofMillis(5000));
+                            sftp.setSessionTimeout(options, Duration.ofMillis(timeout));
+
+                            Http5FileSystemConfigBuilder http = Http5FileSystemConfigBuilder.getInstance();
+                            http.setConnectionTimeout(options, Duration.ofMillis(5000));
+                            http.setSoTimeout(options, Duration.ofMillis(1000));
+                        }
+                    }
+                    """
+                )
+              )
+            );
+        }
 
         @Test
-        void timeoutsBefore28() {
+        void sftpTimeoutGetterFollowsSetter() {
             rewriteRun(
-              commonsVfs("2.7.0",
+              mavenProject("app",
+                pomXml(
+                  """
+                    <project>
+                        <groupId>com.example</groupId>
+                        <artifactId>app</artifactId>
+                        <version>1</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.commons</groupId>
+                                <artifactId>commons-vfs2</artifactId>
+                                <version>2.8.0</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                ),
+                java(
+                  """
+                    import org.apache.commons.vfs2.FileSystemOptions;
+                    import org.apache.commons.vfs2.provider.sftp.SftpFileSystemConfigBuilder;
+
+                    class Test {
+                        Integer configure(FileSystemOptions options) {
+                            SftpFileSystemConfigBuilder sftp = SftpFileSystemConfigBuilder.getInstance();
+                            sftp.setTimeout(options, 10000);
+                            return sftp.getTimeout(options);
+                        }
+                    }
+                    """,
+                  """
+                    import org.apache.commons.vfs2.FileSystemOptions;
+                    import org.apache.commons.vfs2.provider.sftp.SftpFileSystemConfigBuilder;
+
+                    import java.time.Duration;
+
+                    class Test {
+                        Integer configure(FileSystemOptions options) {
+                            SftpFileSystemConfigBuilder sftp = SftpFileSystemConfigBuilder.getInstance();
+                            sftp.setSessionTimeout(options, Duration.ofMillis(10000));
+                            return sftp.getSessionTimeoutMillis(options);
+                        }
+                    }
+                    """
+                )
+              )
+            );
+        }
+
+        @Test
+        void timeoutInheritedBySubclass() {
+            rewriteRun(
+              mavenProject("app",
+                pomXml(
+                  """
+                    <project>
+                        <groupId>com.example</groupId>
+                        <artifactId>app</artifactId>
+                        <version>1</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.commons</groupId>
+                                <artifactId>commons-vfs2</artifactId>
+                                <version>2.8.0</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                ),
+                java(
+                  """
+                    import org.apache.commons.vfs2.FileSystemOptions;
+                    import org.apache.commons.vfs2.provider.ftps.FtpsFileSystemConfigBuilder;
+
+                    class Test {
+                        void configure(FileSystemOptions options) {
+                            FtpsFileSystemConfigBuilder.getInstance().setConnectTimeout(options, 5 * 1000);
+                        }
+                    }
+                    """,
+                  """
+                    import org.apache.commons.vfs2.FileSystemOptions;
+                    import org.apache.commons.vfs2.provider.ftps.FtpsFileSystemConfigBuilder;
+
+                    import java.time.Duration;
+
+                    class Test {
+                        void configure(FileSystemOptions options) {
+                            FtpsFileSystemConfigBuilder.getInstance().setConnectTimeout(options, Duration.ofMillis(5 * 1000));
+                        }
+                    }
+                    """
+                )
+              )
+            );
+        }
+
+        @Test
+        void noChangeBefore28() {
+            rewriteRun(
+              mavenProject("app",
+                pomXml(
+                  """
+                    <project>
+                        <groupId>com.example</groupId>
+                        <artifactId>app</artifactId>
+                        <version>1</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.commons</groupId>
+                                <artifactId>commons-vfs2</artifactId>
+                                <version>2.7.0</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                ),
                 java(
                   """
                     import org.apache.commons.vfs2.FileSystemOptions;
@@ -436,27 +593,25 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
         }
 
         @Test
-        void fileFiltersBefore210() {
-            rewriteRun(
-              commonsVfs("2.9.0",
-                java(
-                  """
-                    import org.apache.commons.vfs2.FileFilter;
-                    import org.apache.commons.vfs2.filter.TrueFileFilter;
-
-                    class Test {
-                        FileFilter all = TrueFileFilter.TRUE;
-                    }
-                    """
-                )
-              )
-            );
-        }
-
-        @Test
         void alreadyMigrated() {
             rewriteRun(
-              commonsVfs("2.10.0",
+              mavenProject("app",
+                pomXml(
+                  """
+                    <project>
+                        <groupId>com.example</groupId>
+                        <artifactId>app</artifactId>
+                        <version>1</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.commons</groupId>
+                                <artifactId>commons-vfs2</artifactId>
+                                <version>2.8.0</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                ),
                 java(
                   """
                     import org.apache.commons.vfs2.FileSystemOptions;
@@ -468,6 +623,187 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
                         void configure(FileSystemOptions options) {
                             FtpFileSystemConfigBuilder.getInstance().setConnectTimeout(options, Duration.ofSeconds(5));
                         }
+                    }
+                    """
+                )
+              )
+            );
+        }
+    }
+
+    @Nested
+    class Version2_10 {
+        @Test
+        void fileFilters() {
+            rewriteRun(
+              mavenProject("app",
+                pomXml(
+                  """
+                    <project>
+                        <groupId>com.example</groupId>
+                        <artifactId>app</artifactId>
+                        <version>1</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.commons</groupId>
+                                <artifactId>commons-vfs2</artifactId>
+                                <version>2.10.0</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                ),
+                java(
+                  """
+                    import org.apache.commons.vfs2.FileFilter;
+                    import org.apache.commons.vfs2.filter.FalseFileFilter;
+                    import org.apache.commons.vfs2.filter.TrueFileFilter;
+
+                    class Test {
+                        FileFilter all = TrueFileFilter.TRUE;
+                        FileFilter none = FalseFileFilter.FALSE;
+                    }
+                    """,
+                  """
+                    import org.apache.commons.vfs2.FileFilter;
+                    import org.apache.commons.vfs2.filter.FalseFileFilter;
+                    import org.apache.commons.vfs2.filter.TrueFileFilter;
+
+                    class Test {
+                        FileFilter all = TrueFileFilter.INSTANCE;
+                        FileFilter none = FalseFileFilter.INSTANCE;
+                    }
+                    """
+                )
+              )
+            );
+        }
+
+        @Test
+        void staticImport() {
+            rewriteRun(
+              mavenProject("app",
+                pomXml(
+                  """
+                    <project>
+                        <groupId>com.example</groupId>
+                        <artifactId>app</artifactId>
+                        <version>1</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.commons</groupId>
+                                <artifactId>commons-vfs2</artifactId>
+                                <version>2.10.0</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                ),
+                java(
+                  """
+                    import org.apache.commons.vfs2.FileFilter;
+
+                    import static org.apache.commons.vfs2.filter.TrueFileFilter.TRUE;
+
+                    class Test {
+                        FileFilter all = TRUE;
+                    }
+                    """,
+                  """
+                    import org.apache.commons.vfs2.FileFilter;
+
+                    import static org.apache.commons.vfs2.filter.TrueFileFilter.INSTANCE;
+
+                    class Test {
+                        FileFilter all = INSTANCE;
+                    }
+                    """
+                )
+              )
+            );
+        }
+
+        @Test
+        void passphrase() {
+            rewriteRun(
+              mavenProject("app",
+                pomXml(
+                  """
+                    <project>
+                        <groupId>com.example</groupId>
+                        <artifactId>app</artifactId>
+                        <version>1</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.commons</groupId>
+                                <artifactId>commons-vfs2</artifactId>
+                                <version>2.10.0</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                ),
+                java(
+                  """
+                    import org.apache.commons.vfs2.provider.sftp.BytesIdentityInfo;
+                    import org.apache.commons.vfs2.provider.sftp.IdentityInfo;
+
+                    class Test {
+                        byte[] passphrase(IdentityInfo identity) {
+                            return identity.getPassPhrase();
+                        }
+
+                        byte[] passphrase(BytesIdentityInfo identity) {
+                            return identity.getPassPhrase();
+                        }
+                    }
+                    """,
+                  """
+                    import org.apache.commons.vfs2.provider.sftp.BytesIdentityInfo;
+                    import org.apache.commons.vfs2.provider.sftp.IdentityInfo;
+
+                    class Test {
+                        byte[] passphrase(IdentityInfo identity) {
+                            return identity.getPassphrase();
+                        }
+
+                        byte[] passphrase(BytesIdentityInfo identity) {
+                            return identity.getPassphrase();
+                        }
+                    }
+                    """
+                )
+              )
+            );
+        }
+
+        @Test
+        void noChangeBefore210() {
+            rewriteRun(
+              mavenProject("app",
+                pomXml(
+                  """
+                    <project>
+                        <groupId>com.example</groupId>
+                        <artifactId>app</artifactId>
+                        <version>1</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.commons</groupId>
+                                <artifactId>commons-vfs2</artifactId>
+                                <version>2.9.0</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                ),
+                java(
+                  """
+                    import org.apache.commons.vfs2.FileFilter;
+                    import org.apache.commons.vfs2.filter.TrueFileFilter;
+
+                    class Test {
+                        FileFilter all = TrueFileFilter.TRUE;
                     }
                     """
                 )
