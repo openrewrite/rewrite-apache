@@ -218,7 +218,7 @@ public class MigrateSSLConnectionSocketFactory extends Recipe {
                                 .javaParser(JavaParser.fromJavaVersion()
                                         .classpathFromResources(ctx, "httpclient5", "httpcore5"))
                                 .build()
-                                .apply(getCursor(), mi.getCoordinates().replaceMethod());
+                                .apply(updateCursor(mi), mi.getCoordinates().replaceMethod());
                     }
                 }
             }

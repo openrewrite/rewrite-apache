@@ -32,7 +32,6 @@ import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.TextComment;
 import org.openrewrite.marker.Markers;
 
-
 @EqualsAndHashCode(callSuper = false)
 @Value
 public class InputBufferReadAddOffsetAndLengthArguments extends Recipe {
@@ -56,10 +55,10 @@ public class InputBufferReadAddOffsetAndLengthArguments extends Recipe {
                             .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "httpcore5"))
                             .build();
                     if (new RepeatableByteArrayArgumentMatcher().matches(firstArg)) {
-                        return after.apply(getCursor(), m.getCoordinates().replaceArguments(), firstArg, firstArg);
+                        return after.apply(updateCursor(m), m.getCoordinates().replaceArguments(), firstArg, firstArg);
                     }
                     if (new NonRepeatableByteArrayArgumentMatcher().matches(firstArg)) {
-                        return after.apply(getCursor(), m.getCoordinates().replaceArguments(), firstArg, firstArg)
+                        return after.apply(updateCursor(m), m.getCoordinates().replaceArguments(), firstArg, firstArg)
                                 .withComments(ListUtils.concat(m.getComments(),
                                         new TextComment(true, " TODO: Please check that repeated obtaining of byte[] is safe here ", m.getPrefix().getWhitespace(), Markers.EMPTY)));
                     }

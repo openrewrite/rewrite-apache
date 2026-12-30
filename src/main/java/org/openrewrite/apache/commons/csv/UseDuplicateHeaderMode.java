@@ -73,7 +73,7 @@ public class UseDuplicateHeaderMode extends Recipe {
                         .staticImports(DUPLICATE_HEADER_MODE + ".ALLOW_ALL", DUPLICATE_HEADER_MODE + ".ALLOW_EMPTY")
                         .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "commons-csv-1"))
                         .build()
-                        .apply(getCursor(), m.getCoordinates().replaceMethod(), parameters);
+                        .apply(updateCursor(m), m.getCoordinates().replaceMethod(), parameters);
             }
         });
     }
