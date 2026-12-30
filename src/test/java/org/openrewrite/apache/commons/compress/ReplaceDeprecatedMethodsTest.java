@@ -22,8 +22,11 @@ import org.openrewrite.java.JavaParser;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
+import static org.openrewrite.gradle.Assertions.buildGradle;
+import static org.openrewrite.gradle.toolingapi.Assertions.withToolingApi;
 import static org.openrewrite.java.Assertions.java;
 import static org.openrewrite.java.Assertions.mavenProject;
+import static org.openrewrite.java.Assertions.srcMainJava;
 import static org.openrewrite.maven.Assertions.pomXml;
 
 class ReplaceDeprecatedMethodsTest implements RewriteTest {
@@ -190,6 +193,44 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
                         }
                     }
                     """
+                )
+              )
+            );
+        }
+
+        @Test
+        void fileNameMethodsWhereOnlyTestsUse125() {
+            rewriteRun(
+              spec -> spec.beforeRecipe(withToolingApi()),
+              mavenProject("app",
+                buildGradle(
+                  """
+                    plugins {
+                        id 'java'
+                    }
+
+                    repositories {
+                        mavenCentral()
+                    }
+
+                    dependencies {
+                        implementation 'org.apache.commons:commons-compress:1.21'
+                        testImplementation 'org.apache.commons:commons-compress:1.28.0'
+                    }
+                    """
+                ),
+                srcMainJava(
+                  java(
+                    """
+                      import org.apache.commons.compress.compressors.gzip.GzipUtils;
+
+                      class Test {
+                          String compressed(String name) {
+                              return GzipUtils.getCompressedFilename(name);
+                          }
+                      }
+                      """
+                  )
                 )
               )
             );
