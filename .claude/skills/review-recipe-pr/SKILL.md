@@ -18,7 +18,7 @@ What we want from a PR here:
 - **Reviewing a contributor's PR.** Follow all the steps, then deliver as described in section 7. Many contributors here are new to OpenRewrite, so explain why, and keep requests in proportion to the change.
 
 ## Triage by PR shape
-- **YAML-only PR** (property, type, dependency or version changes): sections 1–3, "test what ships" in 5, and 6.
+- **YAML-only PR** (property, type, dependency or version changes): sections 1–3, "one test class per main file" and "test what ships" in 5, and 6.
 - **Java recipe PR:** all sections.
 
 ## 0. Setup
@@ -32,7 +32,7 @@ What we want from a PR here:
 3. **When reviewing, check out the PR** with `gh pr checkout <n>`. Merge `main` in if the branch is behind or conflicting. Never force-push over the contributor's commits.
 4. **Run the tooling.** Any diff it produces becomes a commit, not a review comment.
    - **Tests:** `./gradlew test --tests '<RecipeTest>'`. `rewriteRun` fails by default (`RecipeQualityValidation`) when a recipe matches by spelling rather than type, builds trees the parser wouldn't, formats more than it changed, needs a second cycle, and more. Fix the recipe rather than opting a test out.
-   - **Best practices** (optional, with the Moderne CLI): `mod build . && mod run . --recipe org.openrewrite.recipes.rewrite.OpenRewriteRecipeBestPractices`. Apply only the hunks for the PR's files, with `git apply --include='*<Recipe>*' <fix.patch>`.
+   - **Best practices** (with the Moderne CLI): `mod build . && mod run . --recipe org.openrewrite.recipes.rewrite.OpenRewriteRecipeBestPractices`. Apply only the hunks for the PR's files, with `git apply --include='*<Recipe>*' <fix.patch>`. A `~~>` comment in the patch is a finding to resolve, not a change to commit.
    - **`recipes.csv`:** `./gradlew recipeCsvGenerate`, after merging `main`. Commit only this PR's rows and its composites' counts. Never hand-edit the file.
    - **License headers:** `./gradlew licenseFormat`.
    - **Type tables:** if the PR adds `parserClasspath` or `testParserClasspath` entries, regenerate with `./gradlew createTypeTable` or `createTestTypeTable`, and splice in only the new rows, since version ranges cause unrelated drift.
@@ -83,6 +83,10 @@ Most of this is mechanical, so fix it directly:
 
 ## 5. Tests
 - **Before and after:** each changing test has a before and an after text block. A test with one text block asserts that nothing changes.
+- **One test class per main file:**
+  - Every imperative recipe `Foo` has its own `FooTest`, even when a composite's test also exercises it. That includes helpers used as preconditions, which are easier to test in isolation.
+  - A possible exception is a recipe whose input or output doesn't compile without the other recipes in its composite. Say so in the PR description.
+  - A YAML file can have one test class, named after its main recipe. Test its other recipes in isolation only when that adds something, in a `@Nested` class there.
 - **Naming:** `FooTest` runs `Foo` in `defaults()`. Remove a per-test `spec.recipe` identical to `defaults()`.
 - **Test what ships:** load YAML recipes with `recipeFromResources` rather than rebuilding them in the test. A pure YAML composite of tested recipes doesn't need its own test of every step.
 - **Minimal inputs:** no unused imports, no `public` or `package` lines unless needed, readable names. Each test has one reason to pass.
