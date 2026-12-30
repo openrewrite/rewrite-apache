@@ -19,6 +19,7 @@ import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
 import org.openrewrite.java.*;
+import org.openrewrite.java.search.FindMethods;
 import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.trait.MethodAccess;
 import org.openrewrite.java.tree.Expression;
@@ -28,7 +29,8 @@ import org.openrewrite.marker.SearchResult;
 
 import java.util.concurrent.atomic.AtomicReference;
 
-import static java.util.Collections.singletonList;
+import static java.util.Collections.singletonMap;
+import static org.openrewrite.java.RemoveMethodInvocationsVisitor.isFalseArgument;
 
 public class MigrateRequestConfig extends Recipe {
 
@@ -39,9 +41,9 @@ public class MigrateRequestConfig extends Recipe {
     private static final String FQN_HTTP_CLIENT_BUILDER = "org.apache.http.impl.client.HttpClientBuilder";
     private static final String FQN_TIME_VALUE = "org.apache.hc.core5.util.TimeValue";
 
-    private static final String PATTERN_STALE_CHECK_ENABLED = FQN_REQUEST_CONFIG_BUILDER + " setStaleConnectionCheckEnabled(..)";
     private static final String PATTERN_REQUEST_CONFIG = FQN_HTTP_CLIENT_BUILDER + " setDefaultRequestConfig(..)";
-    private static final MethodMatcher MATCHER_STALE_CHECK_ENABLED = new MethodMatcher(PATTERN_STALE_CHECK_ENABLED, false);
+    private static final String PATTERN_CONNECTION_MANAGER = FQN_HTTP_CLIENT_BUILDER + " setConnectionManager(..)";
+    private static final MethodMatcher MATCHER_STALE_CHECK_ENABLED = new MethodMatcher(FQN_REQUEST_CONFIG_BUILDER + " setStaleConnectionCheckEnabled(..)", false);
     private static final MethodMatcher MATCHER_REQUEST_CONFIG = new MethodMatcher(PATTERN_REQUEST_CONFIG, false);
 
     private static final String KEY_POOL_CONN_MANAGER = "poolConnManager";
@@ -70,37 +72,43 @@ public class MigrateRequestConfig extends Recipe {
 
             @Override
             public J.MethodDeclaration visitMethodDeclaration(J.MethodDeclaration method, ExecutionContext ctx) {
+                if (callsSetStaleCheckEnabledFalse().visitNonNull(method, ctx, getCursor().getParentOrThrow()) == method) {
+                    return super.visitMethodDeclaration(method, ctx);
+                }
+
                 // setStaleConnectionCheckEnabled is only related to PoolingHttpClientConnectionManager
-                boolean staleEnabled = callsSetStaleCheckEnabledFalse().visitNonNull(method, ctx, getCursor().getParentOrThrow()) != method;
-                if (staleEnabled) {
-                    // Find or create a new PoolingHttpClientConnectionManager
-                    J.VariableDeclarations connectionManagerVD = findExistingConnectionPool(method);
-                    boolean needsNewConnectionManager = connectionManagerVD == null;
-                    if (needsNewConnectionManager) {
-                        maybeAddImport(FQN_POOL_CONN_MANAGER5);
-                        method = JavaTemplate.builder(
-                                        "PoolingHttpClientConnectionManager poolingHttpClientConnectionManager = " +
-                                        "new PoolingHttpClientConnectionManager();")
-                                .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "httpclient5", "httpcore5"))
-                                .imports(FQN_POOL_CONN_MANAGER5)
-                                .build()
-                                .apply(getCursor(), method.getBody().getCoordinates().firstStatement());
-                        connectionManagerVD = (J.VariableDeclarations) method.getBody().getStatements().get(0);
+                J.VariableDeclarations connectionManagerVD = findExistingConnectionPool(method);
+                boolean needsNewConnectionManager = connectionManagerVD == null;
+                if (needsNewConnectionManager) {
+                    if (FindMethods.find(method, PATTERN_REQUEST_CONFIG).isEmpty() ||
+                        !FindMethods.find(method, PATTERN_CONNECTION_MANAGER).isEmpty()) {
+                        return super.visitMethodDeclaration(method, ctx);
                     }
-
-                    // Set `setValidateAfterInactivity(TimeValue.NEG_ONE_MILLISECOND)`
-                    J.Identifier connectionManagerIdentifier = connectionManagerVD.getVariables().get(0).getName();
-                    maybeAddImport(FQN_TIME_VALUE);
-                    method = JavaTemplate.builder("#{any(" + FQN_POOL_CONN_MANAGER5 + ")}.setValidateAfterInactivity(TimeValue.NEG_ONE_MILLISECOND);")
+                    maybeAddImport(FQN_POOL_CONN_MANAGER5);
+                    method = JavaTemplate.builder(
+                                    "PoolingHttpClientConnectionManager poolingHttpClientConnectionManager = " +
+                                    "new PoolingHttpClientConnectionManager();")
                             .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "httpclient5", "httpcore5"))
-                            .imports(FQN_TIME_VALUE)
+                            .imports(FQN_POOL_CONN_MANAGER5)
                             .build()
-                            .apply(updateCursor(method), connectionManagerVD.getCoordinates().after(), connectionManagerIdentifier);
+                            .apply(getCursor(), method.getBody().getCoordinates().firstStatement());
+                    connectionManagerVD = (J.VariableDeclarations) method.getBody().getStatements().get(0);
+                }
 
-                    // Make the connection manager available to set in the method invocation visit below
-                    if (needsNewConnectionManager) {
-                        getCursor().putMessage(KEY_POOL_CONN_MANAGER, connectionManagerIdentifier);
-                    }
+                // Set `setValidateAfterInactivity(TimeValue.NEG_ONE_MILLISECOND)`
+                J.Identifier connectionManagerIdentifier = connectionManagerVD.getVariables().get(0).getName();
+                maybeAddImport(FQN_TIME_VALUE);
+                method = JavaTemplate.builder("#{any(" + FQN_POOL_CONN_MANAGER5 + ")}.setValidateAfterInactivity(TimeValue.NEG_ONE_MILLISECOND);")
+                        .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "httpclient5", "httpcore5"))
+                        .imports(FQN_TIME_VALUE)
+                        .build()
+                        .apply(updateCursor(method), connectionManagerVD.getCoordinates().after(), connectionManagerIdentifier);
+                method = (J.MethodDeclaration) new RemoveMethodInvocationsVisitor(singletonMap(MATCHER_STALE_CHECK_ENABLED, isFalseArgument()))
+                        .visitNonNull(method, ctx, getCursor().getParentOrThrow());
+
+                // Make the connection manager available to set in the method invocation visit below
+                if (needsNewConnectionManager) {
+                    getCursor().putMessage(KEY_POOL_CONN_MANAGER, connectionManagerIdentifier);
                 }
                 return super.visitMethodDeclaration(method, ctx);
             }
@@ -115,14 +123,12 @@ public class MigrateRequestConfig extends Recipe {
                         }
                         return vd;
                     }
-                }.reduce(method, new AtomicReference<>(), getCursor().getParentOrThrow()).get();
+                }.reduce(method.getBody(), new AtomicReference<>(), getCursor()).get();
             }
 
             @Override
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                if (MATCHER_STALE_CHECK_ENABLED.matches(method)) {
-                    doAfterVisit(new RemoveMethodInvocationsVisitor(singletonList(PATTERN_STALE_CHECK_ENABLED)));
-                } else if (MATCHER_REQUEST_CONFIG.matches(method)) {
+                if (MATCHER_REQUEST_CONFIG.matches(method)) {
                     J.Identifier connectionManagerIdentifier = getCursor().pollNearestMessage(KEY_POOL_CONN_MANAGER);
                     if (connectionManagerIdentifier != null) {
                         J.MethodInvocation extended = JavaTemplate.builder("#{any()}.setConnectionManager(#{any()});")
