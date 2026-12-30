@@ -736,6 +736,7 @@ class MigrateApacheHttpCoreNioTest implements RewriteTest {
               class B {
                   void consume() {
                       HttpAsyncResponseConsumer<HttpResponse> consumer = HttpAsyncMethods.createConsumer();
+                      System.out.println(consumer);
                   }
               }
               """,
@@ -747,6 +748,7 @@ class MigrateApacheHttpCoreNioTest implements RewriteTest {
               class B {
                   void consume() {
                       AsyncResponseConsumer<SimpleHttpResponse> consumer = SimpleResponseConsumer.create();
+                      System.out.println(consumer);
                   }
               }
               """

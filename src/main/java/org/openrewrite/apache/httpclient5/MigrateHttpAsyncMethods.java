@@ -19,7 +19,6 @@ import lombok.EqualsAndHashCode;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
-import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
@@ -139,17 +138,27 @@ public class MigrateHttpAsyncMethods extends Recipe {
             @Override
             public J visitVariableDeclarations(J.VariableDeclarations multiVariable, ExecutionContext ctx) {
                 J.VariableDeclarations vd = (J.VariableDeclarations) super.visitVariableDeclarations(multiVariable, ctx);
-                if (getCursor().pollMessage(RETYPE_CONSUMER) != null && vd.getVariables().size() == 1) {
-                    J.ParameterizedType retyped = retypeConsumer(vd.getTypeExpression());
-                    if (retyped != null) {
-                        JavaType type = retyped.getType();
-                        vd = vd.withTypeExpression(retyped).withVariables(ListUtils.map(vd.getVariables(), v -> {
-                            JavaType.Variable variableType = v.getVariableType() == null ? null : v.getVariableType().withType(type);
-                            return v.withName(v.getName().withType(type).withFieldType(variableType)).withVariableType(variableType);
-                        }));
-                    }
+                boolean retypeConsumer = getCursor().pollMessage(RETYPE_CONSUMER) != null;
+                if (vd.getVariables().size() != 1 || vd.getTypeExpression() == null) {
+                    return vd;
                 }
-                return vd;
+                J.VariableDeclarations.NamedVariable v = vd.getVariables().get(0);
+                TypeTree retyped = null;
+                if (vd.getTypeExpression().getMarkers().findFirst(JavaVarKeyword.class).isPresent()) {
+                    if (v.getInitializer() != null && v.getInitializer().getType() != null &&
+                        v.getInitializer() != multiVariable.getVariables().get(0).getInitializer()) {
+                        retyped = vd.getTypeExpression().withType(v.getInitializer().getType());
+                    }
+                } else if (retypeConsumer) {
+                    retyped = retypeConsumer(vd.getTypeExpression());
+                }
+                if (retyped == null || retyped.getType() == null) {
+                    return vd;
+                }
+                if (v.getVariableType() != null) {
+                    doAfterVisit(new RetypeVariable(v.getVariableType(), retyped.getType()));
+                }
+                return vd.withTypeExpression(retyped);
             }
 
             private J.@Nullable ParameterizedType retypeConsumer(@Nullable TypeTree typeTree) {
