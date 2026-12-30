@@ -75,7 +75,7 @@ public class UseDefaultLookups extends Recipe {
                         } else {
                             return n;
                         }
-                        if (n.getBody() != null || !isLookupOrObject(expectedType(getCursor().getParentTreeCursor(), n))) {
+                        if (n.getBody() != null || !TypeUtils.isOfClassType(expectedType(getCursor().getParentTreeCursor(), n), LOOKUP)) {
                             return n;
                         }
                         maybeRemoveImport(lookupClass);
@@ -118,10 +118,6 @@ public class UseDefaultLookups extends Recipe {
                             }
                         }
                         return null;
-                    }
-
-                    private boolean isLookupOrObject(@Nullable JavaType type) {
-                        return TypeUtils.isOfClassType(type, LOOKUP) || TypeUtils.isObject(type);
                     }
                 });
     }

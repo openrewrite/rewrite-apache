@@ -211,5 +211,24 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
               )
             );
         }
+
+        /// From 2.4 on, `DefaultLookups.ENVIRONMENT.getLookup()` can't be cast to an `EnvironmentLookup`.
+        @Test
+        void castToEnvironmentLookup() {
+            rewriteRun(
+              java(
+                """
+                  import org.apache.commons.configuration2.interpol.EnvironmentLookup;
+
+                  class Test {
+                      String home() {
+                          Object lookup = new EnvironmentLookup();
+                          return ((EnvironmentLookup) lookup).lookup("HOME");
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }
