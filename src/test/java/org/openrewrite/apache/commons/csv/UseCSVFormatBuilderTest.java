@@ -99,7 +99,8 @@ class UseCSVFormatBuilderTest implements RewriteTest {
                   CSVFormat d = CSVFormat.DEFAULT.withHeader(Column.class);
                   CSVFormat e = CSVFormat.DEFAULT.withHeaderComments("generated");
                   CSVFormat f = CSVFormat.DEFAULT.withHeaderComments("generated", 1);
-                  CSVFormat g = CSVFormat.DEFAULT.withQuote(null);
+                  CSVFormat g = CSVFormat.DEFAULT.withHeaderComments();
+                  CSVFormat h = CSVFormat.DEFAULT.withQuote(null);
               }
               """,
             """
@@ -113,7 +114,8 @@ class UseCSVFormatBuilderTest implements RewriteTest {
                   CSVFormat d = CSVFormat.DEFAULT.builder().setHeader(Column.class).build();
                   CSVFormat e = CSVFormat.DEFAULT.builder().setHeaderComments("generated").build();
                   CSVFormat f = CSVFormat.DEFAULT.builder().setHeaderComments("generated", 1).build();
-                  CSVFormat g = CSVFormat.DEFAULT.builder().setQuote(null).build();
+                  CSVFormat g = CSVFormat.DEFAULT.builder().setHeaderComments().build();
+                  CSVFormat h = CSVFormat.DEFAULT.builder().setQuote(null).build();
               }
               """
           )
