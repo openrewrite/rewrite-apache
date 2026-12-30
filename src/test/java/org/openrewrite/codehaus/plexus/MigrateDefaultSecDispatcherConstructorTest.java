@@ -239,6 +239,80 @@ class MigrateDefaultSecDispatcherConstructorTest implements RewriteTest {
         );
     }
 
+    @Test
+    void subclassConstructorPassesCipherAssignedInInitializer() {
+        rewriteRun(
+          java(
+            """
+              import org.sonatype.plexus.components.cipher.PlexusCipher;
+              import org.sonatype.plexus.components.sec.dispatcher.DefaultSecDispatcher;
+
+              class FileSecDispatcher extends DefaultSecDispatcher {
+                  static PlexusCipher cipher;
+
+                  {
+                      _cipher = cipher;
+                  }
+
+                  FileSecDispatcher(String file) {
+                      _configurationFile = file;
+                  }
+              }
+              """,
+            """
+              import org.sonatype.plexus.components.cipher.PlexusCipher;
+              import org.sonatype.plexus.components.sec.dispatcher.DefaultSecDispatcher;
+
+              class FileSecDispatcher extends DefaultSecDispatcher {
+                  static PlexusCipher cipher;
+
+                  FileSecDispatcher(String file) {
+                      super(cipher);
+                      _configurationFile = file;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void subclassWithoutConstructorGetsOne() {
+        rewriteRun(
+          java(
+            """
+              import org.sonatype.plexus.components.sec.dispatcher.DefaultSecDispatcher;
+
+              public class XmlSecDispatcher extends DefaultSecDispatcher {
+                  static final String EXTENSION = ".xml";
+
+                  @Override
+                  public void setConfigurationFile(String file) {
+                      super.setConfigurationFile(file + EXTENSION);
+                  }
+              }
+              """,
+            """
+              import org.sonatype.plexus.components.cipher.DefaultPlexusCipher;
+              import org.sonatype.plexus.components.sec.dispatcher.DefaultSecDispatcher;
+
+              public class XmlSecDispatcher extends DefaultSecDispatcher {
+                  static final String EXTENSION = ".xml";
+
+                  public XmlSecDispatcher() {
+                      super(new DefaultPlexusCipher());
+                  }
+
+                  @Override
+                  public void setConfigurationFile(String file) {
+                      super.setConfigurationFile(file + EXTENSION);
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -298,6 +372,72 @@ class MigrateDefaultSecDispatcherConstructorTest implements RewriteTest {
 
                       CustomSecDispatcher(PlexusCipher cipher) {
                           super(cipher);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void initializerCipherThatNeedsTheInstance() {
+            rewriteRun(
+              java(
+                """
+                  import org.sonatype.plexus.components.cipher.PlexusCipher;
+                  import org.sonatype.plexus.components.sec.dispatcher.DefaultSecDispatcher;
+
+                  abstract class CustomSecDispatcher extends DefaultSecDispatcher {
+                      {
+                          _cipher = createCipher();
+                      }
+
+                      CustomSecDispatcher(String file) {
+                          _configurationFile = file;
+                      }
+
+                      abstract PlexusCipher createCipher();
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void initializerCipherThatConstructorParameterHides() {
+            rewriteRun(
+              java(
+                """
+                  import org.sonatype.plexus.components.cipher.PlexusCipher;
+                  import org.sonatype.plexus.components.sec.dispatcher.DefaultSecDispatcher;
+
+                  class CustomSecDispatcher extends DefaultSecDispatcher {
+                      static PlexusCipher cipher;
+
+                      {
+                          _cipher = cipher;
+                      }
+
+                      CustomSecDispatcher(String cipher) {
+                          _configurationFile = cipher;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void methodAssignsCipher() {
+            rewriteRun(
+              java(
+                """
+                  import org.sonatype.plexus.components.cipher.PlexusCipher;
+                  import org.sonatype.plexus.components.sec.dispatcher.DefaultSecDispatcher;
+
+                  class CustomSecDispatcher extends DefaultSecDispatcher {
+                      void setCipher(PlexusCipher cipher) {
+                          _cipher = cipher;
                       }
                   }
                   """

@@ -34,6 +34,7 @@ public class MigrateDefaultSecDispatcherConstructor extends Recipe {
     private static final String DEFAULT_SEC_DISPATCHER = "org.sonatype.plexus.components.sec.dispatcher.DefaultSecDispatcher";
     private static final String PLEXUS_CIPHER = "org.sonatype.plexus.components.cipher.PlexusCipher";
     private static final String DEFAULT_PLEXUS_CIPHER = "org.sonatype.plexus.components.cipher.DefaultPlexusCipher";
+    private static final String PLEXUS_CIPHER_EXCEPTION = "org.sonatype.plexus.components.cipher.PlexusCipherException";
     private static final MethodMatcher DEFAULT_PLEXUS_CIPHER_CONSTRUCTOR = new MethodMatcher(DEFAULT_PLEXUS_CIPHER + " <constructor>()");
 
     @Getter
@@ -43,9 +44,9 @@ public class MigrateDefaultSecDispatcherConstructor extends Recipe {
     final String description = "`org.codehaus.plexus:plexus-sec-dispatcher` 2.0 has no constructor of `DefaultSecDispatcher` " +
             "without arguments, and its `_cipher` field is final. This passes the cipher to the constructor that takes " +
             "one instead: the cipher that an anonymous or named subclass assigned to `_cipher`, or else a new " +
-            "`DefaultPlexusCipher`, which is what the dispatcher that Maven configures uses. A subclass that assigns " +
-            "`_decryptors`, or assigns `_cipher` a value that can't be computed before the constructor runs, is left " +
-            "for a person to change.";
+            "`DefaultPlexusCipher`, which is what the dispatcher that Maven configures uses. A subclass without a " +
+            "constructor gets one that does so. A subclass that assigns `_decryptors`, or assigns `_cipher` in a method " +
+            "or a value that can't be computed before the constructor runs, is left for a person to change.";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
@@ -64,21 +65,9 @@ public class MigrateDefaultSecDispatcherConstructor extends Recipe {
                     return nc;
                 }
                 J.Block body = nc.getBody();
-                CipherAssignment assignment = null;
-                if (body != null) {
-                    List<Statement> statements = body.getStatements();
-                    for (int i = 0; i < statements.size(); i++) {
-                        Statement statement = statements.get(i);
-                        if (statement instanceof J.Block && !((J.Block) statement).isStatic()) {
-                            CipherAssignment found = CipherAssignment.find((J.Block) statement, null);
-                            if (found == CipherAssignment.UNMOVABLE || found != null && assignment != null) {
-                                return nc;
-                            }
-                            if (found != null) {
-                                assignment = found.inInitializer(i);
-                            }
-                        }
-                    }
+                CipherAssignment assignment = body == null ? null : CipherAssignment.findInClass(body);
+                if (assignment == CipherAssignment.UNMOVABLE) {
+                    return nc;
                 }
 
                 J.NewClass replaced = assignment == null ?
@@ -105,20 +94,49 @@ public class MigrateDefaultSecDispatcherConstructor extends Recipe {
                     }
                     J.Block newBody = body;
                     if (assignment != null) {
-                        CipherAssignment a = assignment;
-                        newBody = newBody.withStatements(ListUtils.map(newBody.getStatements(), (i, s) ->
-                                i == a.initializerIndex ? a.removeFrom((J.Block) s) : s));
-                        // an initializer left empty goes, and so does a body left empty
-                        newBody = newBody.withStatements(ListUtils.filter(newBody.getStatements(), s ->
-                                !(s instanceof J.Block && ((J.Block) s).getStatements().isEmpty() &&
-                                ((J.Block) s).getEnd().getComments().isEmpty())));
-                        doAfterVisit(new RemovePlexusCipherExceptionCatch().getVisitor());
+                        newBody = assignment.removeFromInitializer(newBody);
+                        removeUnneededCatch();
                     }
                     if (!newBody.getStatements().isEmpty() || !newBody.getEnd().getComments().isEmpty()) {
                         return anonymous.withBody(newBody);
                     }
                 }
                 return replaced.withPrefix(nc.getPrefix());
+            }
+
+            @Override
+            public J visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
+                J.ClassDeclaration cd = (J.ClassDeclaration) super.visitClassDeclaration(classDecl, ctx);
+                if (cd.getExtends() == null || !TypeUtils.isOfClassType(cd.getExtends().getType(), DEFAULT_SEC_DISPATCHER)) {
+                    return cd;
+                }
+                CipherAssignment assignment = CipherAssignment.findInClass(cd.getBody());
+                if (assignment == CipherAssignment.UNMOVABLE) {
+                    return cd;
+                }
+                if (assignment != null) {
+                    cd = cd.withBody(assignment.removeFromInitializer(cd.getBody()));
+                    removeUnneededCatch();
+                }
+                if (!ImplicitConstructor.isPresent(cd)) {
+                    return cd;
+                }
+                cd = ImplicitConstructor.makeRoom(cd);
+                updateCursor(cd);
+                if (assignment == null) {
+                    maybeAddImport(DEFAULT_PLEXUS_CIPHER);
+                    return JavaTemplate.builder(ImplicitConstructor.withBody(cd, "super(new DefaultPlexusCipher());"))
+                            .contextSensitive()
+                            .imports(DEFAULT_PLEXUS_CIPHER)
+                            .javaParser(JavaParser.fromJavaVersion().dependsOn(PlexusSecurityStubs.CODEHAUS_2_0))
+                            .build()
+                            .apply(getCursor(), ImplicitConstructor.coordinates(cd));
+                }
+                return JavaTemplate.builder(ImplicitConstructor.withBody(cd, "super(#{any(" + PLEXUS_CIPHER + ")});"))
+                        .contextSensitive()
+                        .javaParser(JavaParser.fromJavaVersion().dependsOn(PlexusSecurityStubs.CODEHAUS_2_0))
+                        .build()
+                        .apply(getCursor(), ImplicitConstructor.coordinates(cd), assignment.cipher.withPrefix(Space.EMPTY));
             }
 
             @Override
@@ -144,15 +162,17 @@ public class MigrateDefaultSecDispatcherConstructor extends Recipe {
                         superCall = first;
                     }
                 }
-                CipherAssignment assignment = CipherAssignment.find(md.getBody(), md);
-                if (assignment == CipherAssignment.UNMOVABLE) {
+                CipherAssignment inInitializer = CipherAssignment.findInClass(enclosing.getBody());
+                CipherAssignment inConstructor = CipherAssignment.find(md.getBody(), md);
+                if (inInitializer == CipherAssignment.UNMOVABLE || inConstructor == CipherAssignment.UNMOVABLE) {
                     return md;
                 }
+                CipherAssignment assignment = inInitializer == null ? inConstructor : inInitializer;
 
                 J.MethodDeclaration updated = md;
-                if (assignment != null) {
-                    updated = updated.withBody(assignment.removeFrom(updated.getBody()));
-                    doAfterVisit(new RemovePlexusCipherExceptionCatch().getVisitor());
+                if (inConstructor != null) {
+                    updated = updated.withBody(inConstructor.removeFrom(updated.getBody()));
+                    removeUnneededCatch();
                 }
                 if (superCall != null) {
                     J.MethodInvocation sc = superCall;
@@ -175,6 +195,11 @@ public class MigrateDefaultSecDispatcherConstructor extends Recipe {
                         .javaParser(JavaParser.fromJavaVersion().dependsOn(PlexusSecurityStubs.CODEHAUS_2_0))
                         .build()
                         .apply(getCursor(), coordinates, assignment.cipher.withPrefix(Space.EMPTY));
+            }
+
+            private void removeUnneededCatch() {
+                maybeRemoveImport(PLEXUS_CIPHER_EXCEPTION);
+                doAfterVisit(new RemovePlexusCipherExceptionCatch().getVisitor());
             }
         });
     }
@@ -203,8 +228,37 @@ public class MigrateDefaultSecDispatcherConstructor extends Recipe {
             this.initializerIndex = initializerIndex;
         }
 
-        CipherAssignment inInitializer(int index) {
-            return new CipherAssignment(assignment, inTry, cipher, index);
+        /**
+         * @return The one movable assignment in an initializer, {@link #UNMOVABLE} when the class assigns the fields in
+         * a way this recipe doesn't move, or {@code null} when no initializer assigns {@code _cipher}.
+         */
+        static @Nullable CipherAssignment findInClass(J.Block classBody) {
+            CipherAssignment found = null;
+            List<Statement> statements = classBody.getStatements();
+            for (int i = 0; i < statements.size(); i++) {
+                Statement statement = statements.get(i);
+                if (statement instanceof J.Block && !((J.Block) statement).isStatic()) {
+                    CipherAssignment inInitializer = find((J.Block) statement, null);
+                    if (inInitializer == UNMOVABLE || inInitializer != null && found != null) {
+                        return UNMOVABLE;
+                    }
+                    if (inInitializer != null) {
+                        found = new CipherAssignment(inInitializer.assignment, inInitializer.inTry, inInitializer.cipher, i);
+                    }
+                }
+            }
+            for (Statement statement : statements) {
+                if (statement instanceof J.MethodDeclaration && ((J.MethodDeclaration) statement).getBody() != null) {
+                    J.MethodDeclaration method = (J.MethodDeclaration) statement;
+                    boolean assigns = find(method.getBody(), method) != null;
+                    if (method.isConstructor() ?
+                            found != null && (assigns || !isMovable(found.cipher, found.inTry != null, method)) :
+                            assigns) {
+                        return UNMOVABLE;
+                    }
+                }
+            }
+            return found;
         }
 
         /**
@@ -328,23 +382,37 @@ public class MigrateDefaultSecDispatcherConstructor extends Recipe {
                 return false;
             }
             if (fieldType.hasFlags(Flag.Static)) {
-                return true;
+                // assigned in an initializer, a parameter of the constructor may hide it
+                return !isParameter(value, constructor);
             }
-            // a parameter of the constructor
+            return fieldType.getOwner() instanceof JavaType.Method && isParameter(value, constructor);
+        }
+
+        private static boolean isParameter(Expression value, J.@Nullable MethodDeclaration constructor) {
             return constructor != null && value instanceof J.Identifier &&
-                   fieldType.getOwner() instanceof JavaType.Method &&
                    constructor.getParameters().stream().anyMatch(p -> p instanceof J.VariableDeclarations &&
                            ((J.VariableDeclarations) p).getVariables().stream().anyMatch(v ->
                                    v.getSimpleName().equals(((J.Identifier) value).getSimpleName())));
+        }
+
+        J.Block removeFromInitializer(J.Block classBody) {
+            J.Block removed = classBody.withStatements(ListUtils.map(classBody.getStatements(), (i, s) ->
+                    i == initializerIndex ? removeFrom((J.Block) s) : s));
+            // an initializer left empty goes
+            return removed.withStatements(ListUtils.filter(removed.getStatements(), s ->
+                    !(s instanceof J.Block && ((J.Block) s).getStatements().isEmpty() &&
+                    ((J.Block) s).getEnd().getComments().isEmpty())));
         }
 
         J.Block removeFrom(J.Block block) {
             if (inTry == null) {
                 return block.withStatements(ListUtils.filter(block.getStatements(), s -> s != assignment));
             }
-            return block.withStatements(ListUtils.map(block.getStatements(), s -> s != inTry ? s :
-                    inTry.withBody(inTry.getBody().withStatements(ListUtils.filter(inTry.getBody().getStatements(),
-                            inner -> inner != assignment)))));
+            J.Block tryBody = inTry.getBody().withStatements(ListUtils.filter(inTry.getBody().getStatements(), s -> s != assignment));
+            boolean nothingLeft = tryBody.getStatements().isEmpty() && tryBody.getEnd().getComments().isEmpty() &&
+                                  inTry.getResources() == null && inTry.getFinally() == null;
+            return block.withStatements(ListUtils.map(block.getStatements(), s ->
+                    s != inTry ? s : nothingLeft ? null : inTry.withBody(tryBody)));
         }
     }
 }

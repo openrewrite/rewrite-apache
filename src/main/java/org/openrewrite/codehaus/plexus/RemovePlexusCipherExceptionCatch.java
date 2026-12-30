@@ -29,6 +29,8 @@ import org.openrewrite.java.tree.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static java.util.Collections.emptyList;
+
 public class RemovePlexusCipherExceptionCatch extends Recipe {
 
     private static final String PLEXUS_CIPHER_EXCEPTION = "org.sonatype.plexus.components.cipher.PlexusCipherException";
@@ -62,18 +64,14 @@ public class RemovePlexusCipherExceptionCatch extends Recipe {
             @Override
             public J visitTry(J.Try tryable, ExecutionContext ctx) {
                 J.Try t = (J.Try) super.visitTry(tryable, ctx);
-                if (t.getResources() != null && !t.getResources().isEmpty()) {
-                    // The resources' close() may throw anything
-                    return t;
-                }
-                J.Block tryBody = t.getBody();
-                List<J.Try.Catch> catches = ListUtils.map(t.getCatches(), c -> removePlexusCipherException(c, tryBody));
+                J.Try guarded = t.withCatches(emptyList()).withFinally(null);
+                List<J.Try.Catch> catches = ListUtils.map(t.getCatches(), c -> removePlexusCipherException(c, guarded));
                 if (catches == t.getCatches()) {
                     return t;
                 }
                 maybeRemoveImport(PLEXUS_CIPHER_EXCEPTION);
                 t = t.withCatches(catches);
-                if (t.getCatches().isEmpty() && t.getFinally() == null) {
+                if (isBareTry(t)) {
                     if (getCursor().getParentTreeCursor().getValue() instanceof J.Block) {
                         // Unwrapped by visitBlock, which can replace one statement by several
                         return t;
@@ -117,7 +115,7 @@ public class RemovePlexusCipherExceptionCatch extends Recipe {
                 return b.withStatements(unwrapped);
             }
 
-            private J.Try.@Nullable Catch removePlexusCipherException(J.Try.Catch aCatch, J.Block tryBody) {
+            private J.Try.@Nullable Catch removePlexusCipherException(J.Try.Catch aCatch, J.Try guarded) {
                 J.VariableDeclarations parameter = aCatch.getParameter().getTree();
                 TypeTree typeExpression = parameter.getTypeExpression();
                 if (typeExpression instanceof J.MultiCatch) {
@@ -125,7 +123,7 @@ public class RemovePlexusCipherExceptionCatch extends Recipe {
                     List<JRightPadded<NameTree>> padded = multiCatch.getPadding().getAlternatives();
                     List<JRightPadded<NameTree>> kept = ListUtils.filter(padded, alternative ->
                             !(isPlexusCipherException(alternative.getElement().getType()) &&
-                            !mayThrow(tryBody, alternative.getElement().getType())));
+                            !mayThrow(guarded, alternative.getElement().getType())));
                     if (kept.size() == padded.size()) {
                         return aCatch;
                     }
@@ -146,7 +144,7 @@ public class RemovePlexusCipherExceptionCatch extends Recipe {
                                                     v.getName().getFieldType().withType(remainingType)))))));
                 }
                 if (isPlexusCipherException(typeExpression == null ? null : typeExpression.getType()) &&
-                    !mayThrow(tryBody, typeExpression.getType())) {
+                    !mayThrow(guarded, typeExpression.getType())) {
                     return null;
                 }
                 return aCatch;
@@ -168,10 +166,10 @@ public class RemovePlexusCipherExceptionCatch extends Recipe {
     }
 
     /**
-     * Whether anything in the block, other than the constructors that no longer throw it, may throw the caught
+     * Whether anything in the {@code try}, other than the constructors that no longer throw it, may throw the caught
      * exception or a sub- or supertype of it, so that catching it still compiles. Unknown types count as throwing it.
      */
-    private static boolean mayThrow(J.Block body, @Nullable JavaType caught) {
+    private static boolean mayThrow(J.Try guarded, @Nullable JavaType caught) {
         if (!(caught instanceof JavaType.FullyQualified)) {
             return true;
         }
@@ -185,6 +183,13 @@ public class RemovePlexusCipherExceptionCatch extends Recipe {
             @Override
             public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, AtomicBoolean found) {
                 return classDecl;
+            }
+
+            @Override
+            public J.Try.Resource visitTryResource(J.Try.Resource resource, AtomicBoolean found) {
+                JavaType.FullyQualified type = TypeUtils.asFullyQualified(resource.getVariableDeclarations().getType());
+                check(type == null ? null : TypeUtils.findDeclaredMethod(type, "close", emptyList()).orElse(null), found);
+                return (J.Try.Resource) super.visitTryResource(resource, found);
             }
 
             @Override
@@ -230,7 +235,7 @@ public class RemovePlexusCipherExceptionCatch extends Recipe {
             private boolean related(JavaType.FullyQualified thrown) {
                 return TypeUtils.isAssignableTo(caught, thrown) || TypeUtils.isAssignableTo(thrown, caught);
             }
-        }.reduce(body, new AtomicBoolean(false)).get();
+        }.reduce(guarded, new AtomicBoolean(false)).get();
     }
 
     /**

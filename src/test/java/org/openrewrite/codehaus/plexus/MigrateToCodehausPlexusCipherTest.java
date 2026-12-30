@@ -593,6 +593,45 @@ class MigrateToCodehausPlexusCipherTest implements RewriteTest {
     }
 
     @Test
+    void subclassPassesCipherItsInitializerAssigned() {
+        rewriteRun(
+          mavenProject("app",
+            pomDeclaring(SONATYPE_SEC_DISPATCHER),
+            srcMainJava(
+              //language=java
+              java(
+                """
+                  import org.sonatype.plexus.components.cipher.DefaultPlexusCipher;
+                  import org.sonatype.plexus.components.cipher.PlexusCipherException;
+                  import org.sonatype.plexus.components.sec.dispatcher.DefaultSecDispatcher;
+
+                  class CustomSecDispatcher extends DefaultSecDispatcher {
+                      {
+                          try {
+                              _cipher = new DefaultPlexusCipher();
+                          } catch (PlexusCipherException e) {
+                              throw new IllegalStateException(e);
+                          }
+                      }
+                  }
+                  """,
+                """
+                  import org.sonatype.plexus.components.cipher.DefaultPlexusCipher;
+                  import org.sonatype.plexus.components.sec.dispatcher.DefaultSecDispatcher;
+
+                  class CustomSecDispatcher extends DefaultSecDispatcher {
+                      CustomSecDispatcher() {
+                          super(new DefaultPlexusCipher());
+                      }
+                  }
+                  """
+              )
+            )
+          )
+        );
+    }
+
+    @Test
     void passNullMessageToSecDispatcherException() {
         rewriteRun(
           mavenProject("app",

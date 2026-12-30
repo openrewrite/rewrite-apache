@@ -206,6 +206,43 @@ class RemovePlexusCipherExceptionCatchTest implements RewriteTest {
         );
     }
 
+    @Test
+    void keepTryWithResourceThatThrowsAnotherException() {
+        rewriteRun(
+          java(
+            """
+              import java.io.BufferedReader;
+
+              import org.sonatype.plexus.components.cipher.DefaultPlexusCipher;
+              import org.sonatype.plexus.components.cipher.PlexusCipherException;
+
+              class Settings {
+                  boolean encrypted(BufferedReader reader) throws Exception {
+                      try (reader) {
+                          return new DefaultPlexusCipher().isEncryptedString(reader.readLine());
+                      } catch (PlexusCipherException e) {
+                          throw new IllegalStateException(e);
+                      }
+                  }
+              }
+              """,
+            """
+              import java.io.BufferedReader;
+
+              import org.sonatype.plexus.components.cipher.DefaultPlexusCipher;
+
+              class Settings {
+                  boolean encrypted(BufferedReader reader) throws Exception {
+                      try (reader) {
+                          return new DefaultPlexusCipher().isEncryptedString(reader.readLine());
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -277,6 +314,30 @@ class RemovePlexusCipherExceptionCatchTest implements RewriteTest {
                           return DefaultPlexusCipher()
                       } catch (e: PlexusCipherException) {
                           throw IllegalStateException(e)
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void closingNestedResourceMayThrow() {
+            rewriteRun(
+              java(
+                """
+                  import org.sonatype.plexus.components.cipher.DefaultPlexusCipher;
+                  import org.sonatype.plexus.components.cipher.PlexusCipherException;
+
+                  class Holder {
+                      void init(AutoCloseable resource) throws Exception {
+                          try {
+                              try (resource) {
+                                  new DefaultPlexusCipher();
+                              }
+                          } catch (PlexusCipherException e) {
+                              throw new IllegalStateException(e);
+                          }
                       }
                   }
                   """
