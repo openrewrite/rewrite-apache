@@ -23,11 +23,16 @@ import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
+import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.TypeUtils;
 
 import java.nio.charset.Charset;
+import java.nio.charset.IllegalCharsetNameException;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 
 public class MigrateStringEntityStringCharsetConstructor extends Recipe {
     @Getter
@@ -38,6 +43,8 @@ public class MigrateStringEntityStringCharsetConstructor extends Recipe {
 
     private static final MethodMatcher MATCHER_FOR_4x = new MethodMatcher("org.apache.http.entity.StringEntity <constructor>(String, String)");
     private static final MethodMatcher MATCHER_FOR_5x = new MethodMatcher("org.apache.hc.core5.http.io.entity.StringEntity <constructor>(String, String)");
+    private static final Set<String> STANDARD_CHARSETS = new HashSet<>(Arrays.asList(
+            "US-ASCII", "ISO-8859-1", "UTF-8", "UTF-16BE", "UTF-16LE", "UTF-16"));
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
@@ -47,16 +54,21 @@ public class MigrateStringEntityStringCharsetConstructor extends Recipe {
                 J.NewClass nc = super.visitNewClass(newClass, ctx);
                 if (MATCHER_FOR_4x.matches(nc) || MATCHER_FOR_5x.matches(nc)) {
                     J.NewClass migrated = nc.withArguments(ListUtils.mapLast(nc.getArguments(), arg -> {
-                        if (arg instanceof J.Literal && ((J.Literal) arg).getValue() instanceof String) {
-                            String argValue = (String) ((J.Literal) arg).getValue();
-                            if (Charset.isSupported(argValue)) {
-                                String name = Charset.forName(argValue).name().replace("-", "_");
+                        String charsetName = supportedCharsetName(arg);
+                        if (charsetName != null) {
+                            String canonical = Charset.forName(charsetName).name();
+                            if (STANDARD_CHARSETS.contains(canonical)) {
                                 maybeAddImport("java.nio.charset.StandardCharsets");
                                 return JavaTemplate.apply(
-                                        "java.nio.charset.StandardCharsets." + name,
+                                        "java.nio.charset.StandardCharsets." + canonical.replace("-", "_"),
                                         new Cursor(getCursor(), arg),
                                         arg.getCoordinates().replace());
                             }
+                            maybeAddImport("java.nio.charset.Charset");
+                            return JavaTemplate.builder("Charset.forName(#{any(java.lang.String)})")
+                                    .imports("java.nio.charset.Charset")
+                                    .build()
+                                    .apply(new Cursor(getCursor(), arg), arg.getCoordinates().replace(), arg);
                         }
                         return arg;
                     }));
@@ -66,6 +78,18 @@ public class MigrateStringEntityStringCharsetConstructor extends Recipe {
                 return nc;
             }
         });
+    }
+
+    private static @Nullable String supportedCharsetName(Expression arg) {
+        if (arg instanceof J.Literal && ((J.Literal) arg).getValue() instanceof String) {
+            String name = (String) ((J.Literal) arg).getValue();
+            try {
+                return Charset.isSupported(name) ? name : null;
+            } catch (IllegalCharsetNameException e) {
+                return null;
+            }
+        }
+        return null;
     }
 
     private static JavaType.@Nullable Method charsetConstructor(JavaType.@Nullable Method stringConstructor) {

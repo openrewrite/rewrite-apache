@@ -104,4 +104,48 @@ class MigrateStringEntityStringCharsetConstructorTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void usesCharsetForNameWithoutStandardCharsetsConstant() {
+        rewriteRun(
+          spec -> spec.recipe(new MigrateStringEntityStringCharsetConstructor()),
+          //language=java
+          java(
+            """
+              import org.apache.http.entity.StringEntity;
+
+              class A {
+                  StringEntity entity = new StringEntity("a", "windows-1252");
+              }
+              """,
+            """
+              import org.apache.http.entity.StringEntity;
+
+              import java.nio.charset.Charset;
+
+              class A {
+                  StringEntity entity = new StringEntity("a", Charset.forName("windows-1252"));
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void leavesUnknownAndIllegalCharsetNames() {
+        rewriteRun(
+          spec -> spec.recipe(new MigrateStringEntityStringCharsetConstructor()),
+          //language=java
+          java(
+            """
+              import org.apache.http.entity.StringEntity;
+
+              class A {
+                  StringEntity unknown = new StringEntity("a", "no-such-charset");
+                  StringEntity illegal = new StringEntity("a", "utf 8");
+              }
+              """
+          )
+        );
+    }
 }
