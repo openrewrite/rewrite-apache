@@ -53,6 +53,30 @@ class ModuleUsesCommonsConfiguration1LibraryTest implements RewriteTest {
                 package org.example.config;
                 public class DynamicConfiguration extends org.apache.commons.configuration.BaseConfiguration {
                 }
+                """,
+              """
+                package org.example.config;
+                public class Config {
+                    public static org.apache.commons.configuration.Configuration getInstance() {
+                        return null;
+                    }
+                }
+                """,
+              """
+                package org.example.pool;
+                public class ClusterPool {
+                    public static Object open(String path) throws org.apache.commons.configuration.ConfigurationException {
+                        return null;
+                    }
+                }
+                """,
+              """
+                package org.example.graph;
+                public abstract class GraphRule {
+                    protected GraphRule(org.apache.commons.configuration.Configuration configuration) {
+                    }
+                    public abstract String name();
+                }
                 """
             ))
           .recipe(new ModuleUsesCommonsConfiguration1Library(null));
@@ -201,6 +225,111 @@ class ModuleUsesCommonsConfiguration1LibraryTest implements RewriteTest {
     }
 
     @Test
+    void callsMethodOnWhatLibraryReturns() {
+        rewriteRun(
+          mavenProject("example",
+            //language=java
+            java(
+              """
+                import org.example.config.Config;
+
+                class Paths {
+                    String apiPath() {
+                        return Config.getInstance().getString("api.path", "api");
+                    }
+                }
+                """,
+              """
+                /*~~(This module exchanges Commons Configuration 1.x types with `org.example.config.Config`.)~~>*/import org.example.config.Config;
+
+                class Paths {
+                    String apiPath() {
+                        return Config.getInstance().getString("api.path", "api");
+                    }
+                }
+                """
+            )
+          )
+        );
+    }
+
+    @Test
+    void catchesWhatLibraryThrows() {
+        rewriteRun(
+          mavenProject("example",
+            //language=java
+            java(
+              """
+                import org.apache.commons.configuration.ConfigurationException;
+                import org.example.pool.ClusterPool;
+
+                class Clusters {
+                    Object open(String path) {
+                        try {
+                            return ClusterPool.open(path);
+                        } catch (ConfigurationException e) {
+                            throw new IllegalStateException(e);
+                        }
+                    }
+                }
+                """,
+              """
+                /*~~(This module exchanges Commons Configuration 1.x types with `org.example.pool.ClusterPool`.)~~>*/import org.apache.commons.configuration.ConfigurationException;
+                import org.example.pool.ClusterPool;
+
+                class Clusters {
+                    Object open(String path) {
+                        try {
+                            return ClusterPool.open(path);
+                        } catch (ConfigurationException e) {
+                            throw new IllegalStateException(e);
+                        }
+                    }
+                }
+                """
+            )
+          )
+        );
+    }
+
+    @Test
+    void anonymousSubclassOfLibraryClass() {
+        rewriteRun(
+          mavenProject("example",
+            //language=java
+            java(
+              """
+                import org.apache.commons.configuration.BaseConfiguration;
+                import org.example.graph.GraphRule;
+
+                class Rules {
+                    static final GraphRule RULE = new GraphRule(new BaseConfiguration()) {
+                        @Override
+                        public String name() {
+                            return "test";
+                        }
+                    };
+                }
+                """,
+              """
+                /*~~(This module exchanges Commons Configuration 1.x types with `org.example.graph.GraphRule`.)~~>*/import org.apache.commons.configuration.BaseConfiguration;
+                import org.example.graph.GraphRule;
+
+                class Rules {
+                    static final GraphRule RULE = new GraphRule(new BaseConfiguration()) {
+                        @Override
+                        public String name() {
+                            return "test";
+                        }
+                    };
+                }
+                """
+            )
+          )
+        );
+    }
+
+    @Test
     void invertMarking() {
         rewriteRun(
           spec -> spec.recipe(new ModuleUsesCommonsConfiguration1Library(true)),
@@ -284,6 +413,39 @@ class ModuleUsesCommonsConfiguration1LibraryTest implements RewriteTest {
                         void register(List<Configuration> configurations, Configuration configuration) {
                             configurations.add(configuration);
                         }
+                    }
+                    """
+                )
+              )
+            );
+        }
+
+        /// The constructor of an anonymous class takes what its supertype's does, and no class declaration names it.
+        @Test
+        void anonymousSubclassOfOwnClass() {
+            rewriteRun(
+              mavenProject("example",
+                //language=java
+                java(
+                  """
+                    import org.apache.commons.configuration.BaseConfiguration;
+                    import org.apache.commons.configuration.Configuration;
+
+                    class Realms {
+                        static final Configuration CONFIGURATION = new BaseConfiguration();
+                        static final Realm REALM = new Realm(CONFIGURATION) {
+                            @Override
+                            String name() {
+                                return "test";
+                            }
+                        };
+                    }
+
+                    abstract class Realm {
+                        Realm(Configuration configuration) {
+                        }
+
+                        abstract String name();
                     }
                     """
                 )
