@@ -27,6 +27,7 @@ import static org.openrewrite.gradle.Assertions.buildGradle;
 import static org.openrewrite.gradle.toolingapi.Assertions.withToolingApi;
 import static org.openrewrite.java.Assertions.*;
 import static org.openrewrite.maven.Assertions.pomXml;
+import static org.openrewrite.test.SourceSpecs.text;
 import static org.openrewrite.xml.Assertions.xml;
 
 class FindCommonsHttpClient3ModulesTest implements RewriteTest {
@@ -174,6 +175,39 @@ class FindCommonsHttpClient3ModulesTest implements RewriteTest {
         );
     }
 
+    @Test
+    void replaceMarksModuleWithLogbackLoggerNamedForCommonsHttpClientClass() {
+        //language=xml
+        String logback = """
+          <configuration>
+              <logger name="org.apache.commons.httpclient.HttpMethodBase" level="ERROR"/>
+          </configuration>
+          """;
+        rewriteRun(
+          mavenProject("proj",
+            srcMainJava(java(MIGRATABLE, "/*" + REPLACES + "*/" + MIGRATABLE)),
+            srcMainResources(
+              xml(logback, "<!--" + REPLACES + "-->" + logback, spec -> spec.path("logback.xml"))
+            ),
+            pomXml(POM, "<!--" + REPLACES + "-->" + POM)
+          )
+        );
+    }
+
+    @Test
+    void replaceMarksModuleWithLog4jLoggerNamedForCommonsHttpClientClass() {
+        String log4j = "log4j.logger.org.apache.commons.httpclient.HttpMethodBase=ERROR";
+        rewriteRun(
+          mavenProject("proj",
+            srcMainJava(java(MIGRATABLE, "/*" + REPLACES + "*/" + MIGRATABLE)),
+            srcMainResources(
+              text(log4j, REPLACES + log4j, spec -> spec.path("log4j.properties"))
+            ),
+            pomXml(POM, "<!--" + REPLACES + "-->" + POM)
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -215,6 +249,77 @@ class FindCommonsHttpClient3ModulesTest implements RewriteTest {
               mavenProject("proj",
                 srcMainJava(java(MIGRATABLE)),
                 pomXml(POM_WITH_HTTPCLIENT_4)
+              )
+            );
+        }
+
+        @Test
+        void replaceWhereConfigurationNamesCommonsHttpClientClassBesideWordLogger() {
+            rewriteRun(
+              mavenProject("proj",
+                srcMainJava(java(MIGRATABLE)),
+                srcMainResources(
+                  xml(
+                    //language=xml
+                    """
+                      <beans>
+                          <bean id="auditLoggerClient" class="org.apache.commons.httpclient.HttpClient"/>
+                      </beans>
+                      """,
+                    spec -> spec.path("applicationContext.xml")
+                  )
+                ),
+                pomXml(POM)
+              )
+            );
+        }
+
+        @Test
+        void replaceWhereJavaLoadsCommonsHttpClientClassByName() {
+            rewriteRun(
+              mavenProject("proj",
+                srcMainJava(
+                  java(MIGRATABLE),
+                  //language=java
+                  java(
+                    """
+                      class Plugin {
+                          Class<?> load() throws ClassNotFoundException {
+                              return Class.forName("org.apache.commons.httpclient.HttpClient");
+                          }
+                      }
+                      """
+                  )
+                ),
+                pomXml(POM)
+              )
+            );
+        }
+
+        @Test
+        void replaceWhereRuntimeProvidesCommonsHttpClient() {
+            rewriteRun(
+              mavenProject("proj",
+                srcMainJava(java(MIGRATABLE)),
+                //language=xml
+                pomXml(
+                  """
+                    <project>
+                        <modelVersion>4.0.0</modelVersion>
+                        <groupId>org.example</groupId>
+                        <artifactId>example</artifactId>
+                        <version>1.0.0</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>commons-httpclient</groupId>
+                                <artifactId>commons-httpclient</artifactId>
+                                <version>3.1</version>
+                                <scope>provided</scope>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                )
               )
             );
         }

@@ -28,7 +28,6 @@ import static org.openrewrite.gradle.Assertions.buildGradle;
 import static org.openrewrite.gradle.toolingapi.Assertions.withToolingApi;
 import static org.openrewrite.java.Assertions.*;
 import static org.openrewrite.maven.Assertions.pomXml;
-import static org.openrewrite.test.SourceSpecs.text;
 import static org.openrewrite.xml.Assertions.xml;
 
 class MigrateCommonsHttpClient3To4Test implements RewriteTest {
@@ -349,30 +348,6 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
     }
 
     @Test
-    void keepsCommonsHttpClientWhereAFileImportsAnUnsupportedType() {
-        rewriteRun(
-          mavenProject("proj",
-            srcMainJava(
-              java(MIGRATABLE, MIGRATED),
-              //language=java
-              java(
-                """
-                  import org.apache.commons.httpclient.Cookie;
-
-                  class B {
-                  }
-                  """
-              )
-            ),
-            pomXml(POM, spec -> spec.after(pom -> assertThat(pom)
-              .contains("<artifactId>commons-httpclient</artifactId>")
-              .contains("<artifactId>httpclient</artifactId>")
-              .actual()))
-          )
-        );
-    }
-
-    @Test
     void replacesTestDependencyWhereTestCodeMigrates() {
         rewriteRun(
           mavenProject("proj",
@@ -419,78 +394,6 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
                 .doesNotContain("commons-httpclient")
                 .actual())
             )
-          )
-        );
-    }
-
-    @Test
-    void keepsCommonsHttpClientNamedInConfiguration() {
-        rewriteRun(
-          mavenProject("proj",
-            srcMainJava(java(MIGRATABLE, MIGRATED)),
-            srcMainResources(
-              //language=xml
-              xml(
-                """
-                  <beans>
-                      <bean id="httpClient" class="org.apache.commons.httpclient.HttpClient"/>
-                  </beans>
-                  """,
-                spec -> spec.path("applicationContext.xml")
-              )
-            ),
-            pomXml(POM, spec -> spec.after(pom -> assertThat(pom)
-              .contains("<artifactId>commons-httpclient</artifactId>")
-              .contains("<artifactId>httpclient</artifactId>")
-              .actual()))
-          )
-        );
-    }
-
-    @Test
-    void keepsCommonsHttpClientNamedInConfigurationBesideWordLogger() {
-        rewriteRun(
-          mavenProject("proj",
-            srcMainJava(java(MIGRATABLE, MIGRATED)),
-            srcMainResources(
-              //language=xml
-              xml(
-                """
-                  <beans>
-                      <bean id="auditLoggerClient" class="org.apache.commons.httpclient.HttpClient"/>
-                  </beans>
-                  """,
-                spec -> spec.path("applicationContext.xml")
-              )
-            ),
-            pomXml(POM, spec -> spec.after(pom -> assertThat(pom)
-              .contains("<artifactId>commons-httpclient</artifactId>")
-              .contains("<artifactId>httpclient</artifactId>")
-              .actual()))
-          )
-        );
-    }
-
-    @Test
-    void replacesDependencyBesideLogbackLoggerNamedForHttpClient3Class() {
-        rewriteRun(
-          mavenProject("proj",
-            srcMainJava(java(MIGRATABLE, MIGRATED)),
-            srcMainResources(
-              //language=xml
-              xml(
-                """
-                  <configuration>
-                      <logger name="org.apache.commons.httpclient.HttpMethodBase" level="ERROR"/>
-                  </configuration>
-                  """,
-                spec -> spec.path("logback.xml")
-              )
-            ),
-            pomXml(POM, spec -> spec.after(pom -> assertThat(pom)
-              .contains("<artifactId>httpclient</artifactId>")
-              .doesNotContain("<artifactId>commons-httpclient</artifactId>")
-              .actual()))
           )
         );
     }
@@ -611,83 +514,6 @@ class MigrateCommonsHttpClient3To4Test implements RewriteTest {
                 .doesNotContain("<scope>test</scope>")
                 .actual())
             )
-          )
-        );
-    }
-
-    @Test
-    void keepsCommonsHttpClientProvidedByTheRuntime() {
-        rewriteRun(
-          mavenProject("proj",
-            srcMainJava(java(MIGRATABLE, MIGRATED)),
-            //language=xml
-            pomXml(
-              """
-                <project>
-                    <modelVersion>4.0.0</modelVersion>
-                    <groupId>org.example</groupId>
-                    <artifactId>example</artifactId>
-                    <version>1.0.0</version>
-                    <dependencies>
-                        <dependency>
-                            <groupId>commons-httpclient</groupId>
-                            <artifactId>commons-httpclient</artifactId>
-                            <version>3.1</version>
-                            <scope>provided</scope>
-                        </dependency>
-                    </dependencies>
-                </project>
-                """,
-              spec -> spec.after(pom -> assertThat(pom)
-                .contains("<artifactId>commons-httpclient</artifactId>")
-                .containsPattern("<artifactId>httpclient</artifactId>\\s*<version>4\\.5\\.\\d+</version>\\s*</dependency>")
-                .actual())
-            )
-          )
-        );
-    }
-
-    @Test
-    void keepsDependencyForClassLoadedByNameInJava() {
-        rewriteRun(
-          mavenProject("proj",
-            srcMainJava(
-              java(MIGRATABLE, MIGRATED),
-              java(
-                """
-                  class Plugin {
-                      Class<?> load() throws ClassNotFoundException {
-                          return Class.forName("org.apache.commons.httpclient.HttpClient");
-                      }
-                  }
-                  """
-              )
-            ),
-            pomXml(POM, spec -> spec.after(pom -> assertThat(pom)
-              .contains("<artifactId>httpclient</artifactId>")
-              .contains("<artifactId>commons-httpclient</artifactId>")
-              .actual()))
-          )
-        );
-    }
-
-    @Test
-    void replacesDependencyBesideLoggerNamedForHttpClient3Class() {
-        rewriteRun(
-          mavenProject("proj",
-            srcMainJava(java(MIGRATABLE, MIGRATED)),
-            srcMainResources(
-              text(
-                """
-                  log4j.logger.org.apache.commons.httpclient.HttpMethodBase=ERROR
-                  """,
-                spec -> spec.path("log4j.properties")
-              )
-            ),
-            pomXml(POM, spec -> spec.after(pom -> assertThat(pom)
-              .contains("<artifactId>httpclient</artifactId>")
-              .doesNotContain("<artifactId>commons-httpclient</artifactId>")
-              .actual()))
           )
         );
     }
