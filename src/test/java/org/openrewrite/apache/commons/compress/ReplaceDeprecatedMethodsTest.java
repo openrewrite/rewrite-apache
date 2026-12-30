@@ -157,25 +157,105 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
         rewriteRun(
           java(
             """
-              import org.apache.commons.compress.utils.CharsetNames;
               import org.apache.commons.compress.utils.Charsets;
 
-              import java.nio.charset.Charset;
-
               class Test {
-                  Charset charset = Charsets.UTF_8;
-                  String name = CharsetNames.ISO_8859_1;
+                  byte[] encode(String text) {
+                      return text.getBytes(Charsets.UTF_8);
+                  }
               }
               """,
             """
-              import java.nio.charset.Charset;
               import java.nio.charset.StandardCharsets;
 
               class Test {
-                  Charset charset = StandardCharsets.UTF_8;
-                  String name = StandardCharsets.ISO_8859_1.name();
+                  byte[] encode(String text) {
+                      return text.getBytes(StandardCharsets.UTF_8);
+                  }
               }
               """
+          )
+        );
+    }
+
+    @Test
+    void charsetNames() {
+        rewriteRun(
+          mavenProject("app",
+            pomXml(
+              """
+                <project>
+                    <groupId>com.example</groupId>
+                    <artifactId>app</artifactId>
+                    <version>1</version>
+                    <dependencies>
+                        <dependency>
+                            <groupId>org.apache.commons</groupId>
+                            <artifactId>commons-compress</artifactId>
+                            <version>1.28.0</version>
+                        </dependency>
+                    </dependencies>
+                </project>
+                """
+            ),
+            java(
+              """
+                import org.apache.commons.compress.utils.CharsetNames;
+
+                import java.io.IOException;
+                import java.io.InputStream;
+                import java.io.InputStreamReader;
+                import java.io.Reader;
+
+                class Test {
+                    Reader open(InputStream in) throws IOException {
+                        return new InputStreamReader(in, CharsetNames.UTF_8);
+                    }
+                }
+                """,
+              """
+                import java.io.IOException;
+                import java.io.InputStream;
+                import java.io.InputStreamReader;
+                import java.io.Reader;
+                import java.nio.charset.StandardCharsets;
+
+                class Test {
+                    Reader open(InputStream in) throws IOException {
+                        return new InputStreamReader(in, StandardCharsets.UTF_8.name());
+                    }
+                }
+                """
+            ),
+            java(
+              """
+                import java.io.IOException;
+                import java.io.OutputStream;
+                import java.io.OutputStreamWriter;
+                import java.io.Writer;
+
+                import static org.apache.commons.compress.utils.CharsetNames.UTF_8;
+
+                class StaticImport {
+                    Writer open(OutputStream out) throws IOException {
+                        return new OutputStreamWriter(out, UTF_8);
+                    }
+                }
+                """,
+              """
+                import java.io.IOException;
+                import java.io.OutputStream;
+                import java.io.OutputStreamWriter;
+                import java.io.Writer;
+                import java.nio.charset.StandardCharsets;
+
+                class StaticImport {
+                    Writer open(OutputStream out) throws IOException {
+                        return new OutputStreamWriter(out, StandardCharsets.UTF_8.name());
+                    }
+                }
+                """
+            )
           )
         );
     }
@@ -245,6 +325,39 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
                         String compressed(String name) {
                             return GzipUtils.getCompressedFilename(name);
                         }
+                    }
+                    """
+                )
+              )
+            );
+        }
+
+        @Test
+        void charsetNamesBefore126() {
+            rewriteRun(
+              mavenProject("app",
+                pomXml(
+                  """
+                    <project>
+                        <groupId>com.example</groupId>
+                        <artifactId>app</artifactId>
+                        <version>1</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.commons</groupId>
+                                <artifactId>commons-compress</artifactId>
+                                <version>1.25.0</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                ),
+                java(
+                  """
+                    import org.apache.commons.compress.utils.CharsetNames;
+
+                    class Test {
+                        String encoding = CharsetNames.UTF_8;
                     }
                     """
                 )
