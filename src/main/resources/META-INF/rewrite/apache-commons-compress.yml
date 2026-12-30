@@ -72,12 +72,6 @@ preconditions:
       groupIdPattern: org.apache.commons
       artifactIdPattern: commons-compress
       version: "[1.25,)"
-  # A Gradle module can resolve a newer version for its tests than for its main code
-  - org.openrewrite.java.dependencies.search.ModuleHasDependency:
-      groupIdPattern: org.apache.commons
-      artifactIdPattern: commons-compress
-      version: "(,1.25)"
-      invertMarking: true
 recipeList:
   - org.openrewrite.java.ChangeMethodName:
       methodPattern: org.apache.commons.compress.compressors.gzip.GzipParameters getFilename()
