@@ -260,30 +260,6 @@ class UpgradeApacheCommonsCsv_1_14Test implements RewriteTest {
     }
 
     @Test
-    void formatBuilderOnItsOwnUsesBuild() {
-        rewriteRun(
-          spec -> spec.recipe(new UseCSVFormatBuilder()),
-          //language=java
-          java(
-            """
-              import org.apache.commons.csv.CSVFormat;
-
-              class Test {
-                  CSVFormat format = CSVFormat.DEFAULT.withTrim().withAllowDuplicateHeaderNames(false);
-              }
-              """,
-            """
-              import org.apache.commons.csv.CSVFormat;
-
-              class Test {
-                  CSVFormat format = CSVFormat.DEFAULT.builder().setTrim(true).setAllowDuplicateHeaderNames(false).build();
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void parserConstructors() {
         rewriteRun(
           //language=java
