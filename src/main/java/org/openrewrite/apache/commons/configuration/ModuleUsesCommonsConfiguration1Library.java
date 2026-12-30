@@ -98,10 +98,20 @@ public class ModuleUsesCommonsConfiguration1Library extends ScanningRecipe<Modul
 
         /**
          * The types a module exchanges 1.x types with that the sources don't declare, or, for a module that stays on
-         * 1.x for another module of the repository, the types of the other modules.
+         * 1.x for another module of the repository, the types of the other modules, or its own that they use.
          */
         String exchangedWith(JavaProject project) {
             Set<String> types = libraryTypes.getOrDefault(project, emptySet());
+            if (types.isEmpty()) {
+                types = new HashSet<>();
+                for (Set<String> exchanged : libraryTypes.values()) {
+                    for (String type : exchanged) {
+                        if (project.equals(declaredTypes.get(type))) {
+                            types.add(type);
+                        }
+                    }
+                }
+            }
             Set<String> undeclared = new TreeSet<>();
             for (String type : types) {
                 if (!declaredTypes.containsKey(type)) {
