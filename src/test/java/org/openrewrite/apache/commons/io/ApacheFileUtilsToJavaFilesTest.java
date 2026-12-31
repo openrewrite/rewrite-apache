@@ -84,4 +84,39 @@ class ApacheFileUtilsToJavaFilesTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void importsCharsetForItsName() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.io.FileUtils;
+
+              import java.io.File;
+              import java.io.IOException;
+              import java.util.List;
+
+              class A {
+                  List<String> lines(File file) throws IOException {
+                      return FileUtils.readLines(file, "UTF-8");
+                  }
+              }
+              """,
+            """
+              import java.io.File;
+              import java.io.IOException;
+              import java.nio.charset.Charset;
+              import java.nio.file.Files;
+              import java.util.List;
+
+              class A {
+                  List<String> lines(File file) throws IOException {
+                      return Files.readAllLines(file.toPath(), Charset.forName("UTF-8"));
+                  }
+              }
+              """
+          )
+        );
+    }
 }
