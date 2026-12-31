@@ -18,6 +18,7 @@ package org.openrewrite.apache.maven.shared;
 import com.google.errorprone.refaster.annotation.AfterTemplate;
 import com.google.errorprone.refaster.annotation.BeforeTemplate;
 import org.apache.maven.shared.utils.StringUtils;
+import org.openrewrite.apache.commons.lang.AbbreviationWidthMatcher;
 import org.openrewrite.apache.commons.lang.RepeatableArgumentMatcher;
 import org.openrewrite.java.template.Matches;
 import org.openrewrite.java.template.RecipeDescriptor;
@@ -32,7 +33,7 @@ public class MavenSharedStringUtils {
     public static class Abbreviate {
         @BeforeTemplate
         String before(@Matches(RepeatableArgumentMatcher.class) String s,
-                      @Matches(RepeatableArgumentMatcher.class) int width) {
+                      @Matches(AbbreviationWidthMatcher.class) int width) {
             return StringUtils.abbreviate(s, width);
         }
 
@@ -99,7 +100,7 @@ public class MavenSharedStringUtils {
 
         @AfterTemplate
         String after(String s) {
-            return s.replaceAll("\\s+", "");
+            return s.replaceAll("\\p{javaWhitespace}+", "");
         }
     }
 
@@ -178,36 +179,6 @@ public class MavenSharedStringUtils {
         @AfterTemplate
         String after(String s) {
             return s == null ? null : new StringBuffer(s).reverse().toString();
-        }
-    }
-
-    @RecipeDescriptor(
-            name = "Replace `StringUtils.split(String)` with JDK provided API",
-            description = "Replace Maven Shared `StringUtils.split(String str)` with JDK provided API.")
-    public static class Split {
-        @BeforeTemplate
-        String[] before(@Matches(RepeatableArgumentMatcher.class) String s) {
-            return StringUtils.split(s);
-        }
-
-        @AfterTemplate
-        String[] after(String s) {
-            return s.split("\\s+");
-        }
-    }
-
-    @RecipeDescriptor(
-            name = "Replace `StringUtils.strip(String)` with JDK provided API",
-            description = "Replace Maven Shared `StringUtils.strip(String str)` with JDK provided API.")
-    public static class Strip {
-        @BeforeTemplate
-        String before(@Matches(RepeatableArgumentMatcher.class) String s) {
-            return StringUtils.strip(s);
-        }
-
-        @AfterTemplate
-        String after(String s) {
-            return s == null ? null : s.trim();
         }
     }
 

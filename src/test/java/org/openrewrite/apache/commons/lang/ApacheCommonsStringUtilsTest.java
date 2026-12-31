@@ -159,7 +159,7 @@ class ApacheCommonsStringUtilsTest implements RewriteTest {
 
                       string = Objects.toString(in, "");
                       string = Objects.toString(in, "nil");
-                      string = in == null ? null : in.replaceAll("\\\\s+", "");
+                      string = in == null ? null : in.replaceAll("\\\\p{javaWhitespace}+", "");
 
                       //bool = StringUtils.endsWithIgnoreCase(in, "suffix");
                       bool = in == null ? false : in.equalsIgnoreCase("other");
@@ -197,14 +197,14 @@ class ApacheCommonsStringUtilsTest implements RewriteTest {
                       string = StringUtils.rightPad(in, 5, ' ');
                       string = StringUtils.rightPad(in, 5, " ");
 
-                      array = in == null ? null : in.split("\\\\s+");
+                      array = StringUtils.split(in);
                       //array = StringUtils.split(in, "*");
                       bool = StringUtils.startsWith(in, "prefix");
                       bool = StringUtils.startsWithAny(in, "prefix");
                       bool = StringUtils.startsWithIgnoreCase(in, "prefix");
                       array = StringUtils.stripAll(in);
 
-                      string = in == null ? null : in.trim();
+                      string = StringUtils.strip(in);
                       string = StringUtils.stripEnd(in, "suffix");
                       string = StringUtils.stripStart(in, "chars");
 
@@ -226,6 +226,56 @@ class ApacheCommonsStringUtilsTest implements RewriteTest {
     }
 
     @Test
+    void abbreviateOnlyToAWidthTheLibraryAccepts() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.lang3.StringUtils;
+
+              class Foo {
+                  void test(String s, int width) {
+                      String shortest = StringUtils.abbreviate(s, 4);
+                      String throwsBelowFour = StringUtils.abbreviate(s, 3);
+                      String unknown = StringUtils.abbreviate(s, width);
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.lang3.StringUtils;
+
+              class Foo {
+                  void test(String s, int width) {
+                      String shortest = s == null || s.length() <= 4 ? s : s.substring(0, 4 - 3) + "...";
+                      String throwsBelowFour = StringUtils.abbreviate(s, 3);
+                      String unknown = StringUtils.abbreviate(s, width);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainSplitAndStrip() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.lang3.StringUtils;
+
+              class Foo {
+                  void test(String s) {
+                      String[] withoutEmptyFirstPart = StringUtils.split(s);
+                      String withoutUnicodeWhitespace = StringUtils.strip(s);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void canCallMethodOnResult() {
         rewriteRun(
           //language=java
@@ -235,7 +285,7 @@ class ApacheCommonsStringUtilsTest implements RewriteTest {
 
               class Foo {
                   void test(String s) {
-                      String test = StringUtils.strip(s).toString();
+                      String test = StringUtils.trim(s).toString();
                   }
               }
               """,
@@ -296,7 +346,7 @@ class ApacheCommonsStringUtilsTest implements RewriteTest {
 
               class Foo {
                   void test(Bar bar) {
-                      String test = StringUtils.strip(bar.baz());
+                      String test = StringUtils.trim(bar.baz());
                   }
               }
               """
@@ -325,7 +375,7 @@ class ApacheCommonsStringUtilsTest implements RewriteTest {
 
               class Foo {
                   void test(Bar bar) {
-                      String test = StringUtils.strip(bar.getBaz());
+                      String test = StringUtils.trim(bar.getBaz());
                   }
               }
               """,

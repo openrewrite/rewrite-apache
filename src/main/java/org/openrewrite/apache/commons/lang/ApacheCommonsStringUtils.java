@@ -32,7 +32,7 @@ public class ApacheCommonsStringUtils {
     public static class Abbreviate {
         @BeforeTemplate
         String before(@Matches(RepeatableArgumentMatcher.class) String s,
-                      @Matches(RepeatableArgumentMatcher.class) int width) {
+                      @Matches(AbbreviationWidthMatcher.class) int width) {
             return StringUtils.abbreviate(s, width);
         }
 
@@ -154,7 +154,7 @@ public class ApacheCommonsStringUtils {
 
         @AfterTemplate
         String after(String s) {
-            return s == null ? null : s.replaceAll("\\s+", "");
+            return s == null ? null : s.replaceAll("\\p{javaWhitespace}+", "");
         }
     }
 
@@ -505,20 +505,12 @@ public class ApacheCommonsStringUtils {
     //    }
     //}
 
-    @RecipeDescriptor(
-            name = "Replace `StringUtils.split(String)` with JDK provided API",
-            description = "Replace Apache Commons `StringUtils.split(String str)` with JDK provided API.")
-    public static class Split {
-        @BeforeTemplate
-        String[] before(@Matches(RepeatableArgumentMatcher.class) String s) {
-            return StringUtils.split(s);
-        }
+    // NOTE: `split(String)` drops an empty first part and gives no parts for an empty string; `String.split` does neither
+    //public static class Split {
 
-        @AfterTemplate
-        String[] after(String s) {
-            return s == null ? null : s.split("\\s+");
-        }
-    }
+    // NOTE: `strip(String)` removes what `Character.isWhitespace` accepts, as `String.strip()` of Java 11 does; `String.trim()`
+    // removes other characters
+    //public static class Strip {
 
     // NOTE: requires dedicated recipe to clean up `Pattern.quote(",")`
     //public static class SplitSeparator {
@@ -545,21 +537,6 @@ public class ApacheCommonsStringUtils {
     //        return (s == null ? null : s.split(Pattern.quote(arg), max));
     //    }
     //}
-
-    @RecipeDescriptor(
-            name = "Replace `StringUtils.strip(String)` with JDK provided API",
-            description = "Replace Apache Commons `StringUtils.strip(String str)` with JDK provided API.")
-    public static class Strip {
-        @BeforeTemplate
-        String before(@Matches(RepeatableArgumentMatcher.class) String s) {
-            return StringUtils.strip(s);
-        }
-
-        @AfterTemplate
-        String after(String s) {
-            return s == null ? null : s.trim();
-        }
-    }
 
     // NOTE: suffix is a set of characters, not a complete literal string
     //public static class StripEnd {
