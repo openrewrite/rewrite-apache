@@ -136,6 +136,12 @@ recipeList:
       newGroupId: org.apache.cassandra
       newArtifactId: java-driver-mapper-processor
       newVersion: 4.19.x
+  # Projects on the shaded driver exclude the unshaded one
+  - org.openrewrite.maven.ChangeExclusion:
+      oldGroupId: com.datastax.dse
+      oldArtifactId: dse-java-driver-core
+      newGroupId: org.apache.cassandra
+      newArtifactId: java-driver-core
 ---
 type: specs.openrewrite.org/v1beta/recipe
 name: org.openrewrite.apache.cassandra.AddEsriGeometryDependency

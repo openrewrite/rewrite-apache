@@ -644,6 +644,47 @@ class CassandraDriverMigrationTest implements RewriteTest {
         }
 
         @Test
+        void exclusionOfUnshadedCore() {
+            rewriteRun(
+              mavenProject("example",
+                //language=xml
+                pomXml(
+                  """
+                    <project>
+                        <modelVersion>4.0.0</modelVersion>
+                        <groupId>org.example</groupId>
+                        <artifactId>example</artifactId>
+                        <version>1.0.0</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>com.datastax.dse</groupId>
+                                <artifactId>dse-java-driver-core-shaded</artifactId>
+                                <version>2.3.0</version>
+                            </dependency>
+                            <dependency>
+                                <groupId>com.datastax.dse</groupId>
+                                <artifactId>dse-java-driver-query-builder</artifactId>
+                                <version>2.3.0</version>
+                                <exclusions>
+                                    <exclusion>
+                                        <groupId>com.datastax.dse</groupId>
+                                        <artifactId>dse-java-driver-core</artifactId>
+                                    </exclusion>
+                                </exclusions>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """,
+                  spec -> spec.after(pom -> assertThat(pom)
+                    .doesNotContain("com.datastax.dse")
+                    .containsPattern("<exclusion>\\s*<groupId>org.apache.cassandra</groupId>\\s*<artifactId>java-driver-core</artifactId>")
+                    .actual())
+                )
+              )
+            );
+        }
+
+        @Test
         void leaveDseDriverOneAlone() {
             rewriteRun(
               mavenProject("example",
