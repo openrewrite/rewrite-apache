@@ -100,10 +100,10 @@ tags:
   - apache
   - cassandra
 preconditions:
-  # dse-java-driver-core is the only DSE artifact that also has 1.x versions, and every other one depends on it
+  # dse-java-driver-core also has 1.x versions; 2.4.0 artifacts relocate, so they don't bring in dse-java-driver-core
   - org.openrewrite.java.dependencies.search.RepositoryHasDependency:
       groupIdPattern: com.datastax.dse
-      artifactIdPattern: dse-java-driver-core*
+      artifactIdPattern: dse-java-driver-*
       version: 2.x
 recipeList:
   - org.openrewrite.java.dependencies.ChangeDependency:

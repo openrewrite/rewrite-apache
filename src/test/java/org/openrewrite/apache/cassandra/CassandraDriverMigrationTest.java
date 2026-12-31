@@ -614,6 +614,36 @@ class CassandraDriverMigrationTest implements RewriteTest {
         }
 
         @Test
+        void relocatedQueryBuilderWithoutCore() {
+            rewriteRun(
+              mavenProject("example",
+                //language=xml
+                pomXml(
+                  """
+                    <project>
+                        <modelVersion>4.0.0</modelVersion>
+                        <groupId>org.example</groupId>
+                        <artifactId>example</artifactId>
+                        <version>1.0.0</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>com.datastax.dse</groupId>
+                                <artifactId>dse-java-driver-query-builder</artifactId>
+                                <version>2.4.0</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """,
+                  spec -> spec.after(pom -> assertThat(pom)
+                    .doesNotContain("com.datastax.dse")
+                    .containsPattern("<groupId>org.apache.cassandra</groupId>\\s*<artifactId>java-driver-query-builder</artifactId>\\s*<version>4\\.19\\.\\d+</version>")
+                    .actual())
+                )
+              )
+            );
+        }
+
+        @Test
         void leaveDseDriverOneAlone() {
             rewriteRun(
               mavenProject("example",
