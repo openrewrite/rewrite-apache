@@ -86,6 +86,11 @@ packageName: org.openrewrite.apache.commons.math
 description: Recipes for [Apache Commons Math](https://commons.apache.org/proper/commons-math/) migrations.
 ---
 type: specs.openrewrite.org/v1beta/category
+name: Commons Net
+packageName: org.openrewrite.apache.commons.net
+description: Recipes for [Apache Commons Net](https://commons.apache.org/proper/commons-net/) migrations.
+---
+type: specs.openrewrite.org/v1beta/category
 name: Commons VFS
 packageName: org.openrewrite.apache.commons.vfs2
 description: Recipes for [Apache Commons VFS](https://commons.apache.org/proper/commons-vfs/) migrations.

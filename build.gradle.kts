@@ -9,6 +9,7 @@ description = "Apache Migration"
 recipeDependencies {
     parserClasspath("commons-codec:commons-codec:1.+")
     parserClasspath("commons-io:commons-io:2.+")
+    parserClasspath("commons-net:commons-net:3.+")
     parserClasspath("org.apache.commons:commons-configuration2:2.+")
     parserClasspath("org.apache.commons:commons-csv:1.14.1")
     parserClasspath("org.apache.commons:commons-collections4:4.4")
@@ -103,6 +104,7 @@ dependencies {
     // Type tables don't have the parameter names that `InlineMethodCalls` refers to
     testRuntimeOnly("commons-codec:commons-codec:1.+")
     testRuntimeOnly("org.apache.commons:commons-compress:1.+")
+    testRuntimeOnly("commons-net:commons-net:3.+")
     testRuntimeOnly("org.apache.commons:commons-lang3:3.+")
     testRuntimeOnly("org.apache.commons:commons-pool2:2.+")
     testRuntimeOnly("org.apache.commons:commons-vfs2:2.+")
