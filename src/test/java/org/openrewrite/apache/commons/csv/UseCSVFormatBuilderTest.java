@@ -123,6 +123,124 @@ class UseCSVFormatBuilderTest implements RewriteTest {
     }
 
     @Test
+    void charAndCharacterOverloads() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.csv.CSVFormat;
+
+              class Test {
+                  CSVFormat a = CSVFormat.DEFAULT.withQuote('|').withEscape('\\\\').withCommentMarker('#');
+                  CSVFormat b(Character quote, Character escape, Character commentMarker) {
+                      return CSVFormat.DEFAULT.withQuote(quote).withEscape(escape).withCommentMarker(commentMarker);
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.csv.CSVFormat;
+
+              class Test {
+                  CSVFormat a = CSVFormat.DEFAULT.builder().setQuote('|').setEscape('\\\\').setCommentMarker('#').build();
+                  CSVFormat b(Character quote, Character escape, Character commentMarker) {
+                      return CSVFormat.DEFAULT.builder().setQuote(quote).setEscape(escape).setCommentMarker(commentMarker).build();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void recordSeparatorOverloads() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.csv.CSVFormat;
+
+              class Test {
+                  CSVFormat a = CSVFormat.DEFAULT.withRecordSeparator('\\n');
+                  CSVFormat b = CSVFormat.DEFAULT.withRecordSeparator("\\r\\n");
+              }
+              """,
+            """
+              import org.apache.commons.csv.CSVFormat;
+
+              class Test {
+                  CSVFormat a = CSVFormat.DEFAULT.builder().setRecordSeparator('\\n').build();
+                  CSVFormat b = CSVFormat.DEFAULT.builder().setRecordSeparator("\\r\\n").build();
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void headerFromResultSet() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.csv.CSVFormat;
+
+              import java.sql.ResultSet;
+              import java.sql.SQLException;
+
+              class Test {
+                  CSVFormat a(ResultSet resultSet) throws SQLException {
+                      return CSVFormat.DEFAULT.withHeader(resultSet);
+                  }
+                  CSVFormat b(ResultSet resultSet) throws SQLException {
+                      return CSVFormat.DEFAULT.withHeader(resultSet.getMetaData());
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.csv.CSVFormat;
+
+              import java.sql.ResultSet;
+              import java.sql.SQLException;
+
+              class Test {
+                  CSVFormat a(ResultSet resultSet) throws SQLException {
+                      return CSVFormat.DEFAULT.builder().setHeader(resultSet).build();
+                  }
+                  CSVFormat b(ResultSet resultSet) throws SQLException {
+                      return CSVFormat.DEFAULT.builder().setHeader(resultSet.getMetaData()).build();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void noArgumentFormsSetTrue() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.csv.CSVFormat;
+
+              class Test {
+                  CSVFormat format = CSVFormat.DEFAULT.withIgnoreEmptyLines().withSkipHeaderRecord().withTrailingDelimiter()
+                          .withAllowMissingColumnNames().withIgnoreSurroundingSpaces();
+              }
+              """,
+            """
+              import org.apache.commons.csv.CSVFormat;
+
+              class Test {
+                  CSVFormat format = CSVFormat.DEFAULT.builder().setIgnoreEmptyLines(true).setSkipHeaderRecord(true).setTrailingDelimiter(true)
+                          .setAllowMissingColumnNames(true).setIgnoreSurroundingSpaces(true).build();
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void multiLineChain() {
         rewriteRun(
           //language=java
