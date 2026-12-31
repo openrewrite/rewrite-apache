@@ -19,6 +19,7 @@ import com.google.errorprone.refaster.annotation.AfterTemplate;
 import com.google.errorprone.refaster.annotation.BeforeTemplate;
 import org.apache.maven.shared.utils.StringUtils;
 import org.openrewrite.apache.commons.lang.AbbreviationWidthMatcher;
+import org.openrewrite.apache.commons.lang.NeverMatcher;
 import org.openrewrite.apache.commons.lang.RepeatableArgumentMatcher;
 import org.openrewrite.java.template.Matches;
 import org.openrewrite.java.template.RecipeDescriptor;
@@ -179,6 +180,44 @@ public class MavenSharedStringUtils {
         @AfterTemplate
         String after(String s) {
             return s == null ? null : new StringBuffer(s).reverse().toString();
+        }
+    }
+
+    /**
+     * @deprecated this recipe no longer changes code. `StringUtils.split(String)` drops an empty first part and gives no parts for an empty string, and no single JDK call does that.
+     */
+    @Deprecated
+    @RecipeDescriptor(
+            name = "Replace `StringUtils.split(String)` with JDK provided API",
+            description = "Deprecated: this recipe no longer changes code. `StringUtils.split(String)` drops an empty first part and gives no parts for an empty string, and no single JDK call does that.")
+    public static class Split {
+        @BeforeTemplate
+        String[] before(@Matches(NeverMatcher.class) String s) {
+            return StringUtils.split(s);
+        }
+
+        @AfterTemplate
+        String[] after(String s) {
+            return s.split("\\s+");
+        }
+    }
+
+    /**
+     * @deprecated this recipe no longer changes code. Use {@link org.openrewrite.apache.commons.lang.StripToJdk}, which requires Java 11, instead.
+     */
+    @Deprecated
+    @RecipeDescriptor(
+            name = "Replace `StringUtils.strip(String)` with JDK provided API",
+            description = "Deprecated: this recipe no longer changes code. Use `org.openrewrite.apache.commons.lang.StripToJdk`, which requires Java 11, instead.")
+    public static class Strip {
+        @BeforeTemplate
+        String before(@Matches(NeverMatcher.class) String s) {
+            return StringUtils.strip(s);
+        }
+
+        @AfterTemplate
+        String after(String s) {
+            return s == null ? null : s.trim();
         }
     }
 

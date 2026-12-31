@@ -505,12 +505,24 @@ public class ApacheCommonsStringUtils {
     //    }
     //}
 
-    // NOTE: `split(String)` drops an empty first part and gives no parts for an empty string; `String.split` does neither
-    //public static class Split {
+    /**
+     * @deprecated this recipe no longer changes code. `StringUtils.split(String)` drops an empty first part and gives no parts for an empty string, and no single JDK call does that.
+     */
+    @Deprecated
+    @RecipeDescriptor(
+            name = "Replace `StringUtils.split(String)` with JDK provided API",
+            description = "Deprecated: this recipe no longer changes code. `StringUtils.split(String)` drops an empty first part and gives no parts for an empty string, and no single JDK call does that.")
+    public static class Split {
+        @BeforeTemplate
+        String[] before(@Matches(NeverMatcher.class) String s) {
+            return StringUtils.split(s);
+        }
 
-    // NOTE: `strip(String)` removes what `Character.isWhitespace` accepts, as `String.strip()` of Java 11 does; `String.trim()`
-    // removes other characters
-    //public static class Strip {
+        @AfterTemplate
+        String[] after(String s) {
+            return s == null ? null : s.split("\\s+");
+        }
+    }
 
     // NOTE: requires dedicated recipe to clean up `Pattern.quote(",")`
     //public static class SplitSeparator {
@@ -537,6 +549,25 @@ public class ApacheCommonsStringUtils {
     //        return (s == null ? null : s.split(Pattern.quote(arg), max));
     //    }
     //}
+
+    /**
+     * @deprecated this recipe no longer changes code. Use {@link StripToJdk}, which requires Java 11, instead.
+     */
+    @Deprecated
+    @RecipeDescriptor(
+            name = "Replace `StringUtils.strip(String)` with JDK provided API",
+            description = "Deprecated: this recipe no longer changes code. Use `org.openrewrite.apache.commons.lang.StripToJdk`, which requires Java 11, instead.")
+    public static class Strip {
+        @BeforeTemplate
+        String before(@Matches(NeverMatcher.class) String s) {
+            return StringUtils.strip(s);
+        }
+
+        @AfterTemplate
+        String after(String s) {
+            return s == null ? null : s.trim();
+        }
+    }
 
     // NOTE: suffix is a set of characters, not a complete literal string
     //public static class StripEnd {
