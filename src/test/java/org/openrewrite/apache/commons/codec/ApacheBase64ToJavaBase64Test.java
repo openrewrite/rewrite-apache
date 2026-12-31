@@ -64,14 +64,15 @@ class ApacheBase64ToJavaBase64Test implements RewriteTest {
               }
               """,
             """
+              import java.nio.charset.StandardCharsets;
               import java.util.Base64;
 
               class Test {
                   static byte[] decodeBytes(byte[] encodedBytes) {
-                      return Base64.getMimeDecoder().decode(encodedBytes);
+                      return Base64.getMimeDecoder().decode(new String(encodedBytes, StandardCharsets.ISO_8859_1).replace('-', '+').replace('_', '/'));
                   }
                   static byte[] decodeToBytes(String encodedString) {
-                      return Base64.getMimeDecoder().decode(encodedString);
+                      return Base64.getMimeDecoder().decode(encodedString.replace('-', '+').replace('_', '/'));
                   }
                   static String encodeToString(byte[] decodedByteArr) {
                       return Base64.getEncoder().encodeToString(decodedByteArr);
@@ -84,6 +85,33 @@ class ApacheBase64ToJavaBase64Test implements RewriteTest {
                   }
                   static String encodeBytesUrlSafeString(byte [] encodeBytes) {
                       return Base64.getUrlEncoder().withoutPadding().encodeToString(encodeBytes);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void decodesTheWholeOfAConcatenation() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.codec.binary.Base64;
+
+              class Test {
+                  static byte[] decode(String head, String tail) {
+                      return Base64.decodeBase64(head + tail);
+                  }
+              }
+              """,
+            """
+              import java.util.Base64;
+
+              class Test {
+                  static byte[] decode(String head, String tail) {
+                      return Base64.getMimeDecoder().decode((head + tail).replace('-', '+').replace('_', '/'));
                   }
               }
               """

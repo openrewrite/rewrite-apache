@@ -59,17 +59,25 @@ public class ApacheBase64ToJavaBase64 extends Recipe {
                 } else if (apacheEncode64.matches(mi)) {
                     templatePrefix = "Base64.getEncoder().encode(#{anyArray()})";
                 } else if (apacheDecode.matches(mi)) {
-                    // Apache's `decodeBase64` accepts both the standard (`+/`) and URL-safe (`-_`) alphabets.
-                    // `getMimeDecoder()` is the closest `java.util.Base64` equivalent that decodes both variants,
-                    // whereas `getDecoder()` throws `IllegalArgumentException` on URL-safe input.
-                    templatePrefix = "Base64.getMimeDecoder().decode(" + argType(mi) + ")";
+                    // Apache's `decodeBase64` accepts both the standard (`+/`) and URL-safe (`-_`) alphabets, and skips
+                    // other characters. `getMimeDecoder()` skips other characters too, but `-` and `_` are among them,
+                    // so these are mapped to the standard alphabet first.
+                    boolean bytes = mi.getArguments().get(0).getType() instanceof JavaType.Array;
+                    templatePrefix = "Base64.getMimeDecoder().decode(" +
+                            (bytes ? "new String(#{anyArray()}, StandardCharsets.ISO_8859_1)" : "#{any(String)}") +
+                            ".replace('-', '+').replace('_', '/'))";
+                    if (bytes) {
+                        maybeAddImport("java.nio.charset.StandardCharsets");
+                    }
                 } else if (apacheEncode64UrlSafe.matches(mi)) {
                     templatePrefix = "Base64.getUrlEncoder().withoutPadding().encode(#{anyArray()})";
                 } else if (apacheEncode64UrlSafeString.matches(mi)) {
                     templatePrefix = "Base64.getUrlEncoder().withoutPadding().encodeToString(#{anyArray()})";
                 }
                 if (templatePrefix != null) {
-                    JavaTemplate t = JavaTemplate.builder(templatePrefix).imports("java.util.Base64").build();
+                    JavaTemplate t = JavaTemplate.builder(templatePrefix)
+                            .imports("java.util.Base64", "java.nio.charset.StandardCharsets")
+                            .build();
                     maybeRemoveImport("org.apache.commons.codec.binary.Base64");
                     maybeAddImport("java.util.Base64");
                     mi = t.apply(updateCursor(mi), mi.getCoordinates().replace(), mi.getArguments().get(0));
