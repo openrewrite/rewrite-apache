@@ -59,7 +59,6 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
     }
 
     @DocumentExample
-
     @Test
     void ftpClientTimeoutSetters() {
         rewriteRun(
@@ -239,12 +238,8 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
         );
     }
 
-    /// Calls to an override keep going through it, so the override still runs.
-
-    /// Its own call to the deprecated parent method is replaced, as that method does the same.
-
     @Test
-    void overriddenSetter() {
+    void callsToOverriddenSetterStillRunTheOverride() {
         rewriteRun(
           mavenProject("app",
             pom("3.11.1"),
