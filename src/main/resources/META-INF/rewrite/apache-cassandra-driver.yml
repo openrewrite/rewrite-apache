@@ -22,8 +22,9 @@ type: specs.openrewrite.org/v1beta/recipe
 name: org.openrewrite.apache.cassandra.CassandraDriverMigration
 displayName: Migrate from the DataStax Java driver to the Apache Cassandra Java driver
 description: >-
-  Migrates from the DataStax OSS Java driver 4.x (`com.datastax.oss:java-driver-*`) to the Apache Cassandra Java driver
-  4.x (`org.apache.cassandra:java-driver-*`), which the DataStax driver was donated to. The Apache driver keeps the
+  Migrates from the DataStax OSS Java driver 4.x (`com.datastax.oss:java-driver-*`) and the DataStax Enterprise Java
+  driver 2.x (`com.datastax.dse:dse-java-driver-*`) to the Apache Cassandra Java driver 4.x
+  (`org.apache.cassandra:java-driver-*`), which the DataStax driver was donated to. The Apache driver keeps the
   `com.datastax.oss.driver` packages, so only the build changes: each driver artifact moves to the
   `org.apache.cassandra` group id and is upgraded to 4.19.x. Source code is adjusted for the incompatible changes of
   driver 4.14 and 4.15.
@@ -83,8 +84,64 @@ recipeList:
       oldArtifactId: java-driver-metrics-microprofile
       newGroupId: org.apache.cassandra
       newVersion: 4.19.x
+  - org.openrewrite.apache.cassandra.MigrateDseDriverDependencies
   - org.openrewrite.apache.cassandra.AddEsriGeometryDependency
   - org.openrewrite.apache.cassandra.ReorderCodecNotFoundCatch
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.cassandra.MigrateDseDriverDependencies
+displayName: Migrate from the DataStax Enterprise Java driver to the Apache Cassandra Java driver
+description: >-
+  Migrates from the DataStax Enterprise (DSE) Java driver 2.x (`com.datastax.dse:dse-java-driver-*`) to the Apache
+  Cassandra Java driver 4.x (`org.apache.cassandra:java-driver-*`). The DSE driver was merged into the DataStax Java
+  driver in 4.4.0, which still contains the `com.datastax.dse.driver` packages, so only the build changes. The DSE
+  driver 1.x, which shares the driver 3.x API, is left unchanged.
+tags:
+  - apache
+  - cassandra
+preconditions:
+  # dse-java-driver-core also has 1.x versions; 2.4.0 artifacts relocate, so they don't bring in dse-java-driver-core
+  - org.openrewrite.java.dependencies.search.RepositoryHasDependency:
+      groupIdPattern: com.datastax.dse
+      artifactIdPattern: dse-java-driver-*
+      version: 2.x
+recipeList:
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.datastax.dse
+      oldArtifactId: dse-java-driver-core
+      newGroupId: org.apache.cassandra
+      newArtifactId: java-driver-core
+      newVersion: 4.19.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.datastax.dse
+      oldArtifactId: dse-java-driver-core-shaded
+      newGroupId: org.apache.cassandra
+      newArtifactId: java-driver-core-shaded
+      newVersion: 4.19.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.datastax.dse
+      oldArtifactId: dse-java-driver-query-builder
+      newGroupId: org.apache.cassandra
+      newArtifactId: java-driver-query-builder
+      newVersion: 4.19.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.datastax.dse
+      oldArtifactId: dse-java-driver-mapper-runtime
+      newGroupId: org.apache.cassandra
+      newArtifactId: java-driver-mapper-runtime
+      newVersion: 4.19.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.datastax.dse
+      oldArtifactId: dse-java-driver-mapper-processor
+      newGroupId: org.apache.cassandra
+      newArtifactId: java-driver-mapper-processor
+      newVersion: 4.19.x
+  # Projects on the shaded driver exclude the unshaded one
+  - org.openrewrite.maven.ChangeExclusion:
+      oldGroupId: com.datastax.dse
+      oldArtifactId: dse-java-driver-core
+      newGroupId: org.apache.cassandra
+      newArtifactId: java-driver-core
 ---
 type: specs.openrewrite.org/v1beta/recipe
 name: org.openrewrite.apache.cassandra.AddEsriGeometryDependency
