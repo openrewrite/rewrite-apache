@@ -15,6 +15,7 @@
  */
 package org.openrewrite.apache.cassandra;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.InMemoryExecutionContext;
@@ -482,5 +483,160 @@ class CassandraDriverMigrationTest implements RewriteTest {
             )
           )
         );
+    }
+
+    @Nested
+    class DseDriver {
+
+        @Test
+        void moveDseDriverToApacheCassandraGroup() {
+            rewriteRun(
+              mavenProject("example",
+                //language=xml
+                pomXml(
+                  """
+                    <project>
+                        <modelVersion>4.0.0</modelVersion>
+                        <groupId>org.example</groupId>
+                        <artifactId>example</artifactId>
+                        <version>1.0.0</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>com.datastax.dse</groupId>
+                                <artifactId>dse-java-driver-core</artifactId>
+                                <version>2.3.0</version>
+                            </dependency>
+                            <dependency>
+                                <groupId>com.datastax.dse</groupId>
+                                <artifactId>dse-java-driver-query-builder</artifactId>
+                                <version>2.3.0</version>
+                            </dependency>
+                            <dependency>
+                                <groupId>com.datastax.dse</groupId>
+                                <artifactId>dse-java-driver-mapper-runtime</artifactId>
+                                <version>2.3.0</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """,
+                  spec -> spec.after(pom -> assertThat(pom)
+                    .doesNotContain("com.datastax.dse")
+                    .doesNotContain("2.3.0")
+                    .contains("<artifactId>java-driver-core</artifactId>")
+                    .contains("<artifactId>java-driver-query-builder</artifactId>")
+                    .contains("<artifactId>java-driver-mapper-runtime</artifactId>")
+                    .containsPattern("<groupId>org.apache.cassandra</groupId>\\s*<artifactId>java-driver-core</artifactId>\\s*<version>4\\.19\\.\\d+</version>")
+                    .actual())
+                )
+              )
+            );
+        }
+
+        @Test
+        void mapperProcessorInAnnotationProcessorPaths() {
+            rewriteRun(
+              mavenProject("example",
+                //language=xml
+                pomXml(
+                  """
+                    <project>
+                        <modelVersion>4.0.0</modelVersion>
+                        <groupId>org.example</groupId>
+                        <artifactId>example</artifactId>
+                        <version>1.0.0</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>com.datastax.dse</groupId>
+                                <artifactId>dse-java-driver-mapper-runtime</artifactId>
+                                <version>2.3.0</version>
+                            </dependency>
+                        </dependencies>
+                        <build>
+                            <plugins>
+                                <plugin>
+                                    <groupId>org.apache.maven.plugins</groupId>
+                                    <artifactId>maven-compiler-plugin</artifactId>
+                                    <version>3.13.0</version>
+                                    <configuration>
+                                        <annotationProcessorPaths>
+                                            <path>
+                                                <groupId>com.datastax.dse</groupId>
+                                                <artifactId>dse-java-driver-mapper-processor</artifactId>
+                                                <version>2.3.0</version>
+                                            </path>
+                                        </annotationProcessorPaths>
+                                    </configuration>
+                                </plugin>
+                            </plugins>
+                        </build>
+                    </project>
+                    """,
+                  spec -> spec.after(pom -> assertThat(pom)
+                    .doesNotContain("com.datastax.dse")
+                    .doesNotContain("2.3.0")
+                    .contains("<artifactId>java-driver-mapper-runtime</artifactId>")
+                    .contains("<artifactId>java-driver-mapper-processor</artifactId>")
+                    .actual())
+                )
+              )
+            );
+        }
+
+        @Test
+        void gradleGroovyDsl() {
+            rewriteRun(
+              spec -> spec.beforeRecipe(withToolingApi()),
+              mavenProject("example",
+                buildGradle(
+                  //language=groovy
+                  """
+                    plugins {
+                        id 'java-library'
+                    }
+
+                    repositories {
+                        mavenCentral()
+                    }
+
+                    dependencies {
+                        implementation 'com.datastax.dse:dse-java-driver-core:2.3.0'
+                        implementation 'com.datastax.dse:dse-java-driver-query-builder:2.3.0'
+                    }
+                    """,
+                  spec -> spec.after(gradle -> assertThat(gradle)
+                    .doesNotContain("com.datastax.dse")
+                    .containsPattern("implementation 'org\\.apache\\.cassandra:java-driver-core:4\\.19\\.\\d+'")
+                    .containsPattern("implementation 'org\\.apache\\.cassandra:java-driver-query-builder:4\\.19\\.\\d+'")
+                    .actual())
+                )
+              )
+            );
+        }
+
+        @Test
+        void leaveDseDriverOneAlone() {
+            rewriteRun(
+              mavenProject("example",
+                //language=xml
+                pomXml(
+                  """
+                    <project>
+                        <modelVersion>4.0.0</modelVersion>
+                        <groupId>org.example</groupId>
+                        <artifactId>example</artifactId>
+                        <version>1.0.0</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>com.datastax.dse</groupId>
+                                <artifactId>dse-java-driver-core</artifactId>
+                                <version>1.9.0</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                )
+              )
+            );
+        }
     }
 }
