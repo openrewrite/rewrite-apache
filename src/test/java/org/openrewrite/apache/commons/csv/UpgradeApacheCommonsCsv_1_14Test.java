@@ -93,6 +93,34 @@ class UpgradeApacheCommonsCsv_1_14Test implements RewriteTest {
     }
 
     @Test
+    void getAllowDuplicateHeaderNames() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.csv.CSVFormat;
+
+              class Test {
+                  boolean allowsDuplicates(CSVFormat format) {
+                      return format.getAllowDuplicateHeaderNames();
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.csv.CSVFormat;
+              import org.apache.commons.csv.DuplicateHeaderMode;
+
+              class Test {
+                  boolean allowsDuplicates(CSVFormat format) {
+                      return format.getDuplicateHeaderMode() == DuplicateHeaderMode.ALLOW_ALL;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void parserConstructors() {
         rewriteRun(
           //language=java
