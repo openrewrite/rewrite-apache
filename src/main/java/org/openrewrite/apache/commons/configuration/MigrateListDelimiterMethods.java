@@ -17,17 +17,25 @@ package org.openrewrite.apache.commons.configuration;
 
 import lombok.EqualsAndHashCode;
 import lombok.Value;
+import org.jspecify.annotations.Nullable;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
+import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
+import org.openrewrite.java.search.SemanticallyEqual;
 import org.openrewrite.java.search.UsesType;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JavaType;
+import org.openrewrite.java.tree.Statement;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Predicate;
 
 import static org.openrewrite.apache.commons.configuration.CommonsConfiguration2.*;
 
@@ -47,7 +55,7 @@ public class MigrateListDelimiterMethods extends Recipe {
     public TreeVisitor<?, ExecutionContext> getVisitor() {
         return Preconditions.check(new UsesType<>(PACKAGE + "*", true), new JavaIsoVisitor<ExecutionContext>() {
             @Override
-            public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+            public J.@Nullable MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
                 JavaType.Method type = m.getMethodType();
                 if (type == null || !type.getDeclaringType().getFullyQualifiedName().startsWith(PACKAGE) ||
@@ -55,21 +63,46 @@ public class MigrateListDelimiterMethods extends Recipe {
                     return m;
                 }
                 Expression argument = m.getArguments().get(0);
+                // 1.x keeps the delimiter and whether it is used apart, where a handler stands for both
                 String handler;
-                if ("setDelimiterParsingDisabled".equals(type.getName()) && type.getParameterTypes().get(0) == JavaType.Primitive.Boolean) {
+                List<Expression> parameters = new ArrayList<>();
+                if (isSetDelimiterParsingDisabled(type)) {
+                    Expression delimiter = earlierArgument(MigrateListDelimiterMethods::isSetListDelimiter);
+                    String enabled = "new DefaultListDelimiterHandler(" + (delimiter == null ? "','" : "#{any(char)}") + ")";
                     if (J.Literal.isLiteralValue(argument, true)) {
                         handler = "DisabledListDelimiterHandler.INSTANCE";
-                    } else if (J.Literal.isLiteralValue(argument, false)) {
-                        handler = "new DefaultListDelimiterHandler(',')";
                     } else {
-                        handler = "#{any(boolean)} ? DisabledListDelimiterHandler.INSTANCE : new DefaultListDelimiterHandler(',')";
+                        if (delimiter != null && !isRepeatable(delimiter)) {
+                            return m;
+                        }
+                        if (J.Literal.isLiteralValue(argument, false)) {
+                            handler = enabled;
+                        } else {
+                            handler = "#{any(boolean)} ? DisabledListDelimiterHandler.INSTANCE : " + enabled;
+                            parameters.add(argument);
+                        }
+                        if (delimiter != null) {
+                            parameters.add(delimiter);
+                        }
                     }
-                } else if ("setListDelimiter".equals(type.getName()) && type.getParameterTypes().get(0) == JavaType.Primitive.Char) {
+                } else if (isSetListDelimiter(type)) {
+                    Expression disabled = earlierArgument(MigrateListDelimiterMethods::isSetDelimiterParsingDisabled);
+                    if (J.Literal.isLiteralValue(disabled, true)) {
+                        // The delimiter isn't used, unless a later call enables it
+                        return null;
+                    }
                     handler = "new DefaultListDelimiterHandler(#{any(char)})";
+                    if (disabled != null && !J.Literal.isLiteralValue(disabled, false)) {
+                        if (!isRepeatable(disabled)) {
+                            return m;
+                        }
+                        handler = "#{any(boolean)} ? DisabledListDelimiterHandler.INSTANCE : " + handler;
+                        parameters.add(disabled);
+                    }
+                    parameters.add(argument);
                 } else {
                     return m;
                 }
-                boolean hasArgument = handler.contains("#{");
                 maybeAddImport(DEFAULT_LIST_DELIMITER_HANDLER);
                 maybeAddImport(DISABLED_LIST_DELIMITER_HANDLER);
                 J.MethodInvocation replaced;
@@ -79,16 +112,59 @@ public class MigrateListDelimiterMethods extends Recipe {
                             .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "commons-configuration2"))
                             .imports(DEFAULT_LIST_DELIMITER_HANDLER, DISABLED_LIST_DELIMITER_HANDLER)
                             .build()
-                            .apply(getCursor(), m.getCoordinates().replace(), hasArgument ? new Object[]{argument} : new Object[0]);
+                            .apply(getCursor(), m.getCoordinates().replace(), parameters.toArray());
                 } else {
                     replaced = JavaTemplate.builder("#{any(" + PACKAGE + "AbstractConfiguration)}.setListDelimiterHandler(" + handler + ")")
                             .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "commons-configuration2"))
                             .imports(DEFAULT_LIST_DELIMITER_HANDLER, DISABLED_LIST_DELIMITER_HANDLER)
                             .build()
-                            .apply(getCursor(), m.getCoordinates().replace(), hasArgument ? new Object[]{m.getSelect(), argument} : new Object[]{m.getSelect()});
+                            .apply(getCursor(), m.getCoordinates().replace(), ListUtils.concat(m.getSelect(), parameters).toArray());
                 }
                 return replaced;
             }
+
+            // The argument of the last such call on the same configuration, in the statements before this one
+            private @Nullable Expression earlierArgument(Predicate<JavaType.Method> setter) {
+                J.MethodInvocation current = getCursor().getValue();
+                Object parent = getCursor().getParentTreeCursor().getValue();
+                Expression argument = null;
+                if (parent instanceof J.Block) {
+                    for (Statement statement : ((J.Block) parent).getStatements()) {
+                        if (statement == current) {
+                            break;
+                        }
+                        if (statement instanceof J.MethodInvocation) {
+                            J.MethodInvocation earlier = (J.MethodInvocation) statement;
+                            if (earlier.getMethodType() != null && setter.test(earlier.getMethodType()) &&
+                                isSameConfiguration(earlier.getSelect(), current.getSelect())) {
+                                argument = earlier.getArguments().get(0);
+                            }
+                        }
+                    }
+                }
+                return argument;
+            }
+
+            private boolean isSameConfiguration(@Nullable Expression a, @Nullable Expression b) {
+                return a == null || b == null ? a == b : SemanticallyEqual.areEqual(a, b);
+            }
+
+            private boolean isRepeatable(Expression argument) {
+                return argument instanceof J.Literal || argument instanceof J.Identifier || argument instanceof J.FieldAccess;
+            }
         });
+    }
+
+    private static boolean isSetListDelimiter(JavaType.Method type) {
+        return isSetter(type, "setListDelimiter", JavaType.Primitive.Char);
+    }
+
+    private static boolean isSetDelimiterParsingDisabled(JavaType.Method type) {
+        return isSetter(type, "setDelimiterParsingDisabled", JavaType.Primitive.Boolean);
+    }
+
+    private static boolean isSetter(JavaType.Method type, String name, JavaType parameterType) {
+        return name.equals(type.getName()) && type.getDeclaringType().getFullyQualifiedName().startsWith(PACKAGE) &&
+               type.getParameterTypes().size() == 1 && type.getParameterTypes().get(0) == parameterType;
     }
 }
