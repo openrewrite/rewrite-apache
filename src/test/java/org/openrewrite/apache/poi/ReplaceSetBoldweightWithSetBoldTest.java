@@ -71,4 +71,35 @@ class ReplaceSetBoldweightWithSetBoldTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void replaceConditionalWeight() {
+        //language=java
+        rewriteRun(
+          java(
+            """
+              import org.apache.poi.ss.usermodel.Font;
+
+              class Test {
+                  void method(Font font, boolean bold, int level) {
+                      font.setBoldweight(bold ? Font.BOLDWEIGHT_BOLD : Font.BOLDWEIGHT_NORMAL);
+                      font.setBoldweight(level > 1 ? Font.BOLDWEIGHT_NORMAL : Font.BOLDWEIGHT_BOLD);
+                      font.setBoldweight((short) (bold ? 700 : 400));
+                  }
+              }
+              """,
+            """
+              import org.apache.poi.ss.usermodel.Font;
+
+              class Test {
+                  void method(Font font, boolean bold, int level) {
+                      font.setBold(bold);
+                      font.setBold(!(level > 1));
+                      font.setBold(bold);
+                  }
+              }
+              """
+          )
+        );
+    }
 }

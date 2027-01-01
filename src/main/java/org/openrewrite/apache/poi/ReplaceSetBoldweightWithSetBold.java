@@ -16,19 +16,21 @@
 package org.openrewrite.apache.poi;
 
 import lombok.Getter;
+import org.jspecify.annotations.Nullable;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
+import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
+import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 
-import java.util.Objects;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.Arrays;
 
 public class ReplaceSetBoldweightWithSetBold extends Recipe {
     @Getter
@@ -49,62 +51,41 @@ public class ReplaceSetBoldweightWithSetBold extends Recipe {
                 if(!SET_BOLDWEIGHT.matches(m) || m.getSelect() == null) {
                     return m;
                 }
-                if(isBoldweightNormal(m, ctx)) {
-                    m = JavaTemplate.builder("#{font:any(org.apache.poi.ss.usermodel.Font)}.setBold(false)")
-                            .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "poi"))
-                            .build()
-                            .apply(getCursor(), m.getCoordinates().replace(), m.getSelect());
-                } else if(isBoldweightBold(m, ctx)) {
-                    m = JavaTemplate.builder("#{font:any(org.apache.poi.ss.usermodel.Font)}.setBold(true)")
-                            .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "poi"))
-                            .build()
-                            .apply(getCursor(), m.getCoordinates().replace(), m.getSelect());
+                Expression weight = unwrap(m.getArguments().get(0));
+                Boolean bold = isBold(weight);
+                if (bold != null) {
+                    return setBold(m, bold.toString(), ctx);
+                }
+                if (weight instanceof J.Ternary) {
+                    J.Ternary ternary = (J.Ternary) weight;
+                    Boolean whenTrue = isBold(unwrap(ternary.getTruePart()));
+                    Boolean whenFalse = isBold(unwrap(ternary.getFalsePart()));
+                    if (whenTrue != null && whenFalse != null && !whenTrue.equals(whenFalse)) {
+                        return setBold(m, (whenTrue ? "" : "!") + "#{any(boolean)}", ctx, ternary.getCondition());
+                    }
                 }
                 return m;
             }
 
-            private boolean isBoldweightNormal(J.MethodInvocation method, ExecutionContext ctx) {
-                AtomicBoolean found = new AtomicBoolean(false);
-                new JavaIsoVisitor<ExecutionContext>() {
-                    @Override
-                    public J.Literal visitLiteral(J.Literal literal, ExecutionContext ctx) {
-                        if (Objects.equals(400, literal.getValue())) {
-                            found.set(true);
-                        }
-                        return super.visitLiteral(literal, ctx);
-                    }
-
-                    @Override
-                    public J.Identifier visitIdentifier(J.Identifier identifier, ExecutionContext ctx) {
-                        if("BOLDWEIGHT_NORMAL".equals(identifier.getSimpleName())) {
-                            found.set(true);
-                        }
-                        return super.visitIdentifier(identifier, ctx);
-                    }
-                }.visit(method, ctx);
-                return found.get();
+            private J.MethodInvocation setBold(J.MethodInvocation m, String bold, ExecutionContext ctx, Expression... condition) {
+                return JavaTemplate.builder("#{any(org.apache.poi.ss.usermodel.Font)}.setBold(" + bold + ")")
+                        .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "poi"))
+                        .build()
+                        .apply(getCursor(), m.getCoordinates().replace(), ListUtils.concat(m.getSelect(), Arrays.asList(condition)).toArray());
             }
 
-            private boolean isBoldweightBold(J.MethodInvocation method, ExecutionContext ctx) {
-                AtomicBoolean found = new AtomicBoolean(false);
-                new JavaIsoVisitor<ExecutionContext>() {
-                    @Override
-                    public J.Literal visitLiteral(J.Literal literal, ExecutionContext ctx) {
-                        if (Objects.equals(700, literal.getValue())) {
-                            found.set(true);
-                        }
-                        return super.visitLiteral(literal, ctx);
-                    }
+            private Expression unwrap(Expression expression) {
+                Expression unwrapped = expression.unwrap();
+                return unwrapped instanceof J.TypeCast ? unwrap(((J.TypeCast) unwrapped).getExpression()) : unwrapped;
+            }
 
-                    @Override
-                    public J.Identifier visitIdentifier(J.Identifier identifier, ExecutionContext ctx) {
-                        if("BOLDWEIGHT_BOLD".equals(identifier.getSimpleName())) {
-                            found.set(true);
-                        }
-                        return super.visitIdentifier(identifier, ctx);
-                    }
-                }.visit(method, ctx);
-                return found.get();
+            private @Nullable Boolean isBold(Expression weight) {
+                String name = weight instanceof J.Identifier ? ((J.Identifier) weight).getSimpleName() :
+                        weight instanceof J.FieldAccess ? ((J.FieldAccess) weight).getSimpleName() : null;
+                if (J.Literal.isLiteralValue(weight, 700) || "BOLDWEIGHT_BOLD".equals(name)) {
+                    return true;
+                }
+                return J.Literal.isLiteralValue(weight, 400) || "BOLDWEIGHT_NORMAL".equals(name) ? false : null;
             }
         });
     }
