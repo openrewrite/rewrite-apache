@@ -78,6 +78,7 @@ public class ApacheFileUtilsToJavaFiles extends Recipe {
                       .apply(updateCursor(mi), mi.getCoordinates().replace(), mi.getArguments().get(0), mi.getArguments().get(1));
                 }
                 if (readLinesWithCharsetIdToByteArrayMatcher.matches(mi)) {
+                    maybeAddImport("java.nio.charset.Charset");
                     return JavaTemplate.builder("Files.readAllLines(#{any(java.io.File)}.toPath(), Charset.forName(#{any(String)}))")
                       .imports("java.nio.file.Files", "java.nio.charset.Charset")
                       .build()
