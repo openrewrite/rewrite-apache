@@ -1,0 +1,111 @@
+#
+# Copyright 2026 the original author or authors.
+# <p>
+# Licensed under the Moderne Source Available License (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+# <p>
+# https://docs.moderne.io/licensing/moderne-source-available-license
+# <p>
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+
+########################################################################################################################
+# Apache Commons Net
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.net.ReplaceDeprecatedMethods
+displayName: Replace deprecated Commons Net methods
+description: >-
+  Replace calls to deprecated Apache Commons Net methods with their replacements. Each replacement only applies to
+  modules on a Commons Net version that has it.
+tags:
+  - apache
+  - commons
+  - net
+recipeList:
+  - org.openrewrite.apache.commons.net.ReplaceDeprecatedMethods_3_9
+  - org.openrewrite.apache.commons.net.ReplaceDeprecatedMethods_3_10
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.net.ReplaceDeprecatedMethods_3_9
+displayName: Replace deprecated methods in Commons Net 3.9 and later
+description: >-
+  Replace calls to the `FTPClient` timeout setters that take a number, which Apache Commons Net 3.9 deprecated, with
+  the setters that take a `Duration`: `setDataTimeout(int)` and `setControlKeepAliveReplyTimeout(int)` take
+  milliseconds, and `setControlKeepAliveTimeout(long)` takes seconds.
+tags:
+  - apache
+  - commons
+  - net
+preconditions:
+  - org.openrewrite.java.dependencies.search.ModuleHasDependency:
+      groupIdPattern: commons-net
+      artifactIdPattern: commons-net
+      version: "[3.9,)"
+recipeList:
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: org.apache.commons.net.ftp.FTPClient setDataTimeout(int)
+      replacement: setDataTimeout(Duration.ofMillis(timeoutMillis))
+      imports:
+        - java.time.Duration
+      classpathFromResources:
+        - commons-net
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: org.apache.commons.net.ftp.FTPClient setControlKeepAliveReplyTimeout(int)
+      replacement: setControlKeepAliveReplyTimeout(Duration.ofMillis(timeoutMillis))
+      imports:
+        - java.time.Duration
+      classpathFromResources:
+        - commons-net
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: org.apache.commons.net.ftp.FTPClient setControlKeepAliveTimeout(long)
+      replacement: setControlKeepAliveTimeout(Duration.ofSeconds(controlIdleSeconds))
+      imports:
+        - java.time.Duration
+      classpathFromResources:
+        - commons-net
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.apache.commons.net.ReplaceDeprecatedMethods_3_10
+displayName: Replace deprecated methods in Commons Net 3.10 and later
+description: >-
+  Replace calls to `DatagramSocketClient.setDefaultTimeout(int)`, `DatagramSocketClient.setSoTimeout(int)` and
+  `TelnetClient.sendAYT(long)`, which Apache Commons Net 3.10 deprecated, with the methods that take a `Duration`. All
+  three take milliseconds. The `SocketClient` methods of the same name are not deprecated, and are left unchanged.
+tags:
+  - apache
+  - commons
+  - net
+preconditions:
+  - org.openrewrite.java.dependencies.search.ModuleHasDependency:
+      groupIdPattern: commons-net
+      artifactIdPattern: commons-net
+      version: "[3.10,)"
+recipeList:
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: org.apache.commons.net.DatagramSocketClient setDefaultTimeout(int)
+      replacement: setDefaultTimeout(Duration.ofMillis(timeout))
+      imports:
+        - java.time.Duration
+      classpathFromResources:
+        - commons-net
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: org.apache.commons.net.DatagramSocketClient setSoTimeout(int)
+      replacement: setSoTimeout(Duration.ofMillis(timeout))
+      imports:
+        - java.time.Duration
+      classpathFromResources:
+        - commons-net
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: org.apache.commons.net.telnet.TelnetClient sendAYT(long)
+      replacement: sendAYT(Duration.ofMillis(timeout))
+      imports:
+        - java.time.Duration
+      classpathFromResources:
+        - commons-net
