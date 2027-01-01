@@ -27,6 +27,8 @@ import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.Statement;
 import org.openrewrite.java.tree.TypeUtils;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import static java.util.Objects.requireNonNull;
 
 @EqualsAndHashCode(callSuper = false)
@@ -78,7 +80,8 @@ public class MigrateSSLConnectionSocketFactory extends Recipe {
             if ((TypeUtils.isOfClassType(vd.getType(), HTTPCLIENT_4_SSL_CONNECTION_SOCKET_FACTORY) ||
                     TypeUtils.isOfClassType(vd.getType(), HTTPCLIENT_5_SSL_CONNECTION_SOCKET_FACTORY)) &&
                     !vd.getVariables().isEmpty() &&
-                    vd.getVariables().get(0).getInitializer() instanceof J.NewClass) {
+                    vd.getVariables().get(0).getInitializer() instanceof J.NewClass &&
+                    isOnlyPassedToSetSSLSocketFactory(vd.getVariables().get(0))) {
                 J.NewClass newClass = requireNonNull((J.NewClass) vd.getVariables().get(0).getInitializer());
                 boolean hasOneArgSSLContext = newClass.getArguments().size() == 1 &&
                         TypeUtils.isAssignableTo("javax.net.ssl.SSLContext", newClass.getArguments().get(0).getType());
@@ -117,6 +120,33 @@ public class MigrateSSLConnectionSocketFactory extends Recipe {
             }
 
             return vd;
+        }
+
+        // The replacement has another name and type, so any other use of the variable would no longer compile
+        private boolean isOnlyPassedToSetSSLSocketFactory(J.VariableDeclarations.NamedVariable variable) {
+            Cursor blockCursor = getCursor().dropParentUntil(J.Block.class::isInstance);
+            Object owner = blockCursor.getParentTreeCursor().getValue();
+            if (owner instanceof J.ClassDeclaration || owner instanceof J.NewClass) {
+                return false;
+            }
+            J.Block block = blockCursor.getValue();
+            return !new JavaIsoVisitor<AtomicBoolean>() {
+                @Override
+                public J.Identifier visitIdentifier(J.Identifier identifier, AtomicBoolean found) {
+                    if (identifier.getSimpleName().equals(variable.getSimpleName()) &&
+                            identifier.getFieldType() != null &&
+                            !variable.getName().getId().equals(identifier.getId())) {
+                        Object parent = getCursor().getParentTreeCursor().getValue();
+                        if (!(parent instanceof J.MethodInvocation) ||
+                                !SET_SSL_SOCKET_FACTORY.matches((J.MethodInvocation) parent) ||
+                                getCursor().firstEnclosing(J.MethodDeclaration.class) != null) {
+                            // Including one in a method of a nested class, which the next steps don't rewrite
+                            found.set(true);
+                        }
+                    }
+                    return identifier;
+                }
+            }.reduce(block, new AtomicBoolean()).get();
         }
     }
 

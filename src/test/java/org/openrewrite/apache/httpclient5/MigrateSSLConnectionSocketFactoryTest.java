@@ -527,4 +527,76 @@ class MigrateSSLConnectionSocketFactoryTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void keepsTheDeclarationOfAVariableUsedElsewhere() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.http.config.Registry;
+              import org.apache.http.config.RegistryBuilder;
+              import org.apache.http.conn.socket.ConnectionSocketFactory;
+              import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
+
+              import javax.net.ssl.SSLContext;
+
+              class HttpClientManager {
+                  Registry<ConnectionSocketFactory> create(SSLContext sslContext) {
+                      SSLConnectionSocketFactory sslConnectionSocketFactory = new SSLConnectionSocketFactory(sslContext);
+                      return RegistryBuilder.<ConnectionSocketFactory>create().register("https", sslConnectionSocketFactory).build();
+                  }
+              }
+              """,
+            """
+              import org.apache.hc.client5.http.ssl.SSLConnectionSocketFactory;
+              import org.apache.hc.core5.http.config.Registry;
+              import org.apache.hc.core5.http.config.RegistryBuilder;
+              import org.apache.hc.client5.http.socket.ConnectionSocketFactory;
+
+              import javax.net.ssl.SSLContext;
+
+              class HttpClientManager {
+                  Registry<ConnectionSocketFactory> create(SSLContext sslContext) {
+                      SSLConnectionSocketFactory sslConnectionSocketFactory = new SSLConnectionSocketFactory(sslContext);
+                      return RegistryBuilder.<ConnectionSocketFactory>create().register("https", sslConnectionSocketFactory).build();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepsTheDeclarationOfAField() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
+              import org.apache.http.ssl.SSLContexts;
+
+              class HttpClientManager {
+                  private final SSLConnectionSocketFactory socketFactory = new SSLConnectionSocketFactory(SSLContexts.createDefault());
+
+                  SSLConnectionSocketFactory get() {
+                      return socketFactory;
+                  }
+              }
+              """,
+            """
+              import org.apache.hc.client5.http.ssl.SSLConnectionSocketFactory;
+              import org.apache.hc.core5.ssl.SSLContexts;
+
+              class HttpClientManager {
+                  private final SSLConnectionSocketFactory socketFactory = new SSLConnectionSocketFactory(SSLContexts.createDefault());
+
+                  SSLConnectionSocketFactory get() {
+                      return socketFactory;
+                  }
+              }
+              """
+          )
+        );
+    }
 }
