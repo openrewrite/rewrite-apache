@@ -388,15 +388,197 @@ class MigrateSSLConnectionSocketFactoryTest implements RewriteTest {
               import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
               import org.apache.hc.client5.http.impl.classic.HttpClients;
               import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
-              import org.apache.hc.client5.http.io.HttpClientConnectionManager;
               import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
               import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
 
               class HttpClientManager {
                   Supplier<CloseableHttpClient> create(SSLContext sslContext) {
                       TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext);
+                      return () -> HttpClients.custom().setConnectionManager(PoolingHttpClientConnectionManagerBuilder.create().setTlsSocketStrategy(tlsSocketStrategy).build()).build();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepsTheFactoryOfEachClient() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import javax.net.ssl.SSLContext;
+
+              import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
+              import org.apache.http.impl.client.CloseableHttpClient;
+              import org.apache.http.impl.client.HttpClients;
+
+              class HttpClientManager {
+                  CloseableHttpClient[] create(SSLContext first, SSLContext second) {
+                      SSLConnectionSocketFactory firstFactory = new SSLConnectionSocketFactory(first);
+                      SSLConnectionSocketFactory secondFactory = new SSLConnectionSocketFactory(second);
+                      CloseableHttpClient a = HttpClients.custom().setSSLSocketFactory(firstFactory).build();
+                      CloseableHttpClient b = HttpClients.custom().setSSLSocketFactory(secondFactory).build();
+                      return new CloseableHttpClient[]{a, b};
+                  }
+              }
+              """,
+            """
+              import javax.net.ssl.SSLContext;
+
+              import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+              import org.apache.hc.client5.http.impl.classic.HttpClients;
+              import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+              import org.apache.hc.client5.http.io.HttpClientConnectionManager;
+              import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
+              import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
+
+              class HttpClientManager {
+                  CloseableHttpClient[] create(SSLContext first, SSLContext second) {
+                      TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(first);
                       HttpClientConnectionManager cm = PoolingHttpClientConnectionManagerBuilder.create().setTlsSocketStrategy(tlsSocketStrategy).build();
-                      return () -> HttpClients.custom().setConnectionManager(cm).build();
+                      TlsSocketStrategy tlsSocketStrategy1 = new DefaultClientTlsStrategy(second);
+                      CloseableHttpClient a = HttpClients.custom().setConnectionManager(cm).build();
+                      CloseableHttpClient b = HttpClients.custom().setConnectionManager(PoolingHttpClientConnectionManagerBuilder.create().setTlsSocketStrategy(tlsSocketStrategy1).build()).build();
+                      return new CloseableHttpClient[]{a, b};
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void doesNotShareAConnectionManagerBetweenClients() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import javax.net.ssl.SSLContext;
+
+              import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
+              import org.apache.http.impl.client.CloseableHttpClient;
+              import org.apache.http.impl.client.HttpClients;
+
+              class HttpClientManager {
+                  CloseableHttpClient[] create(SSLContext sslContext) {
+                      SSLConnectionSocketFactory factory = new SSLConnectionSocketFactory(sslContext);
+                      CloseableHttpClient a = HttpClients.custom().setSSLSocketFactory(factory).build();
+                      CloseableHttpClient b = HttpClients.custom().setSSLSocketFactory(factory).build();
+                      return new CloseableHttpClient[]{a, b};
+                  }
+              }
+              """,
+            """
+              import javax.net.ssl.SSLContext;
+
+              import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+              import org.apache.hc.client5.http.impl.classic.HttpClients;
+              import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+              import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
+              import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
+
+              class HttpClientManager {
+                  CloseableHttpClient[] create(SSLContext sslContext) {
+                      TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext);
+                      CloseableHttpClient a = HttpClients.custom().setConnectionManager(PoolingHttpClientConnectionManagerBuilder.create().setTlsSocketStrategy(tlsSocketStrategy).build()).build();
+                      CloseableHttpClient b = HttpClients.custom().setConnectionManager(PoolingHttpClientConnectionManagerBuilder.create().setTlsSocketStrategy(tlsSocketStrategy).build()).build();
+                      return new CloseableHttpClient[]{a, b};
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void doesNotUseTheConnectionManagerOfAnotherClient() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import javax.net.ssl.SSLContext;
+
+              import org.apache.http.conn.HttpClientConnectionManager;
+              import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
+              import org.apache.http.impl.client.CloseableHttpClient;
+              import org.apache.http.impl.client.HttpClients;
+
+              class HttpClientManager {
+                  CloseableHttpClient[] create(SSLContext sslContext, HttpClientConnectionManager pool) {
+                      HttpClientConnectionManager cm = pool;
+                      CloseableHttpClient a = HttpClients.custom().setConnectionManager(cm).build();
+                      SSLConnectionSocketFactory factory = new SSLConnectionSocketFactory(sslContext);
+                      CloseableHttpClient b = HttpClients.custom().setSSLSocketFactory(factory).build();
+                      return new CloseableHttpClient[]{a, b};
+                  }
+              }
+              """,
+            """
+              import javax.net.ssl.SSLContext;
+              import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+              import org.apache.hc.client5.http.io.HttpClientConnectionManager;
+              import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
+              import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
+              import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+              import org.apache.hc.client5.http.impl.classic.HttpClients;
+
+              class HttpClientManager {
+                  CloseableHttpClient[] create(SSLContext sslContext, HttpClientConnectionManager pool) {
+                      HttpClientConnectionManager cm = pool;
+                      CloseableHttpClient a = HttpClients.custom().setConnectionManager(cm).build();
+                      TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext);
+                      CloseableHttpClient b = HttpClients.custom().setConnectionManager(PoolingHttpClientConnectionManagerBuilder.create().setTlsSocketStrategy(tlsSocketStrategy).build()).build();
+                      return new CloseableHttpClient[]{a, b};
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepsAFactoryItDoesNotMigrate() {
+        rewriteRun(
+          // Keeps setSSLSocketFactory, which HttpClient 5 removed
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().compilableOutput(false).build()),
+          //language=java
+          java(
+            """
+              import javax.net.ssl.SSLContext;
+
+              import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
+              import org.apache.http.impl.client.CloseableHttpClient;
+              import org.apache.http.impl.client.HttpClients;
+
+              class HttpClientManager {
+                  CloseableHttpClient[] create(SSLContext sslContext, SSLConnectionSocketFactory given) {
+                      SSLConnectionSocketFactory factory = new SSLConnectionSocketFactory(sslContext);
+                      CloseableHttpClient a = HttpClients.custom().setSSLSocketFactory(factory).build();
+                      CloseableHttpClient b = HttpClients.custom().setSSLSocketFactory(given).build();
+                      return new CloseableHttpClient[]{a, b};
+                  }
+              }
+              """,
+            """
+              import javax.net.ssl.SSLContext;
+
+              import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+              import org.apache.hc.client5.http.impl.classic.HttpClients;
+              import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+              import org.apache.hc.client5.http.io.HttpClientConnectionManager;
+              import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
+              import org.apache.hc.client5.http.ssl.SSLConnectionSocketFactory;
+              import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
+
+              class HttpClientManager {
+                  CloseableHttpClient[] create(SSLContext sslContext, SSLConnectionSocketFactory given) {
+                      TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(sslContext);
+                      HttpClientConnectionManager cm = PoolingHttpClientConnectionManagerBuilder.create().setTlsSocketStrategy(tlsSocketStrategy).build();
+                      CloseableHttpClient a = HttpClients.custom().setConnectionManager(cm).build();
+                      CloseableHttpClient b = HttpClients.custom().setSSLSocketFactory(given).build();
+                      return new CloseableHttpClient[]{a, b};
                   }
               }
               """
