@@ -242,6 +242,7 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
                         return ObjectUtils.defaultIfNull(names, List.of());
                     }
 
+                    // `getIfNull(name, null)` would call the overload that takes a `Supplier`
                     String orNull(String name) {
                         return ObjectUtils.defaultIfNull(name, null);
                     }
@@ -261,8 +262,9 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
                         return ObjectUtils.getIfNull(names, List.of());
                     }
 
+                    // `getIfNull(name, null)` would call the overload that takes a `Supplier`
                     String orNull(String name) {
-                        return ObjectUtils.getIfNull(name, null);
+                        return ObjectUtils.defaultIfNull(name, null);
                     }
                 }
                 """
