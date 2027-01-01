@@ -57,6 +57,7 @@ public class RemoveSettingsIgnoredWithConnectionManager extends Recipe {
             new MethodMatcher(BUILDER + " setHostnameVerifier(..)"));
     private static final String TLS_SETTINGS_REMOVED = "TLS_SETTINGS_REMOVED";
     private static final String TLS_ARGUMENTS = "TLS_ARGUMENTS";
+    private static final String REMOVED_ARGUMENTS = "REMOVED_ARGUMENTS";
 
     String displayName = "Remove `HttpClientBuilder` connection settings ignored next to `setConnectionManager`";
 
@@ -74,10 +75,21 @@ public class RemoveSettingsIgnoredWithConnectionManager extends Recipe {
             @Override
             public J visitMethodDeclaration(J.MethodDeclaration method, ExecutionContext ctx) {
                 J md = super.visitMethodDeclaration(method, ctx);
-                if (md != method) {
+                Set<String> removedArguments = getCursor().getMessage(REMOVED_ARGUMENTS, emptySet());
+                if (!removedArguments.isEmpty()) {
                     Set<String> tlsArguments = getCursor().getMessage(TLS_ARGUMENTS, emptySet());
+                    Set<String> kept = new JavaIsoVisitor<Set<String>>() {
+                        @Override
+                        public J.VariableDeclarations.NamedVariable visitVariable(J.VariableDeclarations.NamedVariable variable, Set<String> names) {
+                            String name = variable.getSimpleName();
+                            if (!removedArguments.contains(name) || tlsArguments.contains(name)) {
+                                names.add(name);
+                            }
+                            return super.visitVariable(variable, names);
+                        }
+                    }.reduce(md, new HashSet<>());
                     // The dropped arguments are configuration values, typically built by side effect free builder chains
-                    return (J) new RemoveUnusedLocalVariables(tlsArguments.toArray(new String[0]), null, true).getVisitor()
+                    return (J) new RemoveUnusedLocalVariables(kept.toArray(new String[0]), null, true).getVisitor()
                             .visitNonNull(md, ctx, getCursor().getParentOrThrow());
                 }
                 return md;
@@ -110,6 +122,7 @@ public class RemoveSettingsIgnoredWithConnectionManager extends Recipe {
                 if (tls) {
                     flagRemovedTlsSetting(m);
                 } else {
+                    rememberArgument(m, REMOVED_ARGUMENTS);
                     m.getArguments().forEach(argument -> maybeRemoveImport(TypeUtils.asFullyQualified(argument.getType())));
                 }
                 return m.getSelect();
@@ -126,16 +139,20 @@ public class RemoveSettingsIgnoredWithConnectionManager extends Recipe {
                         break;
                     }
                 }
+                rememberArgument(m, TLS_ARGUMENTS);
+            }
+
+            private void rememberArgument(J.MethodInvocation m, String key) {
                 Cursor methodDeclaration = getCursor().dropParentUntil(c -> c instanceof J.MethodDeclaration || c == Cursor.ROOT_VALUE);
                 if (methodDeclaration.getValue() instanceof J.MethodDeclaration) {
-                    Set<String> tlsArguments = methodDeclaration.computeMessageIfAbsent(TLS_ARGUMENTS, k -> new HashSet<>());
+                    Set<String> arguments = methodDeclaration.computeMessageIfAbsent(key, k -> new HashSet<>());
                     new JavaIsoVisitor<Set<String>>() {
                         @Override
                         public J.Identifier visitIdentifier(J.Identifier identifier, Set<String> names) {
                             names.add(identifier.getSimpleName());
                             return identifier;
                         }
-                    }.visit(m.getArguments().get(0), tlsArguments);
+                    }.visit(m.getArguments().get(0), arguments);
                 }
             }
 
