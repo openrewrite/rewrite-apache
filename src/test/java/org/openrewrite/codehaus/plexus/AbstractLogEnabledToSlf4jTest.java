@@ -192,4 +192,54 @@ class AbstractLogEnabledToSlf4jTest implements RewriteTest {
         );
     }
 
+    @Test
+    void keepOtherVariablesNamedLogger() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.codehaus.plexus.logging.AbstractLogEnabled;
+              import org.codehaus.plexus.logging.Logger;
+
+              import java.io.PrintWriter;
+
+              class A extends AbstractLogEnabled {
+                  void method() {
+                      report(getLogger(), "Hello");
+                  }
+
+                  static void report(Logger logger, String message) {
+                      logger.info(message);
+                  }
+
+                  static void print(PrintWriter logger, String message) {
+                      logger.println(message);
+                  }
+              }
+              """,
+            """
+              import org.slf4j.Logger;
+              import org.slf4j.LoggerFactory;
+
+              import java.io.PrintWriter;
+
+              class A {
+                  private static final Logger LOGGER = LoggerFactory.getLogger(A.class);
+
+                  void method() {
+                      report(LOGGER, "Hello");
+                  }
+
+                  static void report(Logger logger, String message) {
+                      logger.info(message);
+                  }
+
+                  static void print(PrintWriter logger, String message) {
+                      logger.println(message);
+                  }
+              }
+              """
+          )
+        );
+    }
 }

@@ -27,9 +27,12 @@ import org.openrewrite.java.search.FindMethods;
 import org.openrewrite.java.search.UsesType;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JRightPadded;
+import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.TypeTree;
 import org.openrewrite.java.tree.TypeUtils;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 public class AbstractLogEnabledToSlf4j extends Recipe {
@@ -71,21 +74,25 @@ public class AbstractLogEnabledToSlf4j extends Recipe {
                                 return cd;
                             }
 
-                            // Remove local variables named `logger`
+                            // Remove variables named `logger` that hold the result of `getLogger()`
+                            List<JavaType.Variable> removed = new JavaIsoVisitor<List<JavaType.Variable>>() {
+                                @Override
+                                public J.VariableDeclarations visitVariableDeclarations(J.VariableDeclarations multiVariable, List<JavaType.Variable> variables) {
+                                    if (isLoggerVariable(multiVariable)) {
+                                        variables.add(multiVariable.getVariables().get(0).getVariableType());
+                                    }
+                                    return super.visitVariableDeclarations(multiVariable, variables);
+                                }
+                            }.reduce(cd, new ArrayList<>(), getCursor().getParentTreeCursor());
                             cd = (J.ClassDeclaration) new JavaIsoVisitor<ExecutionContext>() {
                                 @Override
                                 public J.@Nullable VariableDeclarations visitVariableDeclarations(J.VariableDeclarations multiVariable, ExecutionContext ctx) {
-                                    if (multiVariable.getVariables().stream()
-                                            .map(J.VariableDeclarations.NamedVariable::getSimpleName)
-                                            .anyMatch("logger"::equalsIgnoreCase)) {
-                                        return null;
-                                    }
-                                    return super.visitVariableDeclarations(multiVariable, ctx);
+                                    return isLoggerVariable(multiVariable) ? null : super.visitVariableDeclarations(multiVariable, ctx);
                                 }
 
                                 @Override
                                 public J.Identifier visitIdentifier(J.Identifier identifier, ExecutionContext ctx) {
-                                    if ("logger".equals(identifier.getSimpleName())) {
+                                    if (identifier.getFieldType() != null && removed.contains(identifier.getFieldType())) {
                                         return identifier.withSimpleName(LOGGER_VARIABLE_NAME)
                                                 .withFieldType(identifier.getFieldType().withName(LOGGER_VARIABLE_NAME));
                                     }
@@ -139,6 +146,13 @@ public class AbstractLogEnabledToSlf4j extends Recipe {
 
                         }
                         return super.visitClassDeclaration(cd, ctx);
+                    }
+
+                    private boolean isLoggerVariable(J.VariableDeclarations multiVariable) {
+                        J.VariableDeclarations.NamedVariable variable = multiVariable.getVariables().get(0);
+                        return multiVariable.getVariables().size() == 1 && variable.getVariableType() != null &&
+                               "logger".equalsIgnoreCase(variable.getSimpleName()) &&
+                               GET_LOGGER_MATCHER.matches(variable.getInitializer());
                     }
                 }
         );
