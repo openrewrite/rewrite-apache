@@ -96,6 +96,101 @@ class UpgradeApacheCommonsCollections_3_4Test implements RewriteTest {
         );
     }
 
+    @Test
+    void circularFifoBuffer() {
+        rewriteRun(
+          // Commons Collections 3 declares these methods in types that Commons Collections 4 doesn't have
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(ParserTypes.Off).build()),
+          //language=java
+          java(
+            """
+              import org.apache.commons.collections.Buffer;
+              import org.apache.commons.collections.BufferUnderflowException;
+              import org.apache.commons.collections.buffer.CircularFifoBuffer;
+
+              class Test {
+                  private final CircularFifoBuffer recent = new CircularFifoBuffer(5);
+
+                  boolean complete(Object o) {
+                      recent.add(o);
+                      return recent.isFull();
+                  }
+
+                  Object oldest() {
+                      return recent.get();
+                  }
+
+                  Object next(Buffer buffer) {
+                      try {
+                          return buffer.get() == null ? null : buffer.remove();
+                      } catch (BufferUnderflowException e) {
+                          return null;
+                      }
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.collections4.queue.CircularFifoQueue;
+
+              import java.util.NoSuchElementException;
+              import java.util.Queue;
+
+              class Test {
+                  private final CircularFifoQueue recent = new CircularFifoQueue(5);
+
+                  boolean complete(Object o) {
+                      recent.add(o);
+                      return recent.isAtFullCapacity();
+                  }
+
+                  Object oldest() {
+                      return recent.element();
+                  }
+
+                  Object next(Queue buffer) {
+                      try {
+                          return buffer.element() == null ? null : buffer.remove();
+                      } catch (NoSuchElementException e) {
+                          return null;
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void topLevelLruMap() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.collections.LRUMap;
+
+              class Test {
+                  private final LRUMap cache = new LRUMap(100);
+
+                  int limit() {
+                      return cache.getMaximumSize();
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.collections4.map.LRUMap;
+
+              class Test {
+                  private final LRUMap cache = new LRUMap(100);
+
+                  int limit() {
+                      return cache.maxSize();
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Issue("https://github.com/openrewrite/rewrite-apache/issues/55")
     @Test
     void hashedMap() {

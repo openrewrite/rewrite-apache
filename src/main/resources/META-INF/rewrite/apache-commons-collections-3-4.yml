@@ -426,6 +426,33 @@ recipeList:
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: org.apache.commons.collections.TreeBag
       newFullyQualifiedTypeName: org.apache.commons.collections4.bag.TreeBag
+  # Buffer became java.util.Queue, whose element() and remove() fail on an empty queue as get() and remove() did
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: org.apache.commons.collections.Buffer get()
+      newMethodName: element
+      matchOverrides: true
+  # CircularFifoBuffer inherits isFull() from BoundedFifoBuffer. CircularFifoQueue.isFull() always returns false
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: org.apache.commons.collections.buffer.BoundedFifoBuffer isFull()
+      newMethodName: isAtFullCapacity
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: org.apache.commons.collections.buffer.CircularFifoBuffer
+      newFullyQualifiedTypeName: org.apache.commons.collections4.queue.CircularFifoQueue
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: org.apache.commons.collections.Buffer
+      newFullyQualifiedTypeName: java.util.Queue
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: org.apache.commons.collections.BufferUnderflowException
+      newFullyQualifiedTypeName: java.util.NoSuchElementException
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: org.apache.commons.collections.LRUMap getMaximumSize()
+      newMethodName: maxSize
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: org.apache.commons.collections.LRUMap
+      newFullyQualifiedTypeName: org.apache.commons.collections4.map.LRUMap
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: org.apache.commons.collections.CursorableLinkedList
+      newFullyQualifiedTypeName: org.apache.commons.collections4.list.CursorableLinkedList
   - org.openrewrite.java.ChangePackage:
       oldPackageName: org.apache.commons.collections
       newPackageName: org.apache.commons.collections4
