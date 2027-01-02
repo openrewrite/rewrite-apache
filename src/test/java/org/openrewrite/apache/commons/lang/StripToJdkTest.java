@@ -127,4 +127,34 @@ class StripToJdkTest implements RewriteTest {
           )
         );
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"strip(s)"})
+    void retainCallThatStandsAsAStatement(String call) {
+        rewriteRun(
+          // language=java
+          java(
+            """
+              import org.apache.commons.lang3.StringUtils;
+
+              class A {
+                  void test(String s, int i) {
+                      StringUtils.%1$s;
+                      Runnable runnable = () -> StringUtils.%1$s;
+                      if (i == 0)
+                          StringUtils.%1$s;
+                      for (int j = 0; j < i; StringUtils.%1$s) {
+                          j++;
+                      }
+                      switch (i) {
+                          case 1 -> StringUtils.%1$s;
+                          default -> {
+                          }
+                      }
+                  }
+              }
+              """.formatted(call)
+          )
+        );
+    }
 }

@@ -21,10 +21,10 @@ import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaTemplate;
-import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesJavaVersion;
 import org.openrewrite.java.search.UsesMethod;
+import org.openrewrite.java.template.internal.AbstractRefasterJavaVisitor;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.TypeUtils;
@@ -62,7 +62,7 @@ public class IsBlankToJdk extends Recipe {
                         new UsesMethod<>("org.codehaus.plexus.util.StringUtils isBlank(..)"),
                         new UsesMethod<>("org.codehaus.plexus.util.StringUtils isNotBlank(..)")));
 
-        return Preconditions.check(precondition, new JavaVisitor<ExecutionContext>() {
+        return Preconditions.check(precondition, new AbstractRefasterJavaVisitor() {
             private static final String IS_BLANK_REPLACEMENT = "#{any(String)} == null || #{any(String)}.isBlank()";
             private static final String IS_NOT_BLANK_REPLACEMENT = "#{any(String)} != null && !#{any(String)}.isBlank()";
 
@@ -105,6 +105,10 @@ public class IsBlankToJdk extends Recipe {
             public J visitMethodInvocation(J.MethodInvocation mi, ExecutionContext ctx) {
                 boolean isBlankCall = isBlankMatcher.matches(mi);
                 if (!isBlankCall && !isNotBlankMatcher.matches(mi)) {
+                    return super.visitMethodInvocation(mi, ctx);
+                }
+                // The replacement is no statement
+                if (isStatementRequired()) {
                     return super.visitMethodInvocation(mi, ctx);
                 }
 

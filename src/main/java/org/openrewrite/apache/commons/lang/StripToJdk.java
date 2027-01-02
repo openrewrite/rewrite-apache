@@ -23,10 +23,10 @@ import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaTemplate;
-import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesJavaVersion;
 import org.openrewrite.java.search.UsesMethod;
+import org.openrewrite.java.template.internal.AbstractRefasterJavaVisitor;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.TypeUtils;
@@ -65,10 +65,14 @@ public class StripToJdk extends Recipe {
                 new UsesJavaVersion<>(11),
                 Preconditions.or(new UsesMethod<>(COMMONS_STRIP), new UsesMethod<>(MAVEN_STRIP), new UsesMethod<>(PLEXUS_STRIP)));
 
-        return Preconditions.check(precondition, new JavaVisitor<ExecutionContext>() {
+        return Preconditions.check(precondition, new AbstractRefasterJavaVisitor() {
             @Override
             public J visitMethodInvocation(J.MethodInvocation mi, ExecutionContext ctx) {
                 if (!COMMONS_STRIP.matches(mi) && !MAVEN_STRIP.matches(mi) && !PLEXUS_STRIP.matches(mi)) {
+                    return super.visitMethodInvocation(mi, ctx);
+                }
+                // The replacement is no statement
+                if (isStatementRequired()) {
                     return super.visitMethodInvocation(mi, ctx);
                 }
 
