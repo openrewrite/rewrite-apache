@@ -284,4 +284,185 @@ class IsNotEmptyToJdkTest implements RewriteTest {
               }
               """.formatted(classname, beforeLine)));
     }
+
+    @Test
+    void trimmedIsEmptyOfCommons() {
+        rewriteRun(
+          // language=java
+          java(
+            """
+              import org.apache.commons.lang3.StringUtils;
+
+              class A {
+                  boolean test(String first) {
+                      return StringUtils.isEmpty(first.trim());
+                  }
+              }
+              """,
+            """
+              class A {
+                  boolean test(String first) {
+                      return first.trim().isEmpty();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void isNotEmptyOfCommons() {
+        rewriteRun(
+          // language=java
+          java(
+            """
+              import org.apache.commons.lang3.StringUtils;
+
+              class A {
+                  String field = "foo";
+                  boolean test(String first) {
+                      return StringUtils.isNotEmpty(first);
+                  }
+              }
+              """,
+            """
+              class A {
+                  String field = "foo";
+                  boolean test(String first) {
+                      return first != null && !first.isEmpty();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void trimmedIsNotEmptyOfCommons() {
+        rewriteRun(
+          // language=java
+          java(
+            """
+              import org.apache.commons.lang3.StringUtils;
+
+              class A {
+                  boolean test(String first) {
+                      return StringUtils.isNotEmpty(first.trim());
+                  }
+              }
+              """,
+            """
+              class A {
+                  boolean test(String first) {
+                      return !first.trim().isEmpty();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void isNotEmptyOfMaven() {
+        rewriteRun(
+          // language=java
+          java(
+            """
+              import org.apache.maven.shared.utils.StringUtils;
+
+              class A {
+                  String field = "foo";
+                  boolean test(String first) {
+                      return StringUtils.isNotEmpty(first);
+                  }
+              }
+              """,
+            """
+              class A {
+                  String field = "foo";
+                  boolean test(String first) {
+                      return first != null && !first.isEmpty();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void trimmedIsNotEmptyOfMaven() {
+        rewriteRun(
+          // language=java
+          java(
+            """
+              import org.apache.maven.shared.utils.StringUtils;
+
+              class A {
+                  boolean test(String first) {
+                      return StringUtils.isNotEmpty(first.trim());
+                  }
+              }
+              """,
+            """
+              class A {
+                  boolean test(String first) {
+                      return !first.trim().isEmpty();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void isNotEmptyOfPlexus() {
+        rewriteRun(
+          // language=java
+          java(
+            """
+              import org.codehaus.plexus.util.StringUtils;
+
+              class A {
+                  String field = "foo";
+                  boolean test(String first) {
+                      return StringUtils.isNotEmpty(first);
+                  }
+              }
+              """,
+            """
+              class A {
+                  String field = "foo";
+                  boolean test(String first) {
+                      return first != null && !first.isEmpty();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void trimmedIsNotEmptyOfPlexus() {
+        rewriteRun(
+          // language=java
+          java(
+            """
+              import org.codehaus.plexus.util.StringUtils;
+
+              class A {
+                  boolean test(String first) {
+                      return StringUtils.isNotEmpty(first.trim());
+                  }
+              }
+              """,
+            """
+              class A {
+                  boolean test(String first) {
+                      return !first.trim().isEmpty();
+                  }
+              }
+              """
+          )
+        );
+    }
 }
