@@ -210,7 +210,3 @@ recipeList:
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: org.apache.commons.math3.MaxIterationsExceededException
       newFullyQualifiedTypeName: org.apache.commons.math3.exception.TooManyIterationsException
-  # The checked parent of Commons Math 2's exceptions, whose subclasses for failed computations now extend this unchecked one
-  - org.openrewrite.java.ChangeType:
-      oldFullyQualifiedTypeName: org.apache.commons.math3.MathException
-      newFullyQualifiedTypeName: org.apache.commons.math3.exception.MathIllegalStateException

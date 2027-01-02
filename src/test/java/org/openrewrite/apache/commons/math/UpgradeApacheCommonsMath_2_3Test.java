@@ -74,9 +74,43 @@ class UpgradeApacheCommonsMath_2_3Test implements RewriteTest {
     @Test
     void distributionImplementation() {
         rewriteRun(
+          // ChangeType keeps the flags and exceptions that Commons Math 2 declares
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder()
+            .parserTypedTrees(ParserTypes.Erasure).build()),
+          //language=java
+          java(
+            """
+              import org.apache.commons.math.distribution.NormalDistribution;
+              import org.apache.commons.math.distribution.NormalDistributionImpl;
+
+              class Test {
+                  double mean() {
+                      NormalDistribution distribution = new NormalDistributionImpl(0, 1);
+                      return distribution.getMean();
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.math3.distribution.NormalDistribution;
+
+              class Test {
+                  double mean() {
+                      NormalDistribution distribution = new NormalDistribution(0, 1);
+                      return distribution.getMean();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void mathExceptionHasNoCounterpart() {
+        rewriteRun(
+          // Commons Math 3 has no checked parent of its exceptions, so somebody has to decide what to catch instead.
           // cumulativeProbability was declared by an interface that Commons Math 3 doesn't have, and keeps that declaring type
           spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder()
-            .parserTypedTrees(false).build()),
+            .parserTypedTrees(false).compilableOutput(false).build()),
           //language=java
           java(
             """
@@ -96,15 +130,15 @@ class UpgradeApacheCommonsMath_2_3Test implements RewriteTest {
               }
               """,
             """
+              import org.apache.commons.math3.MathException;
               import org.apache.commons.math3.distribution.NormalDistribution;
-              import org.apache.commons.math3.exception.MathIllegalStateException;
 
               class Test {
                   double probability(double x) {
                       NormalDistribution distribution = new NormalDistribution(0, 1);
                       try {
                           return distribution.cumulativeProbability(x);
-                      } catch (MathIllegalStateException e) {
+                      } catch (MathException e) {
                           return Double.NaN;
                       }
                   }
