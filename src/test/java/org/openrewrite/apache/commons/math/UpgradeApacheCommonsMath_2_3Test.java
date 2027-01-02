@@ -70,4 +70,174 @@ class UpgradeApacheCommonsMath_2_3Test implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void distributionImplementation() {
+        rewriteRun(
+          // ChangeType keeps the flags and exceptions that Commons Math 2 declares
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder()
+            .parserTypedTrees(ParserTypes.Erasure).build()),
+          //language=java
+          java(
+            """
+              import org.apache.commons.math.distribution.NormalDistribution;
+              import org.apache.commons.math.distribution.NormalDistributionImpl;
+
+              class Test {
+                  double mean() {
+                      NormalDistribution distribution = new NormalDistributionImpl(0, 1);
+                      return distribution.getMean();
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.math3.distribution.NormalDistribution;
+
+              class Test {
+                  double mean() {
+                      NormalDistribution distribution = new NormalDistribution(0, 1);
+                      return distribution.getMean();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void mathExceptionHasNoCounterpart() {
+        rewriteRun(
+          // Commons Math 3 has no checked parent of its exceptions, so somebody has to decide what to catch instead.
+          // cumulativeProbability was declared by an interface that Commons Math 3 doesn't have, and keeps that declaring type
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder()
+            .parserTypedTrees(false).compilableOutput(false).build()),
+          //language=java
+          java(
+            """
+              import org.apache.commons.math.MathException;
+              import org.apache.commons.math.distribution.NormalDistribution;
+              import org.apache.commons.math.distribution.NormalDistributionImpl;
+
+              class Test {
+                  double probability(double x) {
+                      NormalDistribution distribution = new NormalDistributionImpl(0, 1);
+                      try {
+                          return distribution.cumulativeProbability(x);
+                      } catch (MathException e) {
+                          return Double.NaN;
+                      }
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.math3.MathException;
+              import org.apache.commons.math3.distribution.NormalDistribution;
+
+              class Test {
+                  double probability(double x) {
+                      NormalDistribution distribution = new NormalDistribution(0, 1);
+                      try {
+                          return distribution.cumulativeProbability(x);
+                      } catch (MathException e) {
+                          return Double.NaN;
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void decompositionImplementation() {
+        rewriteRun(
+          // ChangeType keeps the exceptions that the constructors of Commons Math 2 declare
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder()
+            .parserTypedTrees(ParserTypes.Erasure).build()),
+          //language=java
+          java(
+            """
+              import org.apache.commons.math.linear.LUDecompositionImpl;
+              import org.apache.commons.math.linear.RealMatrix;
+
+              class Test {
+                  double determinant(RealMatrix matrix) {
+                      return new LUDecompositionImpl(matrix).getDeterminant();
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.math3.linear.LUDecomposition;
+              import org.apache.commons.math3.linear.RealMatrix;
+
+              class Test {
+                  double determinant(RealMatrix matrix) {
+                      return new LUDecomposition(matrix).getDeterminant();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void geometryPackage() {
+        rewriteRun(
+          // ChangeType keeps the exceptions that the constructors of Commons Math 2 declare
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder()
+            .parserTypedTrees(ParserTypes.Erasure).build()),
+          //language=java
+          java(
+            """
+              import org.apache.commons.math.geometry.Rotation;
+              import org.apache.commons.math.geometry.Vector3D;
+
+              class Test {
+                  Vector3D turn(Vector3D v) {
+                      return new Rotation(Vector3D.PLUS_K, Math.PI).applyTo(v);
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.math3.geometry.euclidean.threed.Rotation;
+              import org.apache.commons.math3.geometry.euclidean.threed.Vector3D;
+
+              class Test {
+                  Vector3D turn(Vector3D v) {
+                      return new Rotation(Vector3D.PLUS_K, Math.PI).applyTo(v);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void realFunctions() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.math.analysis.UnivariateRealFunction;
+
+              class Square implements UnivariateRealFunction {
+                  @Override
+                  public double value(double x) {
+                      return x * x;
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.math3.analysis.UnivariateFunction;
+
+              class Square implements UnivariateFunction {
+                  @Override
+                  public double value(double x) {
+                      return x * x;
+                  }
+              }
+              """
+          )
+        );
+    }
 }
