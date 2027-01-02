@@ -216,4 +216,58 @@ class StringUtilsNullSafeMethodsTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void equalsIgnoreCase() {
+        rewriteRun(
+          spec -> spec.recipe(new ApacheCommonsStringUtilsRecipes.EqualsIgnoreCaseRecipe()),
+          //language=java
+          java(
+            """
+              import org.apache.commons.lang3.StringUtils;
+
+              class A {
+                  boolean test(String s, String other) {
+                      return StringUtils.equalsIgnoreCase(s, other);
+                  }
+              }
+              """,
+            """
+              class A {
+                  boolean test(String s, String other) {
+                      return s == null ? other == null : s.equalsIgnoreCase(other);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void equals() {
+        rewriteRun(
+          spec -> spec.recipe(new ApacheCommonsStringUtilsRecipes.EqualsRecipe()),
+          //language=java
+          java(
+            """
+              import org.apache.commons.lang3.StringUtils;
+
+              class A {
+                  boolean test(String s, String other) {
+                      return StringUtils.equals(s, other);
+                  }
+              }
+              """,
+            """
+              import java.util.Objects;
+
+              class A {
+                  boolean test(String s, String other) {
+                      return Objects.equals(s, other);
+                  }
+              }
+              """
+          )
+        );
+    }
 }
