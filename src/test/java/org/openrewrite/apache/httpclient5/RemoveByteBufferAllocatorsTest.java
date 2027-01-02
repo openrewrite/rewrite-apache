@@ -123,6 +123,43 @@ class RemoveByteBufferAllocatorsTest implements RewriteTest {
     class NoChange {
 
         @Test
+        void receiverWithEffect() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.apache.http.nio.util.DirectByteBufferAllocator;
+                  import org.apache.http.nio.util.HeapByteBufferAllocator;
+
+                  import java.nio.ByteBuffer;
+
+                  abstract class A {
+                      abstract HeapByteBufferAllocator next();
+
+                      ByteBuffer call() {
+                          return next().allocate(1024);
+                      }
+
+                      boolean assignment() {
+                          DirectByteBufferAllocator allocator;
+                          ByteBuffer buffer = (allocator = new DirectByteBufferAllocator()).allocate(1024);
+                          return allocator != null;
+                      }
+
+                      ByteBuffer initializer() {
+                          return new HeapByteBufferAllocator() {
+                              {
+                                  System.out.println("created");
+                              }
+                          }.allocate(1024);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void allocatorOfUnknownKind() {
             rewriteRun(
               //language=java

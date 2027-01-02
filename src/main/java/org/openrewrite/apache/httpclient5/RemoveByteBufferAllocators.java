@@ -25,6 +25,7 @@ import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
+import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 
 @EqualsAndHashCode(callSuper = false)
@@ -50,6 +51,9 @@ public class RemoveByteBufferAllocators extends Recipe {
                     @Override
                     public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                         J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
+                        if (m.getSelect() != null && hasEffect(m.getSelect())) {
+                            return m;
+                        }
                         if (dbbaAllocateMatcher.matches(m)) {
                             maybeRemoveImport(dbbaClassName);
                             maybeAddImport("java.nio.ByteBuffer");
@@ -69,6 +73,14 @@ public class RemoveByteBufferAllocators extends Recipe {
                                     .apply(getCursor(), m.getCoordinates().replace(), m.getArguments().get(0));
                         }
                         return m;
+                    }
+
+                    private boolean hasEffect(Expression receiver) {
+                        Expression unwrapped = receiver.unwrap();
+                        if (unwrapped instanceof J.NewClass) {
+                            return ((J.NewClass) unwrapped).getBody() != null;
+                        }
+                        return !receiver.getSideEffects().isEmpty();
                     }
                 }
         );
