@@ -143,6 +143,37 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
         );
     }
 
+    @Test
+    void dataSourceGetter() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.configuration2.DatabaseConfiguration;
+
+              import javax.sql.DataSource;
+
+              class Test {
+                  DataSource source(DatabaseConfiguration configuration) {
+                      return configuration.getDatasource();
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.configuration2.DatabaseConfiguration;
+
+              import javax.sql.DataSource;
+
+              class Test {
+                  DataSource source(DatabaseConfiguration configuration) {
+                      return configuration.getDataSource();
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class Version2_8 {
         @Test

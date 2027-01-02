@@ -457,6 +457,82 @@ class ReplaceDeprecatedMethodsTest implements RewriteTest {
         }
 
         @Test
+        void oneMethodForEachTimeout() {
+            rewriteRun(
+              mavenProject("app",
+                pomXml(
+                  """
+                    <project>
+                        <groupId>com.example</groupId>
+                        <artifactId>app</artifactId>
+                        <version>1</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.commons</groupId>
+                                <artifactId>commons-vfs2</artifactId>
+                                <version>2.8.0</version>
+                            </dependency>
+                        </dependencies>
+                    </project>
+                    """
+                ),
+                java(
+                  """
+                    import org.apache.commons.vfs2.FileSystemOptions;
+                    import org.apache.commons.vfs2.provider.ftp.FtpFileSystemConfigBuilder;
+                    import org.apache.commons.vfs2.provider.http5.Http5FileSystemConfigBuilder;
+                    import org.apache.commons.vfs2.provider.sftp.SftpFileSystemConfigBuilder;
+
+                    class Test {
+                        void ftp(FtpFileSystemConfigBuilder ftp, FileSystemOptions options, Integer timeout) {
+                            ftp.setConnectTimeout(options, timeout);
+                            ftp.setDataTimeout(options, timeout);
+                            ftp.setSoTimeout(options, timeout);
+                        }
+
+                        void sftp(SftpFileSystemConfigBuilder sftp, FileSystemOptions options, Integer timeout) {
+                            sftp.setConnectTimeoutMillis(options, timeout);
+                            sftp.setSessionTimeoutMillis(options, timeout);
+                        }
+
+                        void http5(Http5FileSystemConfigBuilder http5, FileSystemOptions options, int timeout) {
+                            http5.setConnectionTimeout(options, timeout);
+                            http5.setSoTimeout(options, timeout);
+                        }
+                    }
+                    """,
+                  """
+                    import org.apache.commons.vfs2.FileSystemOptions;
+                    import org.apache.commons.vfs2.provider.ftp.FtpFileSystemConfigBuilder;
+                    import org.apache.commons.vfs2.provider.http5.Http5FileSystemConfigBuilder;
+                    import org.apache.commons.vfs2.provider.sftp.SftpFileSystemConfigBuilder;
+
+                    import java.time.Duration;
+
+                    class Test {
+                        void ftp(FtpFileSystemConfigBuilder ftp, FileSystemOptions options, Integer timeout) {
+                            ftp.setConnectTimeout(options, Duration.ofMillis(timeout));
+                            ftp.setDataTimeout(options, Duration.ofMillis(timeout));
+                            ftp.setSoTimeout(options, Duration.ofMillis(timeout));
+                        }
+
+                        void sftp(SftpFileSystemConfigBuilder sftp, FileSystemOptions options, Integer timeout) {
+                            sftp.setConnectTimeout(options, Duration.ofMillis(timeout));
+                            sftp.setSessionTimeout(options, Duration.ofMillis(timeout));
+                        }
+
+                        void http5(Http5FileSystemConfigBuilder http5, FileSystemOptions options, int timeout) {
+                            http5.setConnectionTimeout(options, Duration.ofMillis(timeout));
+                            http5.setSoTimeout(options, Duration.ofMillis(timeout));
+                        }
+                    }
+                    """
+                )
+              )
+            );
+        }
+
+        @Test
         void sftpTimeoutGetterFollowsSetter() {
             rewriteRun(
               mavenProject("app",

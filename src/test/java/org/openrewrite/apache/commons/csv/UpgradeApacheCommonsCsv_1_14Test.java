@@ -171,4 +171,31 @@ class UpgradeApacheCommonsCsv_1_14Test implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void returnedFormat() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.csv.CSVFormat;
+
+              class Test {
+                  CSVFormat format(CSVFormat.Builder builder) {
+                      return builder.build();
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.csv.CSVFormat;
+
+              class Test {
+                  CSVFormat format(CSVFormat.Builder builder) {
+                      return builder.get();
+                  }
+              }
+              """
+          )
+        );
+    }
 }

@@ -423,6 +423,55 @@ class CollectionUtilsCardinalityToFrequencyTest implements RewriteTest {
         rewriteRun(java(before, expected));
     }
 
+    @Test
+    void returnedCount() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.collections4.CollectionUtils;
+
+              class Test {
+                  String field;
+                  Iterable<String> fields;
+
+                  int count() {
+                      String value = field;
+                      Iterable<String> values = fields;
+                      return CollectionUtils.cardinality(value, values);
+                  }
+
+                  int countNulls() {
+                      Iterable<String> values = fields;
+                      return CollectionUtils.cardinality(null, values);
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.collections4.IterableUtils;
+
+              import java.util.Objects;
+
+              class Test {
+                  String field;
+                  Iterable<String> fields;
+
+                  int count() {
+                      String value = field;
+                      Iterable<String> values = fields;
+                      return IterableUtils.frequency(Objects.requireNonNull(values), value);
+                  }
+
+                  int countNulls() {
+                      Iterable<String> values = fields;
+                      return IterableUtils.frequency(Objects.requireNonNull(values), null);
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 

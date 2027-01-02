@@ -190,4 +190,58 @@ class MavenSharedStringUtilsNullSafeMethodsTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void defaultString() {
+        rewriteRun(
+          spec -> spec.recipe(new MavenSharedStringUtilsRecipes.DefaultStringRecipe()),
+          //language=java
+          java(
+            """
+              import org.apache.maven.shared.utils.StringUtils;
+
+              class Test {
+                  String text(String s) {
+                      return StringUtils.defaultString(s);
+                  }
+              }
+              """,
+            """
+              import java.util.Objects;
+
+              class Test {
+                  String text(String s) {
+                      return Objects.toString(s, "");
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void reverse() {
+        rewriteRun(
+          spec -> spec.recipe(new MavenSharedStringUtilsRecipes.ReverseRecipe()),
+          //language=java
+          java(
+            """
+              import org.apache.maven.shared.utils.StringUtils;
+
+              class Test {
+                  String text(String s) {
+                      return StringUtils.reverse(s);
+                  }
+              }
+              """,
+            """
+              class Test {
+                  String text(String s) {
+                      return s == null ? null : new StringBuffer(s).reverse().toString();
+                  }
+              }
+              """
+          )
+        );
+    }
 }

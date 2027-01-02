@@ -163,4 +163,31 @@ class UpgradeXmlBeans_5Test implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void saveAggressiveNamespaces() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.xmlbeans.XmlOptions;
+
+              class Test {
+                  XmlOptions options(XmlOptions options) {
+                      return options.setSaveAggresiveNamespaces();
+                  }
+              }
+              """,
+            """
+              import org.apache.xmlbeans.XmlOptions;
+
+              class Test {
+                  XmlOptions options(XmlOptions options) {
+                      return options.setSaveAggressiveNamespaces();
+                  }
+              }
+              """
+          )
+        );
+    }
 }

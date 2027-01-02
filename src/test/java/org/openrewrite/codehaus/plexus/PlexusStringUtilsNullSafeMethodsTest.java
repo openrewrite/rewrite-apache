@@ -190,4 +190,58 @@ class PlexusStringUtilsNullSafeMethodsTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void defaultString() {
+        rewriteRun(
+          spec -> spec.recipe(new PlexusStringUtilsRecipes.DefaultStringRecipe()),
+          //language=java
+          java(
+            """
+              import org.codehaus.plexus.util.StringUtils;
+
+              class Test {
+                  String text(String s) {
+                      return StringUtils.defaultString(s);
+                  }
+              }
+              """,
+            """
+              import java.util.Objects;
+
+              class Test {
+                  String text(String s) {
+                      return Objects.toString(s, "");
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void reverse() {
+        rewriteRun(
+          spec -> spec.recipe(new PlexusStringUtilsRecipes.ReverseRecipe()),
+          //language=java
+          java(
+            """
+              import org.codehaus.plexus.util.StringUtils;
+
+              class Test {
+                  String text(String s) {
+                      return StringUtils.reverse(s);
+                  }
+              }
+              """,
+            """
+              class Test {
+                  String text(String s) {
+                      return s == null ? null : new StringBuilder(s).reverse().toString();
+                  }
+              }
+              """
+          )
+        );
+    }
 }

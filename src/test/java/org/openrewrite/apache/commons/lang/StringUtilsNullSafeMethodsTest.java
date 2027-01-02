@@ -136,4 +136,84 @@ class StringUtilsNullSafeMethodsTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void defaultString() {
+        rewriteRun(
+          spec -> spec.recipe(new ApacheCommonsStringUtilsRecipes.DefaultStringRecipe()),
+          //language=java
+          java(
+            """
+              import org.apache.commons.lang3.StringUtils;
+
+              class Test {
+                  String text(String s) {
+                      return StringUtils.defaultString(s);
+                  }
+              }
+              """,
+            """
+              import java.util.Objects;
+
+              class Test {
+                  String text(String s) {
+                      return Objects.toString(s, "");
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void reverse() {
+        rewriteRun(
+          spec -> spec.recipe(new ApacheCommonsStringUtilsRecipes.ReverseRecipe()),
+          //language=java
+          java(
+            """
+              import org.apache.commons.lang3.StringUtils;
+
+              class Test {
+                  String text(String s) {
+                      return StringUtils.reverse(s);
+                  }
+              }
+              """,
+            """
+              class Test {
+                  String text(String s) {
+                      return s == null ? null : new StringBuilder(s).reverse().toString();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void trimToEmpty() {
+        rewriteRun(
+          spec -> spec.recipe(new ApacheCommonsStringUtilsRecipes.TrimToEmptyRecipe()),
+          //language=java
+          java(
+            """
+              import org.apache.commons.lang3.StringUtils;
+
+              class Test {
+                  String text(String s) {
+                      return StringUtils.trimToEmpty(s);
+                  }
+              }
+              """,
+            """
+              class Test {
+                  String text(String s) {
+                      return s == null ? "" : s.trim();
+                  }
+              }
+              """
+          )
+        );
+    }
 }
