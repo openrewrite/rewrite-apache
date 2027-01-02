@@ -63,28 +63,38 @@ public class IsNotEmptyToJdk extends Recipe {
                 new UsesMethod<>("org.codehaus.plexus.util.StringUtils isNotEmpty(..)"));
 
         return Preconditions.check(precondition, new JavaVisitor<ExecutionContext>() {
-            private final MethodMatcher isEmptyMatcher = new MethodMatcher("*..StringUtils isEmpty(..)");
-            private final MethodMatcher isNotEmptyMatcher = new MethodMatcher("*..StringUtils isNotEmpty(..)");
+            private final MethodMatcher isEmptyMatcher = new MethodMatcher("org.apache.commons.lang3.StringUtils isEmpty(..)");
+            private final MethodMatcher mavenIsEmptyMatcher = new MethodMatcher("org.apache.maven.shared.utils.StringUtils isEmpty(..)");
+            private final MethodMatcher plexusIsEmptyMatcher = new MethodMatcher("org.codehaus.plexus.util.StringUtils isEmpty(..)");
+            private final MethodMatcher isNotEmptyMatcher = new MethodMatcher("org.apache.commons.lang3.StringUtils isNotEmpty(..)");
+            private final MethodMatcher mavenIsNotEmptyMatcher = new MethodMatcher("org.apache.maven.shared.utils.StringUtils isNotEmpty(..)");
+            private final MethodMatcher plexusIsNotEmptyMatcher = new MethodMatcher("org.codehaus.plexus.util.StringUtils isNotEmpty(..)");
             private final MethodMatcher trimMatcher = new MethodMatcher("java.lang.String trim()");
 
             // No need to use context here, as there are no classpath dependencies needed for these replacements
             private final JavaTemplate isEmptyReplacement = Semantics.expression(this, "IsEmpty", (@Nullable String s) -> (s == null || s.isEmpty())).build();
+            private final JavaTemplate isEmptyOrWhitespaceReplacement = Semantics.expression(this, "IsEmptyOrWhitespace", (@Nullable String s) -> (s == null || s.trim().isEmpty())).build();
             private final JavaTemplate isNotEmptyReplacement = Semantics.expression(this, "IsNotEmpty", (@Nullable String s) -> (s != null && !s.isEmpty())).build();
             private final JavaTemplate isEmptyTrimmed = Semantics.expression(this, "IsEmptyTrimmed", (String s) -> s.trim().isEmpty()).build();
             private final JavaTemplate isNotEmptyTrimmed = Semantics.expression(this, "IsNotEmptyTrimmed", (String s) -> !s.trim().isEmpty()).build();
 
             @Override
             public J visitMethodInvocation(J.MethodInvocation mi, ExecutionContext ctx) {
-                boolean isEmptyCall = isEmptyMatcher.matches(mi);
-                if (!isEmptyCall && !isNotEmptyMatcher.matches(mi)) {
+                boolean isMavenIsEmpty = mavenIsEmptyMatcher.matches(mi);
+                boolean isPlexusIsEmpty = plexusIsEmptyMatcher.matches(mi);
+                boolean isEmptyCall = isEmptyMatcher.matches(mi) || isMavenIsEmpty || isPlexusIsEmpty;
+                if (!isEmptyCall && !isNotEmptyMatcher.matches(mi) &&
+                        !mavenIsNotEmptyMatcher.matches(mi) && !plexusIsNotEmptyMatcher.matches(mi)) {
                     return super.visitMethodInvocation(mi, ctx);
                 }
 
                 Expression arg = mi.getArguments().get(0);
 
                 // Replace StringUtils.isEmpty(var) with var == null || var.isEmpty()
-                if (isRepeatableArgument(arg) && TypeUtils.isString(arg.getType())) {
-                    JavaTemplate replacementTemplate = isEmptyCall ? isEmptyReplacement : isNotEmptyReplacement;
+                // Maven's `isEmpty` trims, and so does Plexus' in some releases only, which leaves no replacement that is right in all
+                if (!isPlexusIsEmpty && isRepeatableArgument(arg) && TypeUtils.isString(arg.getType())) {
+                    JavaTemplate replacementTemplate = isMavenIsEmpty ? isEmptyOrWhitespaceReplacement :
+                            isEmptyCall ? isEmptyReplacement : isNotEmptyReplacement;
                     // Maybe remove imports
                     maybeRemoveImport("org.apache.commons.lang3.StringUtils");
                     maybeRemoveImport("org.apache.maven.shared.utils.StringUtils");
