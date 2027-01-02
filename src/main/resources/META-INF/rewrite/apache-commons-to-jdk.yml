@@ -32,4 +32,5 @@ recipeList:
   - org.openrewrite.apache.commons.lang.DefaultIfBlankToJdk
   - org.openrewrite.apache.commons.lang.IsBlankToJdk
   - org.openrewrite.apache.commons.lang.IsNotEmptyToJdk
+  - org.openrewrite.apache.commons.lang.StripToJdk
   - org.openrewrite.apache.commons.lang3.UseStandardCharsets

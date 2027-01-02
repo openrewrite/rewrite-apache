@@ -114,9 +114,8 @@ class IsNotEmptyToJdkTest implements RewriteTest {
       org.apache.commons.lang3.StringUtils # StringUtils.isEmpty(field) # field == null || field.isEmpty()
       org.apache.commons.lang3.StringUtils # StringUtils.isEmpty(this.field) # this.field == null || this.field.isEmpty()
       org.apache.commons.lang3.StringUtils # StringUtils.isNotEmpty(first) # first != null && !first.isEmpty()
-      org.apache.maven.shared.utils.StringUtils # StringUtils.isEmpty(first) # first == null || first.isEmpty()
+      org.apache.maven.shared.utils.StringUtils # StringUtils.isEmpty(first) # first == null || first.trim().isEmpty()
       org.apache.maven.shared.utils.StringUtils # StringUtils.isNotEmpty(first) # first != null && !first.isEmpty()
-      org.codehaus.plexus.util.StringUtils # StringUtils.isEmpty(first) # first == null || first.isEmpty()
       org.codehaus.plexus.util.StringUtils # StringUtils.isNotEmpty(first) # first != null && !first.isEmpty()
       """)
     @ParameterizedTest
@@ -149,9 +148,8 @@ class IsNotEmptyToJdkTest implements RewriteTest {
       org.apache.commons.lang3.StringUtils # !StringUtils.isNotEmpty(first) # !(first != null && !first.isEmpty())
       org.apache.commons.lang3.StringUtils # !(StringUtils.isEmpty(first)) # !(first == null || first.isEmpty())
       org.apache.commons.lang3.StringUtils # !(StringUtils.isNotEmpty(first)) # !(first != null && !first.isEmpty())
-      org.apache.maven.shared.utils.StringUtils # !StringUtils.isEmpty(first) # !(first == null || first.isEmpty())
+      org.apache.maven.shared.utils.StringUtils # !StringUtils.isEmpty(first) # !(first == null || first.trim().isEmpty())
       org.apache.maven.shared.utils.StringUtils # !StringUtils.isNotEmpty(first) # !(first != null && !first.isEmpty())
-      org.codehaus.plexus.util.StringUtils # !StringUtils.isEmpty(first) # !(first == null || first.isEmpty())
       org.codehaus.plexus.util.StringUtils # !StringUtils.isNotEmpty(first) # !(first != null && !first.isEmpty())
       """)
     @ParameterizedTest
@@ -256,6 +254,60 @@ class IsNotEmptyToJdkTest implements RewriteTest {
                   }
               }
               """.formatted(beforeLine)));
+    }
+
+    @Test
+    void retainPlexusIsEmptyWhichTrimsInSomeReleases() {
+        // language=java
+        rewriteRun(
+          java(
+            """
+              import org.codehaus.plexus.util.StringUtils;
+
+              class A {
+                  boolean test(String first) {
+                      return StringUtils.isEmpty(first);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainOtherStringUtilsInTheSameFile() {
+        // language=java
+        rewriteRun(
+          java(
+            """
+              package com.acme;
+
+              public class StringUtils {
+                  public static boolean isEmpty(String s) {
+                      return "none".equals(s);
+                  }
+              }
+              """
+          ),
+          java(
+            """
+              import org.apache.commons.lang3.StringUtils;
+
+              class A {
+                  boolean test(String first) {
+                      return StringUtils.isEmpty(first) || com.acme.StringUtils.isEmpty(first);
+                  }
+              }
+              """,
+            """
+              class A {
+                  boolean test(String first) {
+                      return (first == null || first.isEmpty()) || com.acme.StringUtils.isEmpty(first);
+                  }
+              }
+              """
+          )
+        );
     }
 
     @CsvSource(delimiter = '#', commentCharacter = '\0', textBlock = """
