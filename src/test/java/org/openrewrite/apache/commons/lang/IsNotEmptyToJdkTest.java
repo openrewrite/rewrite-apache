@@ -465,4 +465,54 @@ class IsNotEmptyToJdkTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void trimmedIsEmptyOfMaven() {
+        rewriteRun(
+          // language=java
+          java(
+            """
+              import org.apache.maven.shared.utils.StringUtils;
+
+              class A {
+                  boolean test(String first) {
+                      return StringUtils.isEmpty(first.trim());
+                  }
+              }
+              """,
+            """
+              class A {
+                  boolean test(String first) {
+                      return first.trim().isEmpty();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void trimmedIsEmptyOfPlexus() {
+        rewriteRun(
+          // language=java
+          java(
+            """
+              import org.codehaus.plexus.util.StringUtils;
+
+              class A {
+                  boolean test(String first) {
+                      return StringUtils.isEmpty(first.trim());
+                  }
+              }
+              """,
+            """
+              class A {
+                  boolean test(String first) {
+                      return first.trim().isEmpty();
+                  }
+              }
+              """
+          )
+        );
+    }
 }
