@@ -18,6 +18,7 @@ package org.openrewrite.apache.commons.lang;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.InMemoryExecutionContext;
 import org.openrewrite.java.JavaParser;
@@ -156,5 +157,35 @@ class DefaultIfBlankToJdkTest implements RewriteTest {
                   }
               }
               """.formatted(classname, beforeLine)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"defaultIfBlank(s, \"x\")"})
+    void retainCallThatStandsAsAStatement(String call) {
+        rewriteRun(
+          // language=java
+          java(
+            """
+              import org.apache.commons.lang3.StringUtils;
+
+              class A {
+                  void test(String s, int i) {
+                      StringUtils.%1$s;
+                      Runnable runnable = () -> StringUtils.%1$s;
+                      if (i == 0)
+                          StringUtils.%1$s;
+                      for (int j = 0; j < i; StringUtils.%1$s) {
+                          j++;
+                      }
+                      switch (i) {
+                          case 1 -> StringUtils.%1$s;
+                          default -> {
+                          }
+                      }
+                  }
+              }
+              """.formatted(call)
+          )
+        );
     }
 }

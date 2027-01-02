@@ -22,10 +22,10 @@ import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaTemplate;
-import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.template.Semantics;
+import org.openrewrite.java.template.internal.AbstractRefasterJavaVisitor;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.TypeUtils;
@@ -62,7 +62,7 @@ public class IsNotEmptyToJdk extends Recipe {
                 new UsesMethod<>("org.codehaus.plexus.util.StringUtils isEmpty(..)"),
                 new UsesMethod<>("org.codehaus.plexus.util.StringUtils isNotEmpty(..)"));
 
-        return Preconditions.check(precondition, new JavaVisitor<ExecutionContext>() {
+        return Preconditions.check(precondition, new AbstractRefasterJavaVisitor() {
             private final MethodMatcher isEmptyMatcher = new MethodMatcher("org.apache.commons.lang3.StringUtils isEmpty(..)");
             private final MethodMatcher mavenIsEmptyMatcher = new MethodMatcher("org.apache.maven.shared.utils.StringUtils isEmpty(..)");
             private final MethodMatcher plexusIsEmptyMatcher = new MethodMatcher("org.codehaus.plexus.util.StringUtils isEmpty(..)");
@@ -85,6 +85,10 @@ public class IsNotEmptyToJdk extends Recipe {
                 boolean isEmptyCall = isEmptyMatcher.matches(mi) || isMavenIsEmpty || isPlexusIsEmpty;
                 if (!isEmptyCall && !isNotEmptyMatcher.matches(mi) &&
                         !mavenIsNotEmptyMatcher.matches(mi) && !plexusIsNotEmptyMatcher.matches(mi)) {
+                    return super.visitMethodInvocation(mi, ctx);
+                }
+                // The replacement is no statement
+                if (isStatementRequired()) {
                     return super.visitMethodInvocation(mi, ctx);
                 }
 
