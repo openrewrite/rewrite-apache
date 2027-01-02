@@ -16,18 +16,20 @@
 package org.openrewrite.apache.httpclient5;
 
 import lombok.EqualsAndHashCode;
+import lombok.RequiredArgsConstructor;
 import lombok.Value;
+import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesType;
-import org.openrewrite.java.tree.J;
-import org.openrewrite.java.tree.Statement;
-import org.openrewrite.java.tree.TypeUtils;
+import org.openrewrite.java.tree.*;
 
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 import static java.util.Objects.requireNonNull;
 
@@ -41,8 +43,13 @@ public class MigrateSSLConnectionSocketFactory extends Recipe {
     private static final MethodMatcher SET_SSL_SOCKET_FACTORY = new MethodMatcher(
             "org.apache..*..HttpClientBuilder setSSLSocketFactory(..)");
 
+    private static final String HTTP_CLIENT_BUILDER = "org.apache.hc.client5.http.impl.classic.HttpClientBuilder";
     private static final String HTTP_CLIENT_CONNECTION_MANAGER = "org.apache.hc.client5.http.io.HttpClientConnectionManager";
+    private static final String POOLING_HTTP_CLIENT_CONNECTION_MANAGER_BUILDER = "org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder";
+    private static final String NEW_CONNECTION_MANAGER = "PoolingHttpClientConnectionManagerBuilder.create()" +
+            ".setTlsSocketStrategy(#{any(" + TLS_SOCKET_STRATEGY + ")}).build()";
     private static final String CONNECTION_MANAGER_NAME = "cm";
+    private static final String STRATEGY_NAME = "tlsSocketStrategy";
 
     String displayName = "Migrate deprecated `SSLConnectionSocketFactory` to `DefaultClientTlsStrategy`";
 
@@ -58,236 +65,195 @@ public class MigrateSSLConnectionSocketFactory extends Recipe {
                 ),
                 new JavaIsoVisitor<ExecutionContext>() {
                     @Override
-                    public J.CompilationUnit visitCompilationUnit(J.CompilationUnit cu, ExecutionContext ctx) {
-                        // First pass: transform SSLConnectionSocketFactory to TlsSocketStrategy
-                        cu = (J.CompilationUnit) new TransformSSLConnectionSocketFactoryVisitor().visitNonNull(cu, ctx);
-                        // Second pass: add connection manager if needed
-                        cu = (J.CompilationUnit) new AddConnectionManagerVisitor().visitNonNull(cu, ctx);
-                        // Third pass: transform setSSLSocketFactory to setConnectionManager
-                        return (J.CompilationUnit) new TransformSetSSLSocketFactoryVisitor().visitNonNull(cu, ctx);
+                    public J.Block visitBlock(J.Block block, ExecutionContext ctx) {
+                        J.Block b = super.visitBlock(block, ctx);
+                        Object parent = getCursor().getParentTreeCursor().getValue();
+                        if (parent instanceof J.ClassDeclaration || parent instanceof J.NewClass) {
+                            return b;
+                        }
+                        for (Statement statement : b.getStatements()) {
+                            if (isMigratableFactory(statement)) {
+                                b = migrateFactory(b, (J.VariableDeclarations) statement, ctx);
+                            }
+                        }
+                        return b;
+                    }
+
+                    private J.Block migrateFactory(J.Block block, J.VariableDeclarations factory, ExecutionContext ctx) {
+                        String factoryName = factory.getVariables().get(0).getSimpleName();
+                        FactoryUses uses = new FactoryUses(factoryName);
+                        uses.visit(block, 0);
+                        if (uses.unsupported) {
+                            return block;
+                        }
+
+                        maybeRemoveImport(HTTPCLIENT_4_SSL_CONNECTION_SOCKET_FACTORY);
+                        maybeRemoveImport(HTTPCLIENT_5_SSL_CONNECTION_SOCKET_FACTORY);
+                        maybeAddImport(TLS_SOCKET_STRATEGY);
+                        maybeAddImport(DEFAULT_TLS_SOCKET_STRATEGY);
+
+                        Set<String> taken = namesInScope(block);
+                        String strategyName = STRATEGY_NAME;
+                        for (int i = 1; taken.contains(strategyName); i++) {
+                            strategyName = STRATEGY_NAME + i;
+                        }
+                        List<Expression> arguments = requireNonNull((J.NewClass) factory.getVariables().get(0).getInitializer()).getArguments();
+                        int index = block.getStatements().indexOf(factory);
+                        J.Block b = JavaTemplate.builder("TlsSocketStrategy " + strategyName + " = new DefaultClientTlsStrategy(#{any(javax.net.ssl.SSLContext)}" +
+                                        (arguments.size() == 2 ? ", #{any(javax.net.ssl.HostnameVerifier)}" : "") + ")")
+                                .imports(TLS_SOCKET_STRATEGY, DEFAULT_TLS_SOCKET_STRATEGY)
+                                .javaParser(parser(ctx))
+                                .build()
+                                .apply(updateCursor(block), factory.getCoordinates().replace(), arguments.toArray());
+                        if (uses.count == 0) {
+                            return b;
+                        }
+                        maybeAddImport(POOLING_HTTP_CLIENT_CONNECTION_MANAGER_BUILDER);
+                        J.VariableDeclarations strategy = (J.VariableDeclarations) b.getStatements().get(index);
+
+                        // A client closes its connection manager, so clients can't share one
+                        J.Identifier connectionManager = null;
+                        if (uses.count == 1 && !uses.repeated && !taken.contains(CONNECTION_MANAGER_NAME)) {
+                            maybeAddImport(HTTP_CLIENT_CONNECTION_MANAGER);
+                            b = JavaTemplate.builder("HttpClientConnectionManager " + CONNECTION_MANAGER_NAME + " = " + NEW_CONNECTION_MANAGER + ";")
+                                    .imports(HTTP_CLIENT_CONNECTION_MANAGER, POOLING_HTTP_CLIENT_CONNECTION_MANAGER_BUILDER)
+                                    .javaParser(parser(ctx))
+                                    .build()
+                                    .apply(updateCursor(b), strategy.getCoordinates().after(), strategy.getVariables().get(0).getName());
+                            connectionManager = ((J.VariableDeclarations) b.getStatements().get(index + 1)).getVariables().get(0).getName();
+                        }
+                        return (J.Block) new SetConnectionManager(factoryName, strategy.getVariables().get(0).getName(), connectionManager)
+                                .visitNonNull(b, ctx, getCursor().getParentOrThrow());
+                    }
+
+                    // Names that a variable declared in the block could clash with, or hide from the code of the block
+                    private Set<String> namesInScope(J.Block block) {
+                        Set<String> names = new JavaIsoVisitor<Set<String>>() {
+                            @Override
+                            public J.Identifier visitIdentifier(J.Identifier identifier, Set<String> n) {
+                                n.add(identifier.getSimpleName());
+                                return identifier;
+                            }
+                        }.reduce(block, new HashSet<>());
+                        JavaIsoVisitor<Set<String>> declarations = new JavaIsoVisitor<Set<String>>() {
+                            @Override
+                            public J.VariableDeclarations.NamedVariable visitVariable(J.VariableDeclarations.NamedVariable variable, Set<String> n) {
+                                n.add(variable.getSimpleName());
+                                return super.visitVariable(variable, n);
+                            }
+                        };
+                        Object child = getCursor().getValue();
+                        for (Cursor c = getCursor().getParentTreeCursor(); !c.isRoot(); c = c.getParentTreeCursor()) {
+                            J value = c.getValue();
+                            if (value instanceof J.ClassDeclaration) {
+                                break;
+                            }
+                            if (value instanceof J.MethodDeclaration) {
+                                declarations.visit(((J.MethodDeclaration) value).getParameters(), names);
+                                break;
+                            }
+                            if (value instanceof J.Block) {
+                                for (Statement statement : ((J.Block) value).getStatements()) {
+                                    if (statement == child) {
+                                        break;
+                                    }
+                                    if (statement instanceof J.VariableDeclarations) {
+                                        declarations.visit(statement, names);
+                                    }
+                                }
+                            } else {
+                                // Such as the parameters of a lambda or the resources of a try
+                                declarations.visit(value, names);
+                            }
+                            child = value;
+                        }
+                        return names;
                     }
                 }
         );
     }
 
-    private static class TransformSSLConnectionSocketFactoryVisitor extends JavaIsoVisitor<ExecutionContext> {
-        @Override
-        public J.VariableDeclarations visitVariableDeclarations(J.VariableDeclarations multiVariable, ExecutionContext ctx) {
-            J.VariableDeclarations vd = super.visitVariableDeclarations(multiVariable, ctx);
-
-            // Check if this is a SSLConnectionSocketFactory variable declaration
-            // The SSLConnectionSocketFactory in HttpClient 5 has been deprecated and replaced with TlsSocketStrategy
-            if ((TypeUtils.isOfClassType(vd.getType(), HTTPCLIENT_4_SSL_CONNECTION_SOCKET_FACTORY) ||
-                    TypeUtils.isOfClassType(vd.getType(), HTTPCLIENT_5_SSL_CONNECTION_SOCKET_FACTORY)) &&
-                    !vd.getVariables().isEmpty() &&
-                    vd.getVariables().get(0).getInitializer() instanceof J.NewClass &&
-                    isOnlyPassedToSetSSLSocketFactory(vd.getVariables().get(0))) {
-                J.NewClass newClass = requireNonNull((J.NewClass) vd.getVariables().get(0).getInitializer());
-                boolean hasOneArgSSLContext = newClass.getArguments().size() == 1 &&
-                        TypeUtils.isAssignableTo("javax.net.ssl.SSLContext", newClass.getArguments().get(0).getType());
-
-                boolean hasTwoArgsWithHostnameVerifier = newClass.getArguments().size() == 2 &&
-                        TypeUtils.isAssignableTo("javax.net.ssl.SSLContext", newClass.getArguments().get(0).getType()) &&
-                        TypeUtils.isAssignableTo("javax.net.ssl.HostnameVerifier", newClass.getArguments().get(1).getType());
-
-                if (hasOneArgSSLContext) {
-                    maybeRemoveImport(HTTPCLIENT_4_SSL_CONNECTION_SOCKET_FACTORY);
-                    maybeRemoveImport(HTTPCLIENT_5_SSL_CONNECTION_SOCKET_FACTORY);
-                    maybeAddImport(TLS_SOCKET_STRATEGY);
-                    maybeAddImport(DEFAULT_TLS_SOCKET_STRATEGY);
-                    String code = "TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(#{any(javax.net.ssl.SSLContext)})";
-                    return JavaTemplate.builder(code)
-                            .javaParser(JavaParser.fromJavaVersion()
-                                    .classpathFromResources(ctx, "httpclient5", "httpcore5"))
-                            .imports(TLS_SOCKET_STRATEGY, DEFAULT_TLS_SOCKET_STRATEGY)
-                            .build()
-                            .apply(getCursor(), vd.getCoordinates().replace(), newClass.getArguments().get(0));
-                }
-                if (hasTwoArgsWithHostnameVerifier) {
-                    maybeRemoveImport(HTTPCLIENT_4_SSL_CONNECTION_SOCKET_FACTORY);
-                    maybeRemoveImport(HTTPCLIENT_5_SSL_CONNECTION_SOCKET_FACTORY);
-                    maybeAddImport(TLS_SOCKET_STRATEGY);
-                    maybeAddImport(DEFAULT_TLS_SOCKET_STRATEGY);
-                    String code = "TlsSocketStrategy tlsSocketStrategy = new DefaultClientTlsStrategy(#{any(javax.net.ssl.SSLContext)}, #{any(javax.net.ssl.HostnameVerifier)})";
-                    return JavaTemplate.builder(code)
-                            .javaParser(JavaParser.fromJavaVersion()
-                                    .classpathFromResources(ctx, "httpclient5", "httpcore5"))
-                            .imports(TLS_SOCKET_STRATEGY, DEFAULT_TLS_SOCKET_STRATEGY)
-                            .build()
-                            .apply(getCursor(), vd.getCoordinates().replace(),
-                                    newClass.getArguments().get(0), newClass.getArguments().get(1));
-                }
-            }
-
-            return vd;
-        }
-
-        // The replacement has another name and type, so any other use of the variable would no longer compile
-        private boolean isOnlyPassedToSetSSLSocketFactory(J.VariableDeclarations.NamedVariable variable) {
-            Cursor blockCursor = getCursor().dropParentUntil(J.Block.class::isInstance);
-            Object owner = blockCursor.getParentTreeCursor().getValue();
-            if (owner instanceof J.ClassDeclaration || owner instanceof J.NewClass) {
-                return false;
-            }
-            J.Block block = blockCursor.getValue();
-            return !new JavaIsoVisitor<AtomicBoolean>() {
-                @Override
-                public J.Identifier visitIdentifier(J.Identifier identifier, AtomicBoolean found) {
-                    if (identifier.getSimpleName().equals(variable.getSimpleName()) &&
-                            identifier.getFieldType() != null &&
-                            !variable.getName().getId().equals(identifier.getId())) {
-                        Object parent = getCursor().getParentTreeCursor().getValue();
-                        if (!(parent instanceof J.MethodInvocation) ||
-                                !SET_SSL_SOCKET_FACTORY.matches((J.MethodInvocation) parent) ||
-                                getCursor().firstEnclosing(J.MethodDeclaration.class) != null) {
-                            // Including one in a method of a nested class, which the next steps don't rewrite
-                            found.set(true);
-                        }
-                    }
-                    return identifier;
-                }
-            }.reduce(block, new AtomicBoolean()).get();
-        }
+    private static JavaParser.Builder<?, ?> parser(ExecutionContext ctx) {
+        return JavaParser.fromJavaVersion().classpathFromResources(ctx, "httpclient5", "httpcore5");
     }
 
-    private static class AddConnectionManagerVisitor extends JavaIsoVisitor<ExecutionContext> {
-        private static final String POOLING_HTTP_CLIENT_CONNECTION_MANAGER_BUILDER = "org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder";
+    // The SSLConnectionSocketFactory in HttpClient 5 has been deprecated and replaced with TlsSocketStrategy
+    private static boolean isMigratableFactory(Statement statement) {
+        if (!(statement instanceof J.VariableDeclarations)) {
+            return false;
+        }
+        J.VariableDeclarations vd = (J.VariableDeclarations) statement;
+        if (!isFactory(vd.getType()) || vd.getVariables().size() != 1 ||
+            !(vd.getVariables().get(0).getInitializer() instanceof J.NewClass)) {
+            return false;
+        }
+        List<Expression> arguments = ((J.NewClass) vd.getVariables().get(0).getInitializer()).getArguments();
+        return (arguments.size() == 1 ||
+                arguments.size() == 2 && TypeUtils.isAssignableTo("javax.net.ssl.HostnameVerifier", arguments.get(1).getType())) &&
+               TypeUtils.isAssignableTo("javax.net.ssl.SSLContext", arguments.get(0).getType());
+    }
+
+    private static boolean isFactory(@Nullable JavaType type) {
+        return TypeUtils.isOfClassType(type, HTTPCLIENT_4_SSL_CONNECTION_SOCKET_FACTORY) ||
+               TypeUtils.isOfClassType(type, HTTPCLIENT_5_SSL_CONNECTION_SOCKET_FACTORY);
+    }
+
+    private static boolean isSetFactory(J.MethodInvocation method, String factoryName) {
+        return SET_SSL_SOCKET_FACTORY.matches(method) && method.getSelect() != null && method.getArguments().size() == 1 &&
+               method.getArguments().get(0) instanceof J.Identifier &&
+               factoryName.equals(((J.Identifier) method.getArguments().get(0)).getSimpleName());
+    }
+
+    @RequiredArgsConstructor
+    private static class FactoryUses extends JavaIsoVisitor<Integer> {
+        private final String factoryName;
+        private int count;
+        private boolean repeated;
+        // The strategy has another name and type, so any other use of the variable would no longer compile
+        private boolean unsupported;
 
         @Override
-        public J.Block visitBlock(J.Block block, ExecutionContext ctx) {
-            J.Block b = super.visitBlock(block, ctx);
+        public J.Identifier visitIdentifier(J.Identifier identifier, Integer p) {
             Object parent = getCursor().getParentTreeCursor().getValue();
-            if (parent instanceof J.ClassDeclaration || parent instanceof J.NewClass) {
-                return b;
+            if (!identifier.getSimpleName().equals(factoryName) || identifier.getFieldType() == null ||
+                parent instanceof J.VariableDeclarations.NamedVariable &&
+                ((J.VariableDeclarations.NamedVariable) parent).getName() == identifier) {
+                return identifier;
             }
-
-            J.VariableDeclarations tlsStrategyDecl = null;
-            for (Statement statement : b.getStatements()) {
-                if (statement instanceof J.VariableDeclarations &&
-                        TypeUtils.isOfClassType(((J.VariableDeclarations) statement).getType(), TLS_SOCKET_STRATEGY)) {
-                    tlsStrategyDecl = (J.VariableDeclarations) statement;
-                }
+            if (!(parent instanceof J.MethodInvocation) || !isSetFactory((J.MethodInvocation) parent, factoryName) ||
+                getCursor().firstEnclosing(J.MethodDeclaration.class) != null) {
+                unsupported = true;
             }
-            if (tlsStrategyDecl == null) {
-                return b;
-            }
-
-            BlockAnalyzer analyzer = new BlockAnalyzer();
-            analyzer.visit(b, ctx, getCursor().getParentOrThrow());
-            if (!analyzer.hasSetSSLSocketFactory || analyzer.connectionManagerExists ||
-                    hasVisibleConnectionManager(getCursor())) {
-                return b;
-            }
-
-            maybeAddImport(HTTP_CLIENT_CONNECTION_MANAGER);
-            maybeAddImport(POOLING_HTTP_CLIENT_CONNECTION_MANAGER_BUILDER);
-            return JavaTemplate.builder("HttpClientConnectionManager cm = PoolingHttpClientConnectionManagerBuilder.create()" +
-                            ".setTlsSocketStrategy(#{any(org.apache.hc.client5.http.ssl.TlsSocketStrategy)}).build();")
-                    .javaParser(JavaParser.fromJavaVersion()
-                            .classpathFromResources(ctx, "httpclient5", "httpcore5"))
-                    .imports(HTTP_CLIENT_CONNECTION_MANAGER, POOLING_HTTP_CLIENT_CONNECTION_MANAGER_BUILDER)
-                    .build()
-                    .apply(updateCursor(b), tlsStrategyDecl.getCoordinates().after(),
-                            tlsStrategyDecl.getVariables().get(0).getName());
-        }
-
-        private static class BlockAnalyzer extends JavaIsoVisitor<ExecutionContext> {
-            boolean connectionManagerExists;
-            boolean hasSetSSLSocketFactory;
-
-            @Override
-            public J.VariableDeclarations visitVariableDeclarations(J.VariableDeclarations vd, ExecutionContext ctx) {
-                if (isConnectionManagerDeclaration(vd)) {
-                    connectionManagerExists = true;
-                }
-                return super.visitVariableDeclarations(vd, ctx);
-            }
-
-            @Override
-            public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                if (SET_SSL_SOCKET_FACTORY.matches(method)) {
-                    hasSetSSLSocketFactory = true;
-                }
-                return super.visitMethodInvocation(method, ctx);
-            }
-
-            @Override
-            public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
-                return classDecl;
-            }
-
-            @Override
-            public J.NewClass visitNewClass(J.NewClass newClass, ExecutionContext ctx) {
-                super.visitNewClass(newClass.withBody(null), ctx);
-                return newClass;
-            }
+            count++;
+            repeated |= getCursor().getPathAsStream().anyMatch(t -> t instanceof J.Lambda || t instanceof Loop);
+            return identifier;
         }
     }
 
-    private static class TransformSetSSLSocketFactoryVisitor extends JavaIsoVisitor<ExecutionContext> {
+    @RequiredArgsConstructor
+    private static class SetConnectionManager extends JavaIsoVisitor<ExecutionContext> {
+        private final String factoryName;
+        private final J.Identifier strategy;
+        private final J.@Nullable Identifier connectionManager;
+
         @Override
         public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
             J.MethodInvocation mi = super.visitMethodInvocation(method, ctx);
-
-            // Check if this is a setSSLSocketFactory call with SSLConnectionSocketFactory as argument
-            if (SET_SSL_SOCKET_FACTORY.matches(mi)) {
-                if (mi.getArguments().size() == 1 && mi.getArguments().get(0) instanceof J.Identifier) {
-                    J.Identifier arg = (J.Identifier) mi.getArguments().get(0);
-                    // Check if the identifier type is SSLConnectionSocketFactory
-                    if (arg.getType() != null &&
-                            (TypeUtils.isOfClassType(arg.getType(), HTTPCLIENT_4_SSL_CONNECTION_SOCKET_FACTORY) ||
-                                    TypeUtils.isOfClassType(arg.getType(), HTTPCLIENT_5_SSL_CONNECTION_SOCKET_FACTORY))) {
-                        if (!hasVisibleConnectionManager(getCursor())) {
-                            return mi;
-                        }
-                        maybeRemoveImport(HTTPCLIENT_4_SSL_CONNECTION_SOCKET_FACTORY);
-                        maybeRemoveImport(HTTPCLIENT_5_SSL_CONNECTION_SOCKET_FACTORY);
-                        // Replace setSSLSocketFactory with setConnectionManager
-                        return JavaTemplate.builder("setConnectionManager(cm)")
-                                .contextSensitive()
-                                .javaParser(JavaParser.fromJavaVersion()
-                                        .classpathFromResources(ctx, "httpclient5", "httpcore5"))
-                                .build()
-                                .apply(updateCursor(mi), mi.getCoordinates().replaceMethod());
-                    }
-                }
+            if (!isSetFactory(mi, factoryName)) {
+                return mi;
             }
-            return mi;
+            // Written as a whole call, which gives it the parameter type that the builder declares
+            J.MethodInvocation templated = JavaTemplate.builder("#{any(" + HTTP_CLIENT_BUILDER + ")}.setConnectionManager(" +
+                            (connectionManager == null ? NEW_CONNECTION_MANAGER : "#{any(" + HTTP_CLIENT_CONNECTION_MANAGER + ")}") + ")")
+                    .imports(POOLING_HTTP_CLIENT_CONNECTION_MANAGER_BUILDER)
+                    .javaParser(parser(ctx))
+                    .build()
+                    .apply(updateCursor(mi), mi.getCoordinates().replace(), mi.getSelect(),
+                            connectionManager == null ? strategy : connectionManager);
+            return mi
+                    .withName(templated.getName().withPrefix(mi.getName().getPrefix()))
+                    .withArguments(templated.getArguments())
+                    .withMethodType(templated.getMethodType());
         }
-    }
-
-    private static boolean isConnectionManagerDeclaration(J.VariableDeclarations vd) {
-        for (J.VariableDeclarations.NamedVariable variable : vd.getVariables()) {
-            if (CONNECTION_MANAGER_NAME.equals(variable.getSimpleName()) &&
-                    TypeUtils.isOfClassType(variable.getType(), HTTP_CLIENT_CONNECTION_MANAGER)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean hasVisibleConnectionManager(Cursor cursor) {
-        Object child = null;
-        for (Cursor c = cursor; c != null; c = c.getParent()) {
-            Object value = c.getValue();
-            if (value instanceof J.MethodDeclaration || value instanceof J.ClassDeclaration) {
-                return false;
-            }
-            if (value instanceof J.Block) {
-                for (Statement statement : ((J.Block) value).getStatements()) {
-                    if (statement == child) {
-                        break;
-                    }
-                    if (statement instanceof J.VariableDeclarations &&
-                            isConnectionManagerDeclaration((J.VariableDeclarations) statement)) {
-                        return true;
-                    }
-                }
-            }
-            if (value instanceof J) {
-                child = value;
-            }
-        }
-        return false;
     }
 }

@@ -18,6 +18,8 @@ package org.openrewrite.codehaus.plexus;
 import com.google.errorprone.refaster.annotation.AfterTemplate;
 import com.google.errorprone.refaster.annotation.BeforeTemplate;
 import org.codehaus.plexus.util.StringUtils;
+import org.openrewrite.apache.commons.lang.AbbreviationWidthMatcher;
+import org.openrewrite.apache.commons.lang.NeverMatcher;
 import org.openrewrite.apache.commons.lang.RepeatableArgumentMatcher;
 import org.openrewrite.java.template.Matches;
 import org.openrewrite.java.template.RecipeDescriptor;
@@ -32,7 +34,7 @@ public class PlexusStringUtils {
     public static class Abbreviate {
         @BeforeTemplate
         String before(@Matches(RepeatableArgumentMatcher.class) String s,
-                      @Matches(RepeatableArgumentMatcher.class) int width) {
+                      @Matches(AbbreviationWidthMatcher.class) int width) {
             return StringUtils.abbreviate(s, width);
         }
 
@@ -99,7 +101,7 @@ public class PlexusStringUtils {
 
         @AfterTemplate
         String after(String s) {
-            return s.replaceAll("\\s+", "");
+            return s.replaceAll("\\p{javaWhitespace}+", "");
         }
     }
 
@@ -181,12 +183,16 @@ public class PlexusStringUtils {
         }
     }
 
+    /**
+     * @deprecated this recipe no longer changes code. `StringUtils.split(String)` drops an empty first part and gives no parts for an empty string, and no single JDK call does that.
+     */
+    @Deprecated
     @RecipeDescriptor(
             name = "Replace `StringUtils.split(String)` with JDK provided API",
-            description = "Replace Plexus `StringUtils.split(String str)` with JDK provided API.")
+            description = "Deprecated: this recipe no longer changes code. `StringUtils.split(String)` drops an empty first part and gives no parts for an empty string, and no single JDK call does that.")
     public static class Split {
         @BeforeTemplate
-        String[] before(@Matches(RepeatableArgumentMatcher.class) String s) {
+        String[] before(@Matches(NeverMatcher.class) String s) {
             return StringUtils.split(s);
         }
 
@@ -196,12 +202,16 @@ public class PlexusStringUtils {
         }
     }
 
+    /**
+     * @deprecated this recipe no longer changes code. Use {@link org.openrewrite.apache.commons.lang.StripToJdk}, which requires Java 11, instead.
+     */
+    @Deprecated
     @RecipeDescriptor(
             name = "Replace `StringUtils.strip(String)` with JDK provided API",
-            description = "Replace Plexus `StringUtils.strip(String str)` with JDK provided API.")
+            description = "Deprecated: this recipe no longer changes code. Use `org.openrewrite.apache.commons.lang.StripToJdk`, which requires Java 11, instead.")
     public static class Strip {
         @BeforeTemplate
-        String before(@Matches(RepeatableArgumentMatcher.class) String s) {
+        String before(@Matches(NeverMatcher.class) String s) {
             return StringUtils.strip(s);
         }
 

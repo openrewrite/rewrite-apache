@@ -162,6 +162,96 @@ class MigrateListDelimiterMethodsTest implements RewriteTest {
         );
     }
 
+    @Test
+    void delimiterParsingEnabledAfterListDelimiter() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.configuration2.LegacyConfiguration;
+
+              class Settings {
+                  void configure(LegacyConfiguration config) {
+                      config.setListDelimiter(';');
+                      config.setDelimiterParsingDisabled(false);
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.configuration2.LegacyConfiguration;
+              import org.apache.commons.configuration2.convert.DefaultListDelimiterHandler;
+
+              class Settings {
+                  void configure(LegacyConfiguration config) {
+                      config.setListDelimiterHandler(new DefaultListDelimiterHandler(';'));
+                      config.setListDelimiterHandler(new DefaultListDelimiterHandler(';'));
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void listDelimiterAfterDelimiterParsingDisabled() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.configuration2.LegacyConfiguration;
+
+              class Settings {
+                  void configure(LegacyConfiguration config) {
+                      config.setDelimiterParsingDisabled(true);
+                      config.setListDelimiter(';');
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.configuration2.LegacyConfiguration;
+              import org.apache.commons.configuration2.convert.DisabledListDelimiterHandler;
+
+              class Settings {
+                  void configure(LegacyConfiguration config) {
+                      config.setListDelimiterHandler(DisabledListDelimiterHandler.INSTANCE);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void listDelimiterAfterDelimiterParsingDisabledByVariable() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.configuration2.LegacyConfiguration;
+
+              class Settings {
+                  void configure(LegacyConfiguration config, boolean disabled) {
+                      config.setDelimiterParsingDisabled(disabled);
+                      config.setListDelimiter(';');
+                  }
+              }
+              """,
+            """
+              import org.apache.commons.configuration2.LegacyConfiguration;
+              import org.apache.commons.configuration2.convert.DefaultListDelimiterHandler;
+              import org.apache.commons.configuration2.convert.DisabledListDelimiterHandler;
+
+              class Settings {
+                  void configure(LegacyConfiguration config, boolean disabled) {
+                      config.setListDelimiterHandler(disabled ? DisabledListDelimiterHandler.INSTANCE : new DefaultListDelimiterHandler(','));
+                      config.setListDelimiterHandler(disabled ? DisabledListDelimiterHandler.INSTANCE : new DefaultListDelimiterHandler(';'));
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 

@@ -156,6 +156,45 @@ class RemoveSettingsIgnoredWithConnectionManagerTest implements RewriteTest {
     }
 
     @Test
+    void keepUnusedLocalsOfOtherCode() {
+        rewriteRun(
+          spec -> spec.recipe(new RemoveSettingsIgnoredWithConnectionManager()),
+          //language=java
+          java(
+            """
+              import org.apache.http.conn.HttpClientConnectionManager;
+              import org.apache.http.impl.client.CloseableHttpClient;
+              import org.apache.http.impl.client.HttpClients;
+
+              import java.io.File;
+
+              class A {
+                  CloseableHttpClient open(HttpClientConnectionManager connectionManager, File cache) {
+                      boolean created = cache.mkdirs();
+                      int maxTotal = 5;
+                      return HttpClients.custom().setConnectionManager(connectionManager).setMaxConnTotal(maxTotal).build();
+                  }
+              }
+              """,
+            """
+              import org.apache.http.conn.HttpClientConnectionManager;
+              import org.apache.http.impl.client.CloseableHttpClient;
+              import org.apache.http.impl.client.HttpClients;
+
+              import java.io.File;
+
+              class A {
+                  CloseableHttpClient open(HttpClientConnectionManager connectionManager, File cache) {
+                      boolean created = cache.mkdirs();
+                      return HttpClients.custom().setConnectionManager(connectionManager).build();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void removeLocalLeftUnusedInLambda() {
         rewriteRun(
           spec -> spec.recipe(new RemoveSettingsIgnoredWithConnectionManager()),

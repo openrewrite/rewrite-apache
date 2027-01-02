@@ -79,6 +79,9 @@ public class UsePoolingAsyncClientConnectionManagerBuilder extends Recipe {
                             if (var.getInitializer() != null && isBuilderBuildCall(var.getInitializer())) {
                                 currentVarName = var.getSimpleName();
                                 builderMethodCalls.put(currentVarName, new ArrayList<>());
+                            } else {
+                                // A later call may use this variable, which isn't declared yet where the builder is
+                                currentVarName = null;
                             }
                         }
                     } else if (currentVarName != null && stmt instanceof J.MethodInvocation) {

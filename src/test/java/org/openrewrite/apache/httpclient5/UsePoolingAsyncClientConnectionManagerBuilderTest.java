@@ -102,6 +102,27 @@ class UsePoolingAsyncClientConnectionManagerBuilderTest implements RewriteTest {
     }
 
     @Test
+    void stopsAtDeclarationOfAnotherVariable() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.hc.client5.http.impl.nio.PoolingAsyncClientConnectionManager;
+              import org.apache.hc.client5.http.impl.nio.PoolingAsyncClientConnectionManagerBuilder;
+
+              class A {
+                  void method() {
+                      PoolingAsyncClientConnectionManager cm = PoolingAsyncClientConnectionManagerBuilder.create().build();
+                      int max = Integer.getInteger("max", 5);
+                      cm.setMaxTotal(max);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void stopsAtNonBuilderMethod() {
         rewriteRun(
           //language=java
