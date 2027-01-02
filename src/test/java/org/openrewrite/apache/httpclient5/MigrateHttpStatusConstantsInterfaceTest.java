@@ -208,4 +208,50 @@ class MigrateHttpStatusConstantsInterfaceTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void constantsWithoutTheRestOfTheUpgrade() {
+        rewriteRun(
+          spec -> spec.recipe(new MigrateHttpStatusConstantsInterface()),
+          //language=java
+          java(
+            """
+              import org.apache.http.HttpStatus;
+
+              class Codes implements HttpStatus {
+                  boolean ok(int code) {
+                      return code == SC_OK || code == this.SC_CREATED;
+                  }
+
+                  String describe(int code) {
+                      switch (code) {
+                          case SC_NOT_FOUND:
+                              return "missing";
+                          default:
+                              return "other than " + SC_NOT_FOUND;
+                      }
+                  }
+              }
+              """,
+            """
+              import org.apache.http.HttpStatus;
+
+              class Codes {
+                  boolean ok(int code) {
+                      return code == HttpStatus.SC_OK || code == HttpStatus.SC_CREATED;
+                  }
+
+                  String describe(int code) {
+                      switch (code) {
+                          case HttpStatus.SC_NOT_FOUND:
+                              return "missing";
+                          default:
+                              return "other than " + HttpStatus.SC_NOT_FOUND;
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
 }
