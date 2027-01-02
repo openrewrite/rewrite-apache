@@ -17,6 +17,8 @@ package org.openrewrite.apache.commons.lang;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.InMemoryExecutionContext;
 import org.openrewrite.Issue;
@@ -383,6 +385,74 @@ class ApacheCommonsStringUtilsTest implements RewriteTest {
               class Foo {
                   void test(Bar bar) {
                       String test = bar.getBaz() == null ? null : bar.getBaz().trim();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"bars[i++].baz", "next().baz", "(bar = bars[0]).baz", "new Bar().baz"})
+    void fieldAccessWithSideEffectIsNotRepeated(String argument) {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Bar {
+                  String baz;
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              import org.apache.commons.lang3.StringUtils;
+
+              class Foo {
+                  Bar bar;
+                  Bar[] bars;
+                  int i;
+
+                  Bar next() {
+                      return bars[i++];
+                  }
+
+                  String test() {
+                      return StringUtils.trim(%s);
+                  }
+              }
+              """.formatted(argument)
+          )
+        );
+    }
+
+    @Test
+    void fieldAccessWithoutSideEffectIsRepeated() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Bar {
+                  String baz;
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              import org.apache.commons.lang3.StringUtils;
+
+              class Foo {
+                  String test(Bar[] bars, int i) {
+                      return StringUtils.trim(bars[i].baz);
+                  }
+              }
+              """,
+            """
+              class Foo {
+                  String test(Bar[] bars, int i) {
+                      return bars[i].baz == null ? null : bars[i].baz.trim();
                   }
               }
               """

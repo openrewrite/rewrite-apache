@@ -23,11 +23,15 @@ import org.openrewrite.java.tree.TypeUtils;
 public class RepeatableArgumentMatcher implements Matcher<Expression> {
     /**
      * @param arg an argument to a method invocation
-     * @return true if the argument is a simple getter that returns a String, or an identifier or field access
+     * @return true if the argument is a simple getter that returns a String, an identifier, or a field access without side effects
      */
     static boolean isRepeatableArgument(Expression arg) {
-        if (arg instanceof J.Literal || arg instanceof J.Identifier || arg instanceof J.FieldAccess) {
+        if (arg instanceof J.Literal || arg instanceof J.Identifier) {
             return true;
+        }
+        // The target of a field access can have an effect, as in `array[i++].field`
+        if (arg instanceof J.FieldAccess) {
+            return arg.getSideEffects().isEmpty();
         }
         // Allow simple getters that return a String
         return arg instanceof J.MethodInvocation &&
