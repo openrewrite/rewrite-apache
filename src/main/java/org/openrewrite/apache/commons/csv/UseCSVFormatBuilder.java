@@ -145,20 +145,28 @@ public class UseCSVFormatBuilder extends Recipe {
                 argumentTypes.add(argument.getType());
             }
         }
-        JavaType.Method mostSpecific = null;
-        for (JavaType.Method candidate : builderType.getMethods()) {
-            if (candidate.getName().equals(name) && isApplicable(candidate, argumentTypes) &&
-                (mostSpecific == null || isAssignable(mostSpecific.getParameterTypes(), candidate.getParameterTypes()))) {
-                mostSpecific = candidate;
+        // As javac does: first without boxing, then with boxing, then with varargs
+        for (Phase phase : Phase.values()) {
+            JavaType.Method mostSpecific = null;
+            for (JavaType.Method candidate : builderType.getMethods()) {
+                if (candidate.getName().equals(name) && isApplicable(candidate, argumentTypes, phase) &&
+                    (mostSpecific == null || isAssignable(mostSpecific.getParameterTypes(), candidate.getParameterTypes(), false))) {
+                    mostSpecific = candidate;
+                }
+            }
+            if (mostSpecific != null) {
+                return mostSpecific;
             }
         }
-        return mostSpecific;
+        return null;
     }
 
-    private static boolean isApplicable(JavaType.Method method, List<JavaType> argumentTypes) {
+    private enum Phase {STRICT, LOOSE, VARARGS}
+
+    private static boolean isApplicable(JavaType.Method method, List<JavaType> argumentTypes, Phase phase) {
         List<JavaType> parameterTypes = method.getParameterTypes();
-        if (isAssignable(parameterTypes, argumentTypes)) {
-            return true;
+        if (phase != Phase.VARARGS) {
+            return isAssignable(parameterTypes, argumentTypes, phase == Phase.STRICT);
         }
         if (!method.hasFlags(Flag.Varargs) || argumentTypes.size() < parameterTypes.size() - 1) {
             return false;
@@ -168,19 +176,25 @@ public class UseCSVFormatBuilder extends Recipe {
         while (expanded.size() < argumentTypes.size()) {
             expanded.add(element);
         }
-        return isAssignable(expanded, argumentTypes);
+        return isAssignable(expanded, argumentTypes, false);
     }
 
-    private static boolean isAssignable(List<JavaType> to, List<JavaType> from) {
+    private static boolean isAssignable(List<JavaType> to, List<JavaType> from, boolean withoutBoxing) {
         if (to.size() != from.size()) {
             return false;
         }
         for (int i = 0; i < to.size(); i++) {
-            if (!TypeUtils.isAssignableTo(to.get(i), from.get(i))) {
+            if (withoutBoxing && isPrimitive(to.get(i)) != isPrimitive(from.get(i)) ||
+                !TypeUtils.isAssignableTo(to.get(i), from.get(i))) {
                 return false;
             }
         }
         return true;
+    }
+
+    private static boolean isPrimitive(JavaType type) {
+        return type instanceof JavaType.Primitive &&
+               type != JavaType.Primitive.String && type != JavaType.Primitive.Null && type != JavaType.Primitive.None;
     }
 
     private static boolean isDeprecatedWith(J.MethodInvocation m) {
